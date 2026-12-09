@@ -401,8 +401,15 @@ def load_history(path: Path = HISTORY_PATH) -> dict[str, Any]:
         return _empty_history()
 
 
-def save_history(history: dict[str, Any], path: Path = HISTORY_PATH) -> None:
+def save_history(history: dict[str, Any], path: Path = HISTORY_PATH, *, sync: bool = True) -> None:
     path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
+    if sync and path.resolve() == HISTORY_PATH.resolve():
+        try:
+            from gist_sync import trigger_background_sync
+
+            trigger_background_sync(history, path)
+        except Exception:
+            pass
 
 
 def mistake_key(opening_id: str, position_fen_key: str) -> str:

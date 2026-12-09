@@ -14,8 +14,22 @@
   <title>ChessAnal</title>
 </head>
 <body>
-  <header class="topbar"><div><span class="brand-mark">♞</span><strong>ChessAnal</strong></div><div class="top-actions"><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="child-mode" class="quiet" aria-pressed="false">Mode enfant 🌟</button><button id="install" class="quiet" hidden>Installer</button></div></header>
+  <header class="topbar"><div><span class="brand-mark">♞</span><strong>ChessAnal</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="child-mode" class="quiet" aria-pressed="false">Mode enfant 🌟</button><button id="install" class="quiet" hidden>Installer</button></div></header>
   <main>
+    <section id="sync-panel" class="panel sync-panel" hidden>
+      <div class="trainer-head"><div><p class="eyebrow">SYNCHRONISATION CLOUD</p><h2>PC ↔ Android</h2></div><button id="sync-close" class="quiet" type="button">Fermer</button></div>
+      <p id="sync-status" class="small-note">Non configurée — synchronise ton Parcours et tes erreurs via un GitHub Gist privé.</p>
+      <p class="small-note sync-help">1. <a href="https://github.com/settings/tokens/new?scopes=gist&description=ChessAnal-Sync" target="_blank" rel="noopener">Crée un token GitHub (droit <code>gist</code> seul)</a>.<br>2. Saisis le même profil (<code>HK43M</code>) et le même token sur PC et sur Android.</p>
+      <label for="sync-profile">Profil</label>
+      <input id="sync-profile" class="text-input" type="text" value="HK43M" autocomplete="username">
+      <label for="sync-token">Token GitHub (scope gist)</label>
+      <input id="sync-token" class="text-input" type="password" placeholder="ghp_... ou github_pat_..." autocomplete="off">
+      <div class="sync-actions">
+        <button id="sync-save" class="primary" type="button">Enregistrer et synchroniser</button>
+        <button id="sync-now" class="secondary" type="button" hidden>Synchroniser maintenant</button>
+        <button id="sync-disconnect" class="quiet" type="button" hidden>Déconnecter</button>
+      </div>
+    </section>
     <section id="setup" class="panel">
       <p class="eyebrow" id="setup-eyebrow">TON ENTRAÎNEMENT</p><h1 id="setup-title">Travaille tes ouvertures.</h1>
       <p class="muted" id="intro-copy">Joue uniquement les meilleurs coups face aux réponses classiques (&lt; 1400 ELO). Chaque erreur indique le coup manqué et s'enregistre pour être retravaillée.</p>

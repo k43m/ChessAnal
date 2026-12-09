@@ -5,4 +5,5 @@ venv/
 .streamlit/secrets.toml
 stockfish-windows-x86-64-universal/
 opening_history.json
+sync_config.json
 .tts_cache/

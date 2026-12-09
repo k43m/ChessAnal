@@ -24,6 +24,13 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from chessly_course_ui import chessly_course_navigator
+from gist_sync import (
+    DEFAULT_PROFILE,
+    get_last_bg_status,
+    load_sync_config,
+    save_sync_config,
+    sync_with_gist,
+)
 from voice_coach import (
     DEFAULT_COACH_STYLE,
     EDGE_VOICES,
@@ -31,6 +38,7 @@ from voice_coach import (
     synthesize_speech,
 )
 from opening_trainer import (
+    HISTORY_PATH,
     LIBRARY_PATH,
     build_course_view_data,
     choose_opponent_reply,
@@ -61,7 +69,7 @@ from opening_trainer import (
 API_ROOT = "https://api.chess.com/pub/player"
 HEADERS = {"User-Agent": "ChessAnal-local/1.0 (personal chess analysis)"}
 DEFAULT_STOCKFISH = Path(__file__).parent / "stockfish-windows-x86-64-universal" / "stockfish" / "stockfish-windows-x86-64-universal.exe"
-DEFAULT_USERNAME = "kh43m"
+DEFAULT_USERNAME = "HK43M"
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -1897,6 +1905,21 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
 
 st.set_page_config(page_title="ChessAnal", page_icon="♟️", layout="wide")
 chessboard_component = components.declare_component("chessanal_chessboard", path=str(Path(__file__).parent / "chessboard_component"))
+
+# Auto-pull remote progression once per session if GitHub Gist sync is configured
+if not st.session_state.get("_gist_startup_synced"):
+    st.session_state["_gist_startup_synced"] = True
+    _startup_cfg = load_sync_config()
+    if _startup_cfg.get("token") and _startup_cfg.get("auto_sync", True):
+        _startup_res = sync_with_gist(
+            load_history(),
+            token=_startup_cfg["token"],
+            profile=_startup_cfg["profile"],
+            gist_id=_startup_cfg.get("gist_id") or None,
+            history_path=HISTORY_PATH,
+        )
+        st.session_state["_gist_last_result"] = _startup_res
+
 child_mode = st.toggle("Passer en mode enfant ⭐", key="child_mode_toggle")
 st.title("♟️ ChessAnal Junior" if child_mode else "♟️ ChessAnal")
 st.caption("On apprend en jouant : choisis un défi et gagne des étoiles !" if child_mode else "Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
@@ -1963,6 +1986,75 @@ with st.sidebar:
                         key="voice_openai_key",
                     )
                     st.slider("Vitesse (%)", -25, 30, 0, step=5, key="voice_rate_pct")
+        st.divider()
+        st.subheader("Synchronisation PC ↔ Android")
+        sync_cfg = load_sync_config()
+        bg_status = get_last_bg_status()
+        last_res = st.session_state.get("_gist_last_result")
+        if sync_cfg.get("token"):
+            last_ts = (bg_status.get("last_sync") or sync_cfg.get("last_sync") or "")[:19].replace("T", " ")
+            if bg_status.get("error"):
+                st.warning(bg_status["error"])
+            elif last_res and not last_res.get("ok"):
+                st.warning(last_res.get("error", "Erreur de synchronisation."))
+            elif last_ts:
+                st.success(f"Connecté (**{sync_cfg['profile']}**) · {last_ts} UTC")
+            else:
+                st.info(f"Prêt à synchroniser (**{sync_cfg['profile']}**).")
+            if st.button("Synchroniser maintenant", icon=":material/sync:", key="sync_gist_now", width="stretch"):
+                with st.spinner("Synchronisation GitHub Gist…"):
+                    res = sync_with_gist(
+                        load_history(),
+                        token=sync_cfg["token"],
+                        profile=sync_cfg["profile"],
+                        gist_id=sync_cfg.get("gist_id") or None,
+                        history_path=HISTORY_PATH,
+                    )
+                st.session_state["_gist_last_result"] = res
+                st.rerun()
+        else:
+            st.caption("Synchronise automatiquement ton Parcours et tes erreurs entre PC et Android via un GitHub Gist privé.")
+
+        with st.expander("Configurer GitHub Gist", icon=":material/cloud_sync:", expanded=not bool(sync_cfg.get("token"))):
+            st.markdown(
+                "1. [Créer un token GitHub (droit `gist` seul)](https://github.com/settings/tokens/new?scopes=gist&description=ChessAnal-Sync)\n"
+                "2. Colle-le ici **et** dans le bouton **☁️ Sync** sur Android (même profil `HK43M`)."
+            )
+            sync_profile = st.text_input("Profil", value=sync_cfg.get("profile") or DEFAULT_PROFILE, key="sync_profile_input")
+            sync_token = st.text_input(
+                "Token GitHub (scope gist)",
+                value=sync_cfg.get("token") or "",
+                type="password",
+                placeholder="ghp_... ou github_pat_...",
+                key="sync_token_input",
+            )
+            sync_auto = st.toggle("Synchronisation automatique", value=bool(sync_cfg.get("auto_sync", True)), key="sync_auto_input")
+            c_save, c_disc = st.columns(2)
+            with c_save:
+                if st.button("Enregistrer", type="primary", key="sync_save_btn", width="stretch"):
+                    new_cfg = save_sync_config({
+                        "token": sync_token,
+                        "profile": sync_profile,
+                        "gist_id": sync_cfg.get("gist_id") if sync_profile.strip().lower() == sync_cfg.get("profile", "").lower() else "",
+                        "last_sync": sync_cfg.get("last_sync", ""),
+                        "auto_sync": sync_auto,
+                    })
+                    if new_cfg["token"]:
+                        with st.spinner("Synchronisation initiale…"):
+                            res = sync_with_gist(
+                                load_history(),
+                                token=new_cfg["token"],
+                                profile=new_cfg["profile"],
+                                gist_id=new_cfg.get("gist_id") or None,
+                                history_path=HISTORY_PATH,
+                            )
+                        st.session_state["_gist_last_result"] = res
+                    st.rerun()
+            with c_disc:
+                if sync_cfg.get("token") and st.button("Déconnecter", key="sync_disconnect_btn", width="stretch"):
+                    save_sync_config({"token": "", "profile": sync_profile, "gist_id": "", "last_sync": "", "auto_sync": True})
+                    st.session_state.pop("_gist_last_result", None)
+                    st.rerun()
                     st.text_area(
                         "Style / personnalité du coach",
                         value=DEFAULT_COACH_STYLE,

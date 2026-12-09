@@ -2,6 +2,11 @@ import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 
 const $ = (id) => document.getElementById(id);
 const HISTORY_KEY = "chessanal-opening-history";
+const SYNC_CONFIG_KEY = "chessanal-sync-config";
+const DEFAULT_SYNC_PROFILE = "HK43M";
+const GITHUB_API = "https://api.github.com";
+let syncInFlight = false;
+let syncDebounceTimer = null;
 
 let library = null;
 let openingsById = new Map();
@@ -17,113 +22,6 @@ let totalStars = Number(localStorage.getItem("chessanal-stars") || 0);
 let activeSetupTab = "course";
 const courseUiState = { chapterByOpening: {}, expandedByChapter: {}, unlockAll: false };
 let nextStepAction = null;
-const VOICE_KEY = "chessanal-voice-settings";
-const voiceState = (() => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(VOICE_KEY) || "{}");
-    return {
-      enabled: saved.enabled !== false,
-      voiceURI: saved.voiceURI || "",
-      rate: Number(saved.rate || 1.05),
-      pitch: Number(saved.pitch || 1.0),
-      lastSpoken: "",
-    };
-  } catch {
-    return { enabled: true, voiceURI: "", rate: 1.05, pitch: 1.0, lastSpoken: "" };
-  }
-})();
-
-function saveVoiceState() {
-  localStorage.setItem(
-    VOICE_KEY,
-    JSON.stringify({ enabled: voiceState.enabled, voiceURI: voiceState.voiceURI, rate: voiceState.rate, pitch: voiceState.pitch })
-  );
-}
-
-function formatChessForSpeech(text) {
-  if (!text) return "";
-  const pieceNames = { N: "Cavalier", C: "Cavalier", B: "Fou", F: "Fou", R: "Tour", T: "Tour", Q: "Dame", D: "Dame", K: "Roi" };
-  const suffix = (ch) => (ch === "+" ? " échec" : ch === "#" ? " échec et mat" : "");
-  return text
-    .replace(/\s*\([a-h][1-8]\s*(?:→|->)\s*[a-h][1-8]\)/g, "")
-    .replace(/[*_`#🏆⭐🎯🏋️📖♟️♔♚]+/g, "")
-    .replace(/[—·]/g, ", ")
-    .replace(/→/g, " vers ")
-    .replace(/\b\d+\.\.\.\s*/g, "")
-    .replace(/\b\d+\.(?=[A-Za-z])/g, "")
-    .replace(/\bO-O-O([+#]?)\b/g, (_, c) => `grand roque${suffix(c)}`)
-    .replace(/\bO-O([+#]?)\b/g, (_, c) => `petit roque${suffix(c)}`)
-    .replace(/(?<![A-Za-zÀ-ÿ])([NBRQKCFDT])([a-h]?[1-8]?)(x?)([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, p, d, x, f, r, c) => {
-      const parts = [pieceNames[p] || p];
-      if (d) parts.push(d.split("").join(" "));
-      if (x) parts.push("prend");
-      parts.push(`${f} ${r}`);
-      return `${parts.join(" ")}${suffix(c)}`;
-    })
-    .replace(/(?<![A-Za-zÀ-ÿ])([a-h])x([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, sf, df, dr, c) => `${sf} prend ${df} ${dr}${suffix(c)}`)
-    .replace(/(?<![A-Za-zÀ-ÿ0-9])([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, f, r, c) => `${f} ${r}${suffix(c)}`)
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function populateVoices() {
-  const select = $("voice-select");
-  if (!select || !("speechSynthesis" in window)) return;
-  const all = window.speechSynthesis.getVoices() || [];
-  const sorted = [...all].sort((a, b) => {
-    const aFr = a.lang.toLowerCase().startsWith("fr") ? 0 : 1;
-    const bFr = b.lang.toLowerCase().startsWith("fr") ? 0 : 1;
-    const aNat = /natural|neural|google|online|premium|enhanced/i.test(a.name) ? 0 : 1;
-    const bNat = /natural|neural|google|online|premium|enhanced/i.test(b.name) ? 0 : 1;
-    return aFr - bFr || aNat - bNat || a.name.localeCompare(b.name);
-  });
-  select.innerHTML = "";
-  if (!sorted.length) {
-    select.add(new Option("Voix française par défaut", ""));
-    return;
-  }
-  for (const v of sorted) {
-    select.add(new Option(`${v.name} (${v.lang})`, v.voiceURI));
-  }
-  if (voiceState.voiceURI && sorted.some((v) => v.voiceURI === voiceState.voiceURI)) {
-    select.value = voiceState.voiceURI;
-  } else {
-    const preferred = sorted.find((v) => v.lang.toLowerCase().startsWith("fr")) || sorted[0];
-    if (preferred) {
-      voiceState.voiceURI = preferred.voiceURI;
-      select.value = preferred.voiceURI;
-    }
-  }
-}
-
-function speakText(text, force = false) {
-  if (!("speechSynthesis" in window) || !text) return;
-  if (!force && !voiceState.enabled) return;
-  const spoken = formatChessForSpeech(text);
-  if (!spoken) return;
-  if (!force && spoken === voiceState.lastSpoken) return;
-  voiceState.lastSpoken = spoken;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(spoken);
-    utter.lang = "fr-FR";
-    utter.rate = Math.max(0.6, Math.min(1.6, voiceState.rate));
-    utter.pitch = Math.max(0.6, Math.min(1.5, voiceState.pitch));
-    const voices = window.speechSynthesis.getVoices() || [];
-    const chosen = voices.find((v) => v.voiceURI === voiceState.voiceURI) || voices.find((v) => v.lang.toLowerCase().startsWith("fr"));
-    if (chosen) utter.voice = chosen;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // Ignore speech synthesis errors on unsupported browsers
-  }
-}
-
-function updateVoiceToggleUI() {
-  const btn = $("voice-toggle");
-  if (!btn) return;
-  btn.setAttribute("aria-pressed", String(voiceState.enabled));
-  btn.textContent = voiceState.enabled ? "🔊 Voix" : "🔇 Muet";
-}
 
 const COURSE_ICONS = {
   learn: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>',
@@ -424,8 +322,419 @@ function renderCourseView() {
   });
 }
 
-function saveHistory(history) {
+function saveHistory(history, { skipSync = false } = {}) {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  if (!skipSync) scheduleAutoSync();
+}
+
+function sanitizeSyncProfile(profile) {
+  const cleaned = String(profile || "").trim().replace(/[^A-Za-z0-9_-]+/g, "");
+  return cleaned || DEFAULT_SYNC_PROFILE;
+}
+
+function gistFilename(profile) {
+  return `chessanal-progress-${sanitizeSyncProfile(profile).toLowerCase()}.json`;
+}
+
+function loadSyncConfig() {
+  try {
+    const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+    if (!raw) return { token: "", profile: DEFAULT_SYNC_PROFILE, gistId: "", lastSync: "", dirty: false };
+    const parsed = JSON.parse(raw);
+    return {
+      token: String(parsed.token || "").trim(),
+      profile: sanitizeSyncProfile(parsed.profile),
+      gistId: String(parsed.gistId || "").trim(),
+      lastSync: String(parsed.lastSync || ""),
+      dirty: Boolean(parsed.dirty),
+    };
+  } catch {
+    return { token: "", profile: DEFAULT_SYNC_PROFILE, gistId: "", lastSync: "", dirty: false };
+  }
+}
+
+function saveSyncConfig(cfg) {
+  const next = {
+    token: String(cfg.token || "").trim(),
+    profile: sanitizeSyncProfile(cfg.profile),
+    gistId: String(cfg.gistId || "").trim(),
+    lastSync: String(cfg.lastSync || ""),
+    dirty: Boolean(cfg.dirty),
+  };
+  localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(next));
+  return next;
+}
+
+function toCanonicalHistory(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const mistakes = {};
+  for (const [k, v] of Object.entries(src.mistakes || {})) {
+    if (!v || typeof v !== "object") continue;
+    const openingId = v.opening_id ?? v.openingId ?? "";
+    const fKey = v.fen_key ?? v.fenKey ?? "";
+    const key = k || `${openingId}::${fKey}`;
+    mistakes[key] = {
+      key,
+      opening_id: openingId,
+      opening_name: v.opening_name ?? v.openingName ?? "",
+      variation_id: v.variation_id !== undefined ? v.variation_id : (v.variationId ?? null),
+      variation_label: v.variation_label ?? v.variationLabel ?? "Ligne principale",
+      fen: v.fen ?? "",
+      fen_key: fKey,
+      user_color: v.user_color ?? v.userColor ?? "w",
+      moves_san: [...(v.moves_san ?? v.movesSan ?? [])],
+      moves_uci: [...(v.moves_uci ?? v.movesUci ?? [])],
+      played_san: v.played_san ?? v.playedSan ?? "",
+      best_uci: v.best_uci ?? v.bestUci ?? "",
+      best_san: v.best_san ?? v.bestSan ?? "",
+      note: v.note ?? "",
+      elo: Number(v.elo ?? 1100),
+      loss_cp: v.loss_cp !== undefined ? v.loss_cp : (v.lossCp ?? null),
+      mistakes_count: Number(v.mistakes_count ?? v.mistakesCount ?? 1),
+      rework_successes: Number(v.rework_successes ?? v.reworkSuccesses ?? 0),
+      mastered: Boolean(v.mastered),
+      last_seen: String(v.last_seen ?? v.lastSeen ?? ""),
+      last_reviewed: String(v.last_reviewed ?? v.lastReviewed ?? ""),
+    };
+  }
+  const sessions = (src.sessions || []).filter((s) => s && typeof s === "object").map((s) => {
+    const total = Number(s.total_moves ?? s.totalMoves ?? 0);
+    const firstTry = Number(s.first_try_correct ?? s.firstTryCorrect ?? 0);
+    const errs = Number(s.mistakes_count ?? s.mistakesCount ?? 0);
+    const acc = s.accuracy !== undefined ? Number(s.accuracy) : (total ? Math.round((firstTry / total) * 100) : 0);
+    return {
+      date: String(s.date ?? ""),
+      opening_id: s.opening_id ?? s.openingId ?? "",
+      opening_name: s.opening_name ?? s.openingName ?? "",
+      variation_id: s.variation_id !== undefined ? s.variation_id : (s.variationId ?? null),
+      variation_label: s.variation_label ?? s.variationLabel ?? "Ligne principale",
+      elo: Number(s.elo ?? 1100),
+      total_moves: total,
+      first_try_correct: firstTry,
+      mistakes_count: errs,
+      accuracy: acc,
+      mastered: Boolean(s.mastered ?? (errs === 0 && total > 0)),
+    };
+  });
+  const cpSrc = src.course_progress ?? src.courseProgress ?? {};
+  const studies = {};
+  for (const [sid, sv] of Object.entries(cpSrc.studies || {})) {
+    if (!sv || typeof sv !== "object") continue;
+    studies[sid] = {
+      learn: Boolean(sv.learn),
+      drill: Boolean(sv.drill),
+      sparring: Boolean(sv.sparring),
+      updated_at: String(sv.updated_at ?? sv.updatedAt ?? ""),
+    };
+  }
+  const chapters = {};
+  for (const [cid, cv] of Object.entries(cpSrc.chapters || {})) {
+    if (!cv || typeof cv !== "object") continue;
+    chapters[cid] = {
+      quiz: Boolean(cv.quiz),
+      updated_at: String(cv.updated_at ?? cv.updatedAt ?? ""),
+    };
+  }
+  return { version: 2, mistakes, sessions, course_progress: { studies, chapters } };
+}
+
+function fromCanonicalHistory(canon) {
+  const c = toCanonicalHistory(canon);
+  const mistakes = {};
+  for (const [k, m] of Object.entries(c.mistakes)) {
+    mistakes[k] = {
+      key: m.key,
+      openingId: m.opening_id,
+      openingName: m.opening_name,
+      variationId: m.variation_id,
+      variationLabel: m.variation_label,
+      fen: m.fen,
+      fenKey: m.fen_key,
+      userColor: m.user_color,
+      movesSan: m.moves_san,
+      movesUci: m.moves_uci,
+      playedSan: m.played_san,
+      bestUci: m.best_uci,
+      bestSan: m.best_san,
+      note: m.note,
+      elo: m.elo,
+      mistakesCount: m.mistakes_count,
+      reworkSuccesses: m.rework_successes,
+      mastered: m.mastered,
+      lastSeen: m.last_seen,
+      lastReviewed: m.last_reviewed,
+    };
+  }
+  const sessions = c.sessions.map((s) => ({
+    date: s.date,
+    openingId: s.opening_id,
+    openingName: s.opening_name,
+    variationId: s.variation_id,
+    variationLabel: s.variation_label,
+    elo: s.elo,
+    totalMoves: s.total_moves,
+    firstTryCorrect: s.first_try_correct,
+    mistakesCount: s.mistakes_count,
+    accuracy: s.accuracy,
+    mastered: s.mastered,
+  }));
+  const studies = {};
+  for (const [sid, sv] of Object.entries(c.course_progress.studies)) {
+    studies[sid] = { learn: sv.learn, drill: sv.drill, sparring: sv.sparring, updatedAt: sv.updated_at };
+  }
+  const chapters = {};
+  for (const [cid, cv] of Object.entries(c.course_progress.chapters)) {
+    chapters[cid] = { quiz: cv.quiz, updatedAt: cv.updated_at };
+  }
+  return { version: 2, mistakes, sessions, courseProgress: { studies, chapters } };
+}
+
+function maxIso(a, b) {
+  const sa = String(a || ""), sb = String(b || "");
+  return sa >= sb ? sa : sb;
+}
+
+function mergeCanonicalHistories(localRaw, remoteRaw) {
+  const local = toCanonicalHistory(localRaw);
+  const remote = toCanonicalHistory(remoteRaw);
+
+  const studies = {};
+  for (const sid of new Set([...Object.keys(local.course_progress.studies), ...Object.keys(remote.course_progress.studies)])) {
+    const ls = local.course_progress.studies[sid] || {};
+    const rs = remote.course_progress.studies[sid] || {};
+    const drill = Boolean(ls.drill) || Boolean(rs.drill);
+    studies[sid] = {
+      learn: Boolean(ls.learn) || Boolean(rs.learn) || drill,
+      drill,
+      sparring: Boolean(ls.sparring) || Boolean(rs.sparring),
+      updated_at: maxIso(ls.updated_at, rs.updated_at),
+    };
+  }
+
+  const chapters = {};
+  for (const cid of new Set([...Object.keys(local.course_progress.chapters), ...Object.keys(remote.course_progress.chapters)])) {
+    const lc = local.course_progress.chapters[cid] || {};
+    const rc = remote.course_progress.chapters[cid] || {};
+    chapters[cid] = {
+      quiz: Boolean(lc.quiz) || Boolean(rc.quiz),
+      updated_at: maxIso(lc.updated_at, rc.updated_at),
+    };
+  }
+
+  const mistakes = {};
+  for (const key of new Set([...Object.keys(local.mistakes), ...Object.keys(remote.mistakes)])) {
+    const lm = local.mistakes[key];
+    const rm = remote.mistakes[key];
+    if (lm && !rm) { mistakes[key] = { ...lm }; continue; }
+    if (rm && !lm) { mistakes[key] = { ...rm }; continue; }
+    const lTs = maxIso(lm.last_seen, lm.last_reviewed);
+    const rTs = maxIso(rm.last_seen, rm.last_reviewed);
+    const newer = lTs >= rTs ? lm : rm;
+    const older = lTs >= rTs ? rm : lm;
+    mistakes[key] = {
+      ...newer,
+      mistakes_count: Math.max(lm.mistakes_count, rm.mistakes_count),
+      rework_successes: Math.max(lm.rework_successes, rm.rework_successes),
+      last_seen: maxIso(lm.last_seen, rm.last_seen),
+      last_reviewed: maxIso(lm.last_reviewed, rm.last_reviewed),
+      note: newer.note || older.note || "",
+      variation_id: newer.variation_id || older.variation_id || null,
+    };
+  }
+
+  const combined = [...local.sessions, ...remote.sessions].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const seen = new Set();
+  const sessions = [];
+  for (const s of combined) {
+    const sig = `${String(s.date || "").slice(0, 19)}|${s.opening_id}|${s.variation_label}|${s.total_moves}|${s.mistakes_count}`;
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    sessions.push(s);
+    if (sessions.length >= 100) break;
+  }
+
+  return { version: 2, mistakes, sessions, course_progress: { studies, chapters } };
+}
+
+function updateSyncUi({ message = "", state = "" } = {}) {
+  const cfg = loadSyncConfig();
+  const btn = $("sync-btn");
+  const statusEl = $("sync-status");
+  if ($("sync-profile") && !$("sync-profile").matches(":focus")) $("sync-profile").value = cfg.profile;
+  if ($("sync-token") && !$("sync-token").matches(":focus")) $("sync-token").value = cfg.token;
+  if ($("sync-now")) $("sync-now").hidden = !cfg.token;
+  if ($("sync-disconnect")) $("sync-disconnect").hidden = !cfg.token;
+
+  if (btn) {
+    btn.classList.remove("is-synced", "is-pending", "is-error");
+    if (state === "error") {
+      btn.classList.add("is-error");
+      btn.textContent = "☁️ Erreur";
+    } else if (!cfg.token) {
+      btn.textContent = "☁️ Sync";
+    } else if (cfg.dirty || !navigator.onLine) {
+      btn.classList.add("is-pending");
+      btn.textContent = "☁️ En attente";
+    } else {
+      btn.classList.add("is-synced");
+      btn.textContent = "☁️ OK";
+    }
+  }
+  if (statusEl) {
+    if (message) {
+      statusEl.textContent = message;
+    } else if (!cfg.token) {
+      statusEl.textContent = "Non configurée — synchronise ton Parcours et tes erreurs via un GitHub Gist privé.";
+    } else if (cfg.dirty && !navigator.onLine) {
+      statusEl.textContent = `Profil ${cfg.profile} · Hors ligne (synchronisation auto dès le retour du réseau).`;
+    } else if (cfg.lastSync) {
+      const hhmm = new Date(cfg.lastSync).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      statusEl.textContent = `Connecté (${cfg.profile}) · Dernière sync à ${hhmm}.`;
+    } else {
+      statusEl.textContent = `Profil ${cfg.profile} prêt à synchroniser.`;
+    }
+  }
+}
+
+function githubHeaders(token) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+}
+
+async function extractGistJson(gistObj, filename, headers) {
+  const fileEntry = gistObj?.files?.[filename];
+  if (!fileEntry) return null;
+  if (fileEntry.truncated && fileEntry.raw_url) {
+    const rawResp = await fetch(fileEntry.raw_url, { headers });
+    if (!rawResp.ok) throw new Error(`HTTP ${rawResp.status}`);
+    return await rawResp.json();
+  }
+  if (!fileEntry.content || !fileEntry.content.trim()) return null;
+  try {
+    return JSON.parse(fileEntry.content);
+  } catch {
+    return null;
+  }
+}
+
+async function syncWithGist({ quiet = false } = {}) {
+  const cfg = loadSyncConfig();
+  if (!cfg.token) {
+    updateSyncUi();
+    return false;
+  }
+  if (!navigator.onLine) {
+    saveSyncConfig({ ...cfg, dirty: true });
+    updateSyncUi({ state: "pending" });
+    return false;
+  }
+  if (syncInFlight) return false;
+  syncInFlight = true;
+  if (!quiet) updateSyncUi({ message: "Synchronisation avec GitHub Gist…" });
+
+  try {
+    const headers = githubHeaders(cfg.token);
+    const filename = gistFilename(cfg.profile);
+    const localCanon = toCanonicalHistory(loadHistory());
+    let resolvedId = cfg.gistId;
+    let remoteRaw = null;
+    let created = false;
+
+    if (resolvedId) {
+      const resp = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(resolvedId)}`, { headers });
+      if (resp.ok) {
+        const gistObj = await resp.json();
+        remoteRaw = await extractGistJson(gistObj, filename, headers);
+        if (remoteRaw === null) resolvedId = "";
+      } else if (resp.status === 401 || resp.status === 403) {
+        throw new Error("AUTH");
+      } else {
+        resolvedId = "";
+      }
+    }
+
+    if (!resolvedId) {
+      const listResp = await fetch(`${GITHUB_API}/gists?per_page=100`, { headers });
+      if (listResp.status === 401 || listResp.status === 403) throw new Error("AUTH");
+      if (!listResp.ok) throw new Error(`HTTP ${listResp.status}`);
+      const list = await listResp.json();
+      const match = list.find((g) => g.files && filename in g.files);
+      if (match) {
+        const fullResp = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(match.id)}`, { headers });
+        if (!fullResp.ok) throw new Error(`HTTP ${fullResp.status}`);
+        const gistObj = await fullResp.json();
+        resolvedId = gistObj.id;
+        remoteRaw = (await extractGistJson(gistObj, filename, headers)) || {};
+      } else {
+        const now = new Date().toISOString();
+        const payload = { ...localCanon, profile: cfg.profile, updated_at: now };
+        const createResp = await fetch(`${GITHUB_API}/gists`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            description: `ChessAnal Sync (${cfg.profile})`,
+            public: false,
+            files: { [filename]: { content: JSON.stringify(payload, null, 2) } },
+          }),
+        });
+        if (createResp.status === 401 || createResp.status === 403) throw new Error("AUTH");
+        if (!createResp.ok) throw new Error(`HTTP ${createResp.status}`);
+        const createdObj = await createResp.json();
+        resolvedId = createdObj.id;
+        remoteRaw = payload;
+        created = true;
+      }
+    }
+
+    const mergedCanon = mergeCanonicalHistories(localCanon, remoteRaw);
+    const remoteCanon = toCanonicalHistory(remoteRaw);
+    const now = new Date().toISOString();
+
+    saveHistory(fromCanonicalHistory(mergedCanon), { skipSync: true });
+
+    if (!created && JSON.stringify(mergedCanon) !== JSON.stringify(remoteCanon)) {
+      const payload = { ...mergedCanon, profile: cfg.profile, updated_at: now };
+      const patchResp = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(resolvedId)}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          files: { [filename]: { content: JSON.stringify(payload, null, 2) } },
+        }),
+      });
+      if (!patchResp.ok) throw new Error(`HTTP ${patchResp.status}`);
+    }
+
+    saveSyncConfig({ ...cfg, gistId: resolvedId, lastSync: now, dirty: false });
+    updateSyncUi();
+    renderCourseView();
+    renderReworkList();
+    return true;
+  } catch (err) {
+    const isAuth = err?.message === "AUTH";
+    const msg = isAuth
+      ? "Token GitHub invalide ou sans droit `gist`."
+      : "Synchronisation impossible (hors ligne ou erreur réseau).";
+    saveSyncConfig({ ...cfg, dirty: true });
+    updateSyncUi({ message: msg, state: isAuth ? "error" : "pending" });
+    return false;
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+function scheduleAutoSync() {
+  const cfg = loadSyncConfig();
+  if (!cfg.token) return;
+  saveSyncConfig({ ...cfg, dirty: true });
+  updateSyncUi();
+  if (syncDebounceTimer) window.clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = window.setTimeout(() => {
+    syncDebounceTimer = null;
+    syncWithGist({ quiet: true });
+  }, 1200);
 }
 
 function mistakeKey(openingId, posKey) {
@@ -1588,11 +1897,9 @@ function render(animationMoves = []) {
 
   const statusEl = $("status");
   statusEl.className = `status ${session.statusKind || ""}`.trim();
-  const displayStatus = game.isGameOver()
+  statusEl.textContent = game.isGameOver()
     ? `Partie terminée · ${game.isDraw() ? "Nulle" : "Échec et mat"}`
     : session.statusText;
-  statusEl.textContent = displayStatus;
-  speakText(displayStatus, false);
   $("move-log").innerHTML = `<strong>Coups :</strong> ${session.movesSan.join(" ") || "La partie commence"}`;
   animateMoves(previousRects, animationMoves);
 }
@@ -1685,8 +1992,6 @@ function updateSelection() {
 }
 
 function resetDrill() {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  voiceState.lastSpoken = "";
   game = null;
   session = null;
   setNextStepButton(null, null);
@@ -1861,42 +2166,6 @@ async function init() {
   $("next-step-btn").addEventListener("click", () => {
     if (typeof nextStepAction === "function") nextStepAction();
   });
-  updateVoiceToggleUI();
-  if ("speechSynthesis" in window) {
-    populateVoices();
-    window.speechSynthesis.onvoiceschanged = populateVoices;
-  }
-  $("voice-rate").value = String(voiceState.rate);
-  $("voice-rate-val").value = `${voiceState.rate.toFixed(2)}x`;
-  $("voice-pitch").value = String(voiceState.pitch);
-  $("voice-pitch-val").value = voiceState.pitch.toFixed(2);
-  $("voice-toggle").addEventListener("click", () => {
-    voiceState.enabled = !voiceState.enabled;
-    if (!voiceState.enabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
-    saveVoiceState();
-    updateVoiceToggleUI();
-  });
-  $("voice-select").addEventListener("change", (event) => {
-    voiceState.voiceURI = event.target.value;
-    saveVoiceState();
-  });
-  $("voice-rate").addEventListener("input", (event) => {
-    voiceState.rate = Number(event.target.value);
-    $("voice-rate-val").value = `${voiceState.rate.toFixed(2)}x`;
-    saveVoiceState();
-  });
-  $("voice-pitch").addEventListener("input", (event) => {
-    voiceState.pitch = Number(event.target.value);
-    $("voice-pitch-val").value = voiceState.pitch.toFixed(2);
-    saveVoiceState();
-  });
-  $("voice-test-btn").addEventListener("click", () => {
-    speakText("Bonjour ! Je suis ton coach vocal ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !", true);
-  });
-  $("speak-now-btn").addEventListener("click", () => {
-    const txt = $("status")?.textContent || "";
-    if (txt) speakText(txt, true);
-  });
   $("elo").addEventListener("input", () => {
     const val = Number($("elo").value);
     $("elo-value").value = String(val);
@@ -1982,6 +2251,42 @@ async function init() {
       $("install").hidden = true;
     }
   });
+  $("sync-btn").addEventListener("click", () => {
+    $("sync-panel").hidden = !$("sync-panel").hidden;
+    updateSyncUi();
+  });
+  $("sync-close").addEventListener("click", () => { $("sync-panel").hidden = true; });
+  $("sync-save").addEventListener("click", async () => {
+    const prev = loadSyncConfig();
+    const nextProfile = sanitizeSyncProfile($("sync-profile").value);
+    const nextToken = $("sync-token").value.trim();
+    saveSyncConfig({
+      token: nextToken,
+      profile: nextProfile,
+      gistId: nextProfile.toLowerCase() === prev.profile.toLowerCase() ? prev.gistId : "",
+      lastSync: prev.lastSync,
+      dirty: true,
+    });
+    if (nextToken) {
+      await syncWithGist({ quiet: false });
+    } else {
+      updateSyncUi({ message: "Entre un token GitHub (droit gist) pour activer la synchronisation." });
+    }
+  });
+  $("sync-now").addEventListener("click", () => syncWithGist({ quiet: false }));
+  $("sync-disconnect").addEventListener("click", () => {
+    const prev = loadSyncConfig();
+    saveSyncConfig({ token: "", profile: prev.profile, gistId: "", lastSync: "", dirty: false });
+    updateSyncUi({ message: "Synchronisation déconnectée (tes données locales sont conservées)." });
+  });
+  window.addEventListener("online", () => {
+    const cfg = loadSyncConfig();
+    if (cfg.token) syncWithGist({ quiet: true });
+  });
+  updateSyncUi();
+  if (loadSyncConfig().token && navigator.onLine) {
+    syncWithGist({ quiet: true });
+  }
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
   }

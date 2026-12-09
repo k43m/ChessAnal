@@ -101,6 +101,17 @@ body.junior .tab{background:#fff;color:#3d5368}body.junior .tab.active{backgroun
 .c-ch-pill{border:1px solid #304057;background:#222d3f;color:#a9bdd4;border-radius:999px;padding:5px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .c-ch-pill.is-active{background:#0d5e5d;border-color:#36d7ce;color:#fff}
 .trainer-actions .primary{margin-top:0}
+.text-input{width:100%;min-height:46px;background:#101a19;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit}
+.sync-panel{margin-bottom:16px}
+.sync-help{margin-top:10px;line-height:1.5}
+.sync-help a{color:var(--accent)}
+.sync-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.sync-actions .primary,.sync-actions .secondary,.sync-actions .quiet{margin-top:0;width:100%}
+#sync-btn.is-synced{border:1px solid #28d3be88;color:#9fffe9}
+#sync-btn.is-pending{border:1px solid #ffbd3588;color:#ffe299}
+#sync-btn.is-error{border:1px solid #ff7b7b88;color:#ffadad}
+body.junior .text-input{background:#fff;color:#243347;border-color:#b8d5e5}
+body.junior .sync-help a{color:#d87819}
 
 .voice-panel{margin-top:14px;background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:10px 13px}
 .voice-panel summary{font-size:13px;font-weight:750;cursor:pointer;color:var(--text);list-style:none}
