@@ -1,4 +1,4 @@
-const VERSION = "chessanal-pwa-v9";
+const VERSION = "chessanal-pwa-v10";
 const PIECE_ASSETS = ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"].map((piece) => `./pieces/wood/${piece}.png`);
 const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./opening_library.json", "./manifest.webmanifest", "./icon.svg", ...PIECE_ASSETS];
 const CHESS_MODULE = "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";

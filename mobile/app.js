@@ -886,6 +886,16 @@ function exitMiniGame() {
   $("opening-setup").hidden = childMode;
 }
 
+function addMiniPiece(square, color, type) {
+  const image = document.createElement("img");
+  image.className = "piece";
+  image.src = `pieces/wood/${color}${type}.png`;
+  image.alt = "";
+  image.draggable = false;
+  image.setAttribute("aria-hidden", "true");
+  square.append(image);
+}
+
 function renderMini() {
   if (!mini) return;
   const root = $("mini-board");
@@ -897,7 +907,7 @@ function renderMini() {
       const square = document.createElement("button");
       square.type = "button";
       square.className = `square ${(r + c) % 2 ? "dark" : "light"}`;
-      if (mini.queen.r === r && mini.queen.c === c) square.textContent = "♕";
+      if (mini.queen.r === r && mini.queen.c === c) addMiniPiece(square, "w", "q");
       else if (mini.stars.some(([sr, sc]) => sr === r && sc === c)) square.textContent = "⭐";
       if (miniSelected && (mini.queen.r === r && mini.queen.c === c)) square.classList.add("selected");
       else if (miniSelected && (r === mini.queen.r || c === mini.queen.c || Math.abs(r - mini.queen.r) === Math.abs(c - mini.queen.c))) square.classList.add("target");
@@ -911,7 +921,7 @@ function renderMini() {
       square.type = "button";
       square.className = `square ${(r + c) % 2 ? "dark" : "light"}`;
       square.dataset.rc = `${r},${c}`;
-      if (mini.board[r][c]) square.textContent = mini.board[r][c] === "w" ? "♙" : "♟";
+      if (mini.board[r][c]) addMiniPiece(square, mini.board[r][c], "p");
       if (miniSelected?.r === r && miniSelected?.c === c) square.classList.add("selected");
       else if (miniSelected && pawnTargets(miniSelected.r, miniSelected.c, "w").some((target) => target.r === r && target.c === c)) square.classList.add("target");
       square.addEventListener("click", () => pawnClick(r, c));
