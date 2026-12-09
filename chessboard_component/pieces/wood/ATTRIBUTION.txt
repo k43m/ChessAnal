@@ -1,0 +1,1 @@
+Piece images: wood set from https://github.com/GiorgioMegrelli/chess.com-boards-and-pieces/tree/v2.x/pieces/wood

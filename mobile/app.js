@@ -7,10 +7,12 @@ const openings = {
   french: { name: "Défense française · Noirs", color: "b", line: "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7 f2f4 c7c5 g1f3 b8c6 c1e3 d8b6 d1d2 b6b2" },
   italian: { name: "Partie italienne · Blancs", color: "w", line: "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 c1d2 b4d2 b1d2" }
 };
-const symbols = {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const $ = (id) => document.getElementById(id);
 let game = null, drill = null, targetMoves = 8, userMoves = 0, onLine = true, scores = [], history = [], phase = "opening", selectedSquare = null, mini = null, miniSelected = null;
-let childMode = localStorage.getItem("chessanal-child-mode") === "true", lastFeedback = "";
+let pointerDrag = null, suppressClick = false;
+const forceChildMode = new URLSearchParams(location.search).get("junior") === "1";
+if (forceChildMode) { localStorage.setItem("chessanal-child-mode", "true"); history.replaceState(null, "", location.pathname); }
+let childMode = forceChildMode || localStorage.getItem("chessanal-child-mode") === "true", lastFeedback = "";
 let totalStars = Number(localStorage.getItem("chessanal-stars") || 0), earnedStars = 0;
 
 for (const [key, value] of Object.entries(openings)) $("opening").add(new Option(value.name, key));
@@ -70,6 +72,7 @@ function playMove(san) {
   if (!san) return;
   const expected = expectedMove();
   const move = game.move(san); if (!move) return;
+  const animationMoves = [`${move.from}${move.to}${move.promotion || ""}`];
   history.push(move.san);
   selectedSquare = null;
   if (phase === "opening") {
@@ -79,20 +82,25 @@ function playMove(san) {
     if (!matched) onLine = false;
     lastFeedback = childMode ? (matched ? "Super coup ! Tu gagnes une étoile ⭐" : expected ? `Bien tenté ! La ligne proposait ${expected.san}.` : "Bien joué, la ligne de référence est finie.") : "";
   }
-  if (!game.isGameOver()) opponentReply();
-  render();
+  if (!game.isGameOver()) {
+    const reply = opponentReply();
+    if (reply) animationMoves.push(`${reply.from}${reply.to}${reply.promotion || ""}`);
+  }
+  render(animationMoves);
   if (phase === "opening" && userMoves >= targetMoves) { phase = "complete"; $("phase-title").textContent = childMode ? "Défi terminé !" : "Bilan de l'ouverture"; $("continue").hidden = false; }
 }
 function opponentReply() {
   if (onLine) {
     const uci = drill.line.split(" ")[game.history({verbose:true}).length];
-    if (uci) { const reply = makeUci(uci); if (reply) return; onLine = false; }
+    if (uci) { const reply = makeUci(uci); if (reply) return reply; onLine = false; }
   }
   const choices = game.moves();
-  if (choices.length) { const reply = game.move(choices[Math.floor(Math.random() * choices.length)]); history.push(reply.san); }
+  if (choices.length) { const reply = game.move(choices[Math.floor(Math.random() * choices.length)]); history.push(reply.san); return reply; }
 }
-function render() {
-  const board = game.board(), root = $("board"); root.replaceChildren(); selectedSquare = null;
+function render(animationMoves = []) {
+  const board = game.board(), root = $("board");
+  const previousRects = new Map(Array.from(root.querySelectorAll(".square")).map((square) => [square.dataset.square, square.getBoundingClientRect()]));
+  root.replaceChildren(); selectedSquare = null;
   const reverse = drill.color === "b";
   const lastMove = game.history({verbose:true}).at(-1);
   for (let row=0; row<8; row++) for (let col=0; col<8; col++) {
@@ -101,21 +109,16 @@ function render() {
     square.type = "button"; square.className = `square ${(r+c)%2 ? "dark" : "light"}${lastMove && [lastMove.from,lastMove.to].includes(name) ? " last" : ""}`; square.dataset.square = name;
     square.setAttribute("aria-label", `${name}${piece ? ` ${piece.color === "w" ? "blanche" : "noire"} ${piece.type}` : ""}`);
     if (piece) {
-      const glyph = symbols[piece.type];
-      const pieceGlyph = document.createElement("span"); pieceGlyph.className = `piece ${piece.color === "w" ? "white-piece" : "black-piece"}`;
-      pieceGlyph.textContent = piece.color === "w" ? glyph.replace(/[♚♛♜♝♞♟]/, (p) => ({"♚":"♔","♛":"♕","♜":"♖","♝":"♗","♞":"♘","♟":"♙"}[p])) : glyph;
+      const pieceGlyph = document.createElement("img");
+      pieceGlyph.classList.add("piece"); pieceGlyph.alt = ""; pieceGlyph.draggable = false;
+      pieceGlyph.src = `pieces/wood/${piece.color}${piece.type}.png`;
       square.append(pieceGlyph);
-      if (piece.color === game.turn()) {
-        square.draggable = true;
-        square.addEventListener("dragstart", (event) => { event.dataTransfer.setData("text/plain", name); selectedSquare = name; });
-      }
+      if (piece.color === game.turn()) pieceGlyph.addEventListener("pointerdown", (event) => beginPieceDrag(event, name, pieceGlyph));
     }
     const coordTone = (r+c)%2 ? "coord-dark" : "coord-light";
     if (col === 0) { const coord = document.createElement("span"); coord.className = `coord rank ${coordTone}`; coord.textContent = String(8-r); square.append(coord); }
     if (row === 7) { const coord = document.createElement("span"); coord.className = `coord file ${coordTone}`; coord.textContent = String.fromCharCode(97+c); square.append(coord); }
-    square.addEventListener("click", () => selectSquare(name));
-    square.addEventListener("dragover", (event) => event.preventDefault());
-    square.addEventListener("drop", (event) => { event.preventDefault(); tryMove(event.dataTransfer.getData("text/plain"), name); });
+    square.addEventListener("click", () => { if (suppressClick) { suppressClick = false; return; } selectSquare(name); });
     root.append(square);
   }
   const expected = expectedMove();
@@ -124,6 +127,24 @@ function render() {
   $("score").textContent = childMode ? `⭐ ${earnedStars} (${totalStars} au total)` : scores.length ? `${Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)}%` : "—";
   $("move-log").innerHTML = `<strong>Coups :</strong> ${history.join(" ")}`;
   if (game.isGameOver()) $("status").textContent = `Partie terminée · ${game.isDraw() ? "Nulle" : "Échec et mat"}`;
+  animateMoves(previousRects, animationMoves);
+}
+
+function animateMoves(previousRects, moves) {
+  moves.forEach((move, index) => {
+    const from = move.slice(0, 2), to = move.slice(2, 4), start = previousRects.get(from);
+    const destination = document.querySelector(`[data-square="${to}"]`), piece = destination?.querySelector(".piece");
+    if (!start || !destination || !piece) return;
+    const end = destination.getBoundingClientRect();
+    piece.style.transition = "none";
+    piece.style.transform = `translate(${start.left - end.left}px, ${start.top - end.top}px)`;
+    piece.classList.add("animating");
+    window.setTimeout(() => requestAnimationFrame(() => {
+      piece.style.transition = "transform 220ms cubic-bezier(.2,.75,.25,1)";
+      piece.style.transform = "translate(0, 0)";
+    }), index * 250 + 30);
+    window.setTimeout(() => piece.classList.remove("animating"), index * 250 + 290);
+  });
 }
 
 function selectSquare(square) {
@@ -145,6 +166,39 @@ function tryMove(from, to) {
   playMove(chosen.san);
   return true;
 }
+
+function beginPieceDrag(event, from, pieceElement) {
+  if (event.pointerType !== "mouse" || pointerDrag || !game.moves({verbose:true}).some((move) => move.from === from)) return;
+  event.preventDefault();
+  pieceElement.setPointerCapture(event.pointerId);
+  selectedSquare = from;
+  updateSelection();
+  const ghost = pieceElement.cloneNode(true);
+  ghost.classList.add("drag-ghost");
+  document.body.append(ghost);
+  pointerDrag = {from, pointerId:event.pointerId, ghost};
+  moveDragGhost(event.clientX, event.clientY);
+}
+
+function moveDragGhost(x, y) {
+  if (!pointerDrag) return;
+  pointerDrag.ghost.style.left = `${x}px`;
+  pointerDrag.ghost.style.top = `${y}px`;
+}
+
+window.addEventListener("pointermove", (event) => {
+  if (pointerDrag && event.pointerId === pointerDrag.pointerId) moveDragGhost(event.clientX, event.clientY);
+});
+window.addEventListener("pointerup", (event) => {
+  if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+  const drag = pointerDrag;
+  pointerDrag = null;
+  drag.ghost.remove();
+  suppressClick = true;
+  const square = document.elementFromPoint(event.clientX, event.clientY)?.closest(".square");
+  if (square && square.dataset.square !== drag.from) tryMove(drag.from, square.dataset.square);
+  window.setTimeout(() => { suppressClick = false; }, 0);
+});
 
 function updateSelection() {
   document.querySelectorAll(".square").forEach((square) => square.classList.remove("selected", "target", "capture"));

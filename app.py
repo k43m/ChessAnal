@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+from uuid import uuid4
 
 import chess
 import chess.engine
@@ -180,6 +181,8 @@ def interactive_chessboard(board: chess.Board, *, flipped: bool, key: str, last_
         legal_moves=[move.uci() for move in board.legal_moves],
         orientation="black" if flipped else "white",
         last_move=last_move,
+        animation_moves=st.session_state.get("opening_training", {}).get("animation_moves", []),
+        animation_id=st.session_state.get("opening_training", {}).get("animation_id", 0),
         key=key,
         default=None,
     )
@@ -188,18 +191,25 @@ def interactive_chessboard(board: chess.Board, *, flipped: bool, key: str, last_
     return None
 
 
-def opening_training_ui(engine_path: str, depth: int) -> None:
-    st.subheader("Entraînement d’ouverture")
-    st.caption("Choisis une ouverture et suis sa ligne de référence. Stockfish répond à tes écarts. La note estime la perte d’avantage de chacun de tes coups.")
+def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = False) -> None:
+    st.subheader("Mission ouverture ⭐" if child_mode else "Entraînement d’ouverture")
+    st.caption("Choisis ton défi, joue tes coups et gagne des étoiles ! Stockfish t’accompagne." if child_mode else "Choisis une ouverture et suis sa ligne de référence. Stockfish répond à tes écarts. La note estime la perte d’avantage de chacun de tes coups.")
+    if child_mode:
+        st.session_state.setdefault("junior_stars", 0)
+        st.metric("Mes étoiles", f"⭐ {st.session_state.junior_stars}")
     current = st.session_state.get("opening_training")
+    if current:
+        current.setdefault("animation_moves", [])
+        current.setdefault("animation_id", 0)
+        current.setdefault("component_key", f"playboard_{uuid4().hex}")
 
     if not current:
         col1, col2 = st.columns(2)
         with col1:
-            opening_name = st.selectbox("Ouverture", list(OPENING_DRILLS), key="opening_choice")
+            opening_name = st.selectbox("Ton défi" if child_mode else "Ouverture", list(OPENING_DRILLS), key="opening_choice")
         with col2:
-            move_limit = st.slider("Nombre de coups à noter (tes coups)", 4, 15, 8, key="opening_move_limit")
-        if st.button("Commencer l’entraînement", type="primary", key="start_opening_training"):
+            move_limit = st.slider("Combien de tes coups veux-tu essayer ?" if child_mode else "Nombre de coups à noter (tes coups)", 4, 15, 8, key="opening_move_limit")
+        if st.button("Jouer ma mission !" if child_mode else "Commencer l’entraînement", type="primary", key="start_opening_training"):
             if not engine_path or not Path(engine_path).is_file():
                 st.error("Stockfish est introuvable. Vérifie son chemin dans la barre latérale.")
             else:
@@ -218,6 +228,9 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                     "user_moves": 0,
                     "fen": board.fen(),
                     "last_move": drill["line"].split()[0] if drill["color"] == chess.BLACK else None,
+                    "animation_moves": [],
+                    "animation_id": 0,
+                    "component_key": f"playboard_{uuid4().hex}",
                     "moves": move_log,
                     "ratings": [],
                     "records": [],
@@ -232,19 +245,19 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
 
     board = chess.Board(current["fen"])
     user_color = current["user_color"]
-    st.markdown(f"**{current['name']}** · Tu joues les {'Blancs' if user_color else 'Noirs'} · {current['user_moves']}/{current['move_limit']} coups notés")
+    st.markdown(f"### {current['name']}\n\nTu joues les **{'Blancs' if user_color else 'Noirs'}** · Défi : **{current['user_moves']}/{current['move_limit']} coups**" if child_mode else f"**{current['name']}** · Tu joues les {'Blancs' if user_color else 'Noirs'} · {current['user_moves']}/{current['move_limit']} coups notés")
     if not current["continued"]:
         current_scores = current["ratings"]
         provisional = sum(current_scores) / len(current_scores) if current_scores else None
         if provisional is not None:
-            st.metric("Note provisoire de l’ouverture", f"{provisional:.0f}/100")
+            st.metric("Mon score du défi" if child_mode else "Note provisoire de l’ouverture", f"{provisional:.0f}/100")
     else:
         st.info("La phase d’ouverture est terminée. Les coups suivants ne comptent plus dans la note.")
 
     move_uci = interactive_chessboard(
         board,
         flipped=(user_color == chess.BLACK),
-        key=f"playboard_{current['user_moves']}_{len(current['moves'])}",
+        key=current["component_key"],
         last_move=current.get("last_move"),
     )
     st.markdown("**Coups joués**")
@@ -257,8 +270,8 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
     if current["opening_complete"] and not current["continued"]:
         average = sum(current["ratings"]) / max(len(current["ratings"]), 1)
         off_line = " · ligne de référence quittée" if current["off_line"] else " · ligne de référence suivie"
-        st.success(f"Ouverture terminée : **{average:.0f}/100** sur {len(current['ratings'])} coups évalués{off_line}.")
-        if st.button("Continuer la partie contre Stockfish", key="continue_opening_game"):
+        st.success(f"Défi terminé : **{average:.0f}/100**. Bravo ! Tu peux continuer la partie. 🏆" if child_mode else f"Ouverture terminée : **{average:.0f}/100** sur {len(current['ratings'])} coups évalués{off_line}.")
+        if st.button("Continuer la partie !" if child_mode else "Continuer la partie contre Stockfish", key="continue_opening_game"):
             current["continued"] = True
             st.rerun()
     elif board.is_game_over():
@@ -290,6 +303,8 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                     best_san = before.san(best_move) if best_move else "Inconnu"
                     san = before.san(user_move)
                     board.push(user_move)
+                    current["animation_moves"] = [user_move.uci()]
+                    current["animation_id"] += 1
                     current["last_move"] = user_move.uci()
                     info_after = engine.analyse(board, chess.engine.Limit(depth=depth))
                     score_before = info_before["score"].pov(user_color).score(mate_score=10000)
@@ -321,6 +336,7 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                             reply_san = board.san(reply)
                             move_prefix = f"{board.fullmove_number}. " if board.turn == chess.WHITE else ""
                             current["moves"].append(f"{move_prefix}{reply_san}")
+                            current["animation_moves"].append(reply.uci())
                             current["last_move"] = reply.uci()
                             board.push(reply)
                     current["fen"] = board.fen()
@@ -342,8 +358,11 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
 
 st.set_page_config(page_title="ChessAnal", page_icon="♟️", layout="wide")
 chessboard_component = components.declare_component("chessanal_chessboard", path=str(Path(__file__).parent / "chessboard_component"))
-st.title("♟️ ChessAnal")
-st.caption("Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
+child_mode = st.toggle("Passer en mode enfant ⭐", key="child_mode_toggle")
+st.title("♟️ ChessAnal Junior" if child_mode else "♟️ ChessAnal")
+st.caption("On apprend en jouant : choisis un défi et gagne des étoiles !" if child_mode else "Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
+if child_mode:
+    st.markdown("<style>.stApp{background:linear-gradient(180deg,#dff5ff 0,#fff7df 100%)} .stButton>button{border-radius:16px;background:#ffbf3f;color:#49300a} [data-testid='stMetric']{background:#fff;border-radius:16px;padding:12px}</style>", unsafe_allow_html=True)
 
 with st.sidebar:
     st.header("Tes parties")
@@ -359,8 +378,12 @@ with st.sidebar:
     st.subheader("Analyse de tes parties")
     engine_count = st.slider("Parties à analyser", 1, 30, 5)
 
-opening_training_ui(engine_path, depth)
+opening_training_ui(engine_path, depth, child_mode=child_mode)
 st.divider()
+if child_mode:
+    st.info("Pour jouer aussi à la course des pions et à la chasse aux étoiles, ouvre les mini-jeux pour enfants.")
+    st.link_button("Ouvrir les mini-jeux enfants 🎮", "https://k43m.github.io/ChessAnal/?junior=1", use_container_width=True)
+    st.stop()
 
 if fetch:
     if not username or not re.fullmatch(r"[A-Za-z0-9_-]+", username):
