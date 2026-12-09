@@ -1,4 +1,4 @@
-const VERSION = "chessanal-pwa-v17";
+const VERSION = "chessanal-pwa-v18";
 const PIECE_ASSETS = ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"].map((piece) => `./pieces/wood/${piece}.png`);
 const SHELL = [
   "./",
@@ -21,8 +21,26 @@ self.addEventListener("install", (event) => event.waitUntil(caches.open(VERSION)
 self.addEventListener("activate", (event) => event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  const isSameOrigin = url.origin === self.location.origin;
+  const isAppShell = isSameOrigin && (
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    /\.(html|js|css|json|webmanifest)$/i.test(url.pathname)
+  );
+  if (isAppShell) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-cache" })
+        .then((response) => {
+          if (response.ok) caches.open(VERSION).then((cache) => cache.put(event.request, response.clone()));
+          return response;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    );
+    return;
+  }
   event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-    if (response.ok && new URL(event.request.url).origin === self.location.origin) caches.open(VERSION).then((cache) => cache.put(event.request, response.clone()));
+    if (response.ok && isSameOrigin) caches.open(VERSION).then((cache) => cache.put(event.request, response.clone()));
     return response;
   }).catch(() => caches.match("./index.html"))));
 });

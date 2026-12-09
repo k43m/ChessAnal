@@ -2720,8 +2720,17 @@ async function init() {
   if (loadSyncConfig().token && navigator.onLine) {
     syncWithGist({ quiet: true });
   }
+  try { localStorage.removeItem("chessanal-child-mode"); } catch {}
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (swReloading) return;
+      swReloading = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   }
   setSetupTab(activeSetupTab);
 }
