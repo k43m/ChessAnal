@@ -7,11 +7,16 @@
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: transparent; font-family: system-ui, sans-serif; }
       body { display: flex; justify-content: center; padding: 4px; }
-      #board { width: min(100%, 500px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); overflow: hidden; border-radius: 3px; border: 1px solid #526c43; box-shadow: 0 5px 16px #17211a24; touch-action: manipulation; user-select: none; }
+      .board-wrap { position: relative; width: min(100%, 500px); aspect-ratio: 1; }
+      #board { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); overflow: hidden; border-radius: 3px; border: 1px solid #526c43; box-shadow: 0 5px 16px #17211a24; touch-action: manipulation; user-select: none; }
+      #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
       .sq { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; border: 0; padding: 0; font-size: clamp(29px, 10vw, 58px); line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
       .light { background: #eeeed2; }
       .dark { background: #769656; }
       .sq.last { background: #c9d34a; }
+      .sq.hint-from { box-shadow: inset 0 0 0 4px #18a558; }
+      .sq.hint-to { box-shadow: inset 0 0 0 5px #18a558; background-image: radial-gradient(circle, #18a55844 0 52%, transparent 55%); }
+      .sq.wrong-to { box-shadow: inset 0 0 0 4px #d9383a; background-image: radial-gradient(circle, #d9383a38 0 52%, transparent 55%); }
       .selected { box-shadow: inset 0 0 0 4px #f4ed54; }
       .target::after { content: ""; position: absolute; width: 25%; height: 25%; border-radius: 50%; background: #23351e66; }
       .capture::after { content: ""; position: absolute; inset: 5%; border: 5px solid #23351e66; border-radius: 50%; }
@@ -27,20 +32,86 @@
     </style>
   </head>
   <body>
-    <div id="board" role="grid" aria-label="Échiquier interactif"></div>
+    <div class="board-wrap">
+      <div id="board" role="grid" aria-label="Échiquier interactif"></div>
+      <svg id="overlay" viewBox="0 0 800 800" aria-hidden="true"></svg>
+    </div>
     <script>
       const PIECE_CODES = { k: "k", q: "q", r: "r", b: "b", n: "n", p: "p" };
       let config = null;
       let selected = null;
       let targets = [];
       let lastSent = "";
+      let moveSeq = 0;
       let pointerDrag = null;
       let suppressClick = false;
 
       function sendMove(move) {
         if (!move || move === lastSent) return;
         lastSent = move;
-        window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:setComponentValue", value: { move }, dataType: "json" }, "*");
+        moveSeq += 1;
+        window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:setComponentValue", value: { move, seq: `${Date.now()}-${moveSeq}` }, dataType: "json" }, "*");
+      }
+
+      function squareCenter(sq, orientation) {
+        const fileIdx = sq.charCodeAt(0) - 97;
+        const rankIdx = Number(sq[1]) - 1;
+        const col = orientation === "black" ? 7 - fileIdx : fileIdx;
+        const row = orientation === "black" ? rankIdx : 7 - rankIdx;
+        return { x: col * 100 + 50, y: row * 100 + 50 };
+      }
+
+      function renderOverlay() {
+        const svg = document.getElementById("overlay");
+        if (!svg || !config) return;
+        svg.innerHTML = "";
+        const arrows = [];
+        if (config.wrong_move && config.wrong_move.length >= 4) {
+          arrows.push({ uci: config.wrong_move, color: "rgba(217, 56, 58, 0.72)", dashed: true, id: "arrow-wrong" });
+        }
+        if (config.hint_move && config.hint_move.length >= 4) {
+          arrows.push({ uci: config.hint_move, color: "rgba(24, 165, 88, 0.88)", dashed: false, id: "arrow-hint" });
+        }
+        if (!arrows.length) return;
+        const ns = "http://www.w3.org/2000/svg";
+        const defs = document.createElementNS(ns, "defs");
+        arrows.forEach(item => {
+          const marker = document.createElementNS(ns, "marker");
+          marker.setAttribute("id", item.id);
+          marker.setAttribute("viewBox", "0 0 10 10");
+          marker.setAttribute("refX", "6");
+          marker.setAttribute("refY", "5");
+          marker.setAttribute("markerWidth", "4.2");
+          marker.setAttribute("markerHeight", "4.2");
+          marker.setAttribute("orient", "auto-start-reverse");
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("d", "M 0 1 L 10 5 L 0 9 z");
+          path.setAttribute("fill", item.color);
+          marker.appendChild(path);
+          defs.appendChild(marker);
+        });
+        svg.appendChild(defs);
+        arrows.forEach(item => {
+          const start = squareCenter(item.uci.slice(0, 2), config.orientation);
+          const end = squareCenter(item.uci.slice(2, 4), config.orientation);
+          const dx = end.x - start.x, dy = end.y - start.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const x1 = start.x + (dx / dist) * 18;
+          const y1 = start.y + (dy / dist) * 18;
+          const x2 = end.x - (dx / dist) * 24;
+          const y2 = end.y - (dy / dist) * 24;
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", String(x1));
+          line.setAttribute("y1", String(y1));
+          line.setAttribute("x2", String(x2));
+          line.setAttribute("y2", String(y2));
+          line.setAttribute("stroke", item.color);
+          line.setAttribute("stroke-width", item.dashed ? "12" : "16");
+          line.setAttribute("stroke-linecap", "round");
+          if (item.dashed) line.setAttribute("stroke-dasharray", "16 14");
+          line.setAttribute("marker-end", `url(#${item.id})`);
+          svg.appendChild(line);
+        });
       }
 
       function parseFen(fen) {
@@ -65,6 +136,9 @@
         const pieces = parseFen(config.fen);
         const legal = config.legal_moves || [];
         const lastSquares = config.last_move ? [config.last_move.slice(0, 2), config.last_move.slice(2, 4)] : [];
+        const hintFrom = config.hint_move ? config.hint_move.slice(0, 2) : null;
+        const hintTo = config.hint_move ? config.hint_move.slice(2, 4) : null;
+        const wrongTo = config.wrong_move ? config.wrong_move.slice(2, 4) : null;
         const files = config.orientation === "black" ? "hgfedcba" : "abcdefgh";
         const ranks = config.orientation === "black" ? "12345678" : "87654321";
         for (const rank of ranks) {
@@ -72,7 +146,12 @@
             const square = `${file}${rank}`;
             const button = document.createElement("button");
             const isDark = ((file.charCodeAt(0) - 97 + Number(rank)) % 2) === 1;
-            button.className = `sq ${isDark ? "dark" : "light"}${lastSquares.includes(square) ? " last" : ""}`;
+            const classes = ["sq", isDark ? "dark" : "light"];
+            if (lastSquares.includes(square)) classes.push("last");
+            if (square === hintFrom) classes.push("hint-from");
+            if (square === hintTo) classes.push("hint-to");
+            if (square === wrongTo) classes.push("wrong-to");
+            button.className = classes.join(" ");
             button.type = "button";
             button.dataset.square = square;
             button.setAttribute("role", "gridcell");
@@ -105,6 +184,7 @@
           }
         }
         if (shouldAnimate && previousConfig) animateMoves(previousConfig.fen, config.animation_moves || []);
+        renderOverlay();
       }
 
       function animateMoves(previousFen, moves) {

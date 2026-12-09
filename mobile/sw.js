@@ -1,6 +1,6 @@
-const VERSION = "chessanal-pwa-v7";
+const VERSION = "chessanal-pwa-v9";
 const PIECE_ASSETS = ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"].map((piece) => `./pieces/wood/${piece}.png`);
-const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icon.svg", ...PIECE_ASSETS];
+const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./opening_library.json", "./manifest.webmanifest", "./icon.svg", ...PIECE_ASSETS];
 const CHESS_MODULE = "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 self.addEventListener("install", (event) => event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL.concat(CHESS_MODULE))).then(() => self.skipWaiting())));
 self.addEventListener("activate", (event) => event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)))).then(() => self.clients.claim())));

@@ -19,6 +19,25 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
+from opening_trainer import (
+    choose_opponent_reply,
+    clear_history,
+    delete_mistake,
+    detect_variation,
+    elo_mode_description,
+    evaluate_user_move,
+    fen_key,
+    get_opening_by_id,
+    get_unmastered_mistakes,
+    get_weak_openings_summary,
+    load_history,
+    load_opening_library,
+    mark_mistake_mastered,
+    record_mistake,
+    record_rework_success,
+    record_session,
+)
+
 API_ROOT = "https://api.chess.com/pub/player"
 HEADERS = {"User-Agent": "ChessAnal-local/1.0 (personal chess analysis)"}
 DEFAULT_STOCKFISH = Path(__file__).parent / "stockfish-windows-x86-64-universal" / "stockfish" / "stockfish-windows-x86-64-universal.exe"
@@ -132,42 +151,127 @@ def engine_review(games: list[chess.pgn.Game], username: str, engine_path: str, 
     return reviewed, losses, blunders
 
 
-OPENING_DRILLS = {
-    "Système de Londres · Blancs": {
-        "color": chess.WHITE,
-        "line": "d2d4 d7d5 c1f4 g8f6 e2e3 e7e6 g1f3 c7c5 c2c3 b8c6 b1d2 f8e7 f1d3 e8g8 e1g1 b7b6 h2h3 c8b7",
-    },
-    "Défense Caro-Kann · Noirs": {
-        "color": chess.BLACK,
-        "line": "e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 b1c3 e7e6 g1f3 b8d7 f1d3 f5g6 e1g1 g8e7 h2h4 h7h6 h4h5 g6h7",
-    },
-    "Défense sicilienne · Noirs": {
-        "color": chess.BLACK,
-        "line": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1e3 e7e5 d4b3 c8e6 f2f3 f8e7",
-    },
-    "Défense française · Noirs": {
-        "color": chess.BLACK,
-        "line": "e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 e4e5 f6d7 f2f4 c7c5 g1f3 b8c6 c1e3 d8b6 d1d2 b6b2",
-    },
-    "Partie italienne · Blancs": {
-        "color": chess.WHITE,
-        "line": "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 c1d2 b4d2 b1d2",
-    },
-}
+@st.cache_data(show_spinner=False)
+def cached_opening_library() -> dict:
+    return load_opening_library()
 
 
-def quality_from_loss(loss_cp: int) -> tuple[int, str]:
-    if loss_cp <= 20:
-        return 100, "Excellent"
-    if loss_cp <= 50:
-        return 90, "Très bon"
-    if loss_cp <= 100:
-        return 75, "Bon"
-    if loss_cp <= 200:
-        return 55, "Imprécision"
-    if loss_cp <= 400:
-        return 30, "Erreur"
-    return 10, "Grosse erreur"
+def _format_move_san(board: chess.Board, move: chess.Move) -> str:
+    prefix = f"{board.fullmove_number}. " if board.turn == chess.WHITE else f"{board.fullmove_number}... "
+    return f"{prefix}{board.san(move)}"
+
+
+def _open_engine(engine_path: str) -> chess.engine.SimpleEngine | None:
+    if not engine_path or not Path(engine_path).is_file():
+        return None
+    try:
+        return chess.engine.SimpleEngine.popen_uci(engine_path)
+    except (OSError, chess.engine.EngineError):
+        return None
+
+
+def _start_drill_session(
+    opening: dict,
+    *,
+    elo: int,
+    move_limit: int,
+    engine_path: str,
+    target_variation_id: str | None = None,
+    forced_moves: list[str] | None = None,
+) -> None:
+    user_color = chess.WHITE if opening["color"] == "w" else chess.BLACK
+    board = chess.Board()
+    moves_san: list[str] = []
+    moves_uci: list[str] = []
+    last_move: str | None = None
+    last_source = elo_mode_description(elo)
+    variation_id = target_variation_id
+    variation_label = next(
+        (v["label"] for v in opening.get("variations", []) if v["id"] == target_variation_id),
+        "Réponses classiques",
+    )
+
+    if user_color == chess.BLACK:
+        engine = _open_engine(engine_path) if elo >= 1400 and not forced_moves else None
+        try:
+            reply, source, var_id, var_label = choose_opponent_reply(
+                opening,
+                board,
+                elo,
+                target_variation_id=target_variation_id,
+                forced_moves=forced_moves,
+                engine=engine,
+            )
+        finally:
+            if engine is not None:
+                engine.quit()
+        if reply:
+            moves_san.append(_format_move_san(board, reply))
+            moves_uci.append(reply.uci())
+            last_move = reply.uci()
+            last_source = source
+            if var_id:
+                variation_id = var_id
+            if var_label:
+                variation_label = var_label
+            board.push(reply)
+
+    st.session_state.opening_training = {
+        "mode": "drill",
+        "opening_id": opening["id"],
+        "name": opening["name"],
+        "user_color": user_color,
+        "elo": elo,
+        "move_limit": move_limit,
+        "target_variation_id": target_variation_id,
+        "forced_moves": list(forced_moves) if forced_moves else None,
+        "variation_id": variation_id,
+        "variation_label": variation_label,
+        "user_moves": 0,
+        "first_try_correct": 0,
+        "mistakes_count": 0,
+        "current_position_failed": False,
+        "fen": board.fen(),
+        "last_move": last_move,
+        "hint_move": None,
+        "wrong_move": None,
+        "feedback": None,
+        "last_opponent_source": last_source,
+        "animation_moves": [],
+        "animation_id": 0,
+        "last_seq": None,
+        "component_key": f"playboard_{uuid4().hex}",
+        "moves_san": moves_san,
+        "moves_uci": moves_uci,
+        "session_mistakes": [],
+        "opening_complete": False,
+        "session_saved": False,
+        "continued": False,
+    }
+
+
+def _start_rework_session(items: list[dict]) -> None:
+    if not items:
+        return
+    first = items[0]
+    last_move = first["moves_uci"][-1] if first.get("moves_uci") else None
+    st.session_state.opening_training = {
+        "mode": "rework",
+        "queue": [dict(item) for item in items],
+        "index": 0,
+        "solved_clean": 0,
+        "current_position_failed": False,
+        "fen": first["fen"],
+        "last_move": last_move,
+        "hint_move": None,
+        "wrong_move": None,
+        "feedback": None,
+        "animation_moves": [],
+        "animation_id": 0,
+        "last_seq": None,
+        "component_key": f"playboard_{uuid4().hex}",
+        "rework_complete": False,
+    }
 
 
 def render_chessboard(board: chess.Board, *, flipped: bool = False, size: int = 440) -> None:
@@ -175,185 +279,665 @@ def render_chessboard(board: chess.Board, *, flipped: bool = False, size: int = 
     components.html(svg, height=size + 25, scrolling=False)
 
 
-def interactive_chessboard(board: chess.Board, *, flipped: bool, key: str, last_move: str | None = None) -> str | None:
+def interactive_chessboard(
+    board: chess.Board,
+    *,
+    flipped: bool,
+    key: str,
+    last_move: str | None = None,
+    hint_move: str | None = None,
+    wrong_move: str | None = None,
+    animation_moves: list[str] | None = None,
+    animation_id: int = 0,
+) -> tuple[str | None, str | None]:
     value = chessboard_component(
         fen=board.fen(),
         legal_moves=[move.uci() for move in board.legal_moves],
         orientation="black" if flipped else "white",
         last_move=last_move,
-        animation_moves=st.session_state.get("opening_training", {}).get("animation_moves", []),
-        animation_id=st.session_state.get("opening_training", {}).get("animation_id", 0),
+        hint_move=hint_move,
+        wrong_move=wrong_move,
+        animation_moves=animation_moves or [],
+        animation_id=animation_id,
         key=key,
         default=None,
     )
     if isinstance(value, dict):
-        return value.get("move")
-    return None
+        return value.get("move"), value.get("seq")
+    return None, None
+
+
+def _render_rework_session(current: dict, library: dict, engine_path: str, depth: int) -> None:
+    queue = current["queue"]
+    if current.get("rework_complete") or current["index"] >= len(queue):
+        st.success(
+            f"Session de révision terminée ! **{current['solved_clean']}/{len(queue)}** position(s) maîtrisée(s) du premier coup."
+        )
+        if st.button("Retour aux ouvertures", type="primary", key="finish_rework"):
+            del st.session_state.opening_training
+            st.rerun()
+        return
+
+    item = queue[current["index"]]
+    board = chess.Board(current["fen"])
+    user_color = chess.WHITE if item["user_color"] == "w" else chess.BLACK
+    opening = get_opening_by_id(library, item["opening_id"])
+
+    col_board, col_info = st.columns([1.15, 1])
+    with col_board:
+        move_uci, seq = interactive_chessboard(
+            board,
+            flipped=(user_color == chess.BLACK),
+            key=current["component_key"],
+            last_move=current.get("last_move"),
+            hint_move=current.get("hint_move"),
+            wrong_move=current.get("wrong_move"),
+            animation_moves=current.get("animation_moves", []),
+            animation_id=current.get("animation_id", 0),
+        )
+
+    with col_info:
+        st.markdown(f"### Révision · {current['index'] + 1}/{len(queue)}")
+        st.markdown(f"**{item['opening_name']}** · {item.get('variation_label', 'Ligne principale')}")
+        st.caption(
+            f"Tu joues les **{'Blancs' if user_color == chess.WHITE else 'Noirs'}** · "
+            f"Adversaire {item.get('elo', 1100)} ELO · Erreurs passées : {item.get('mistakes_count', 1)}"
+        )
+        if item.get("moves_san"):
+            st.markdown("**Position atteinte après :**")
+            st.code(" ".join(item["moves_san"]), language=None)
+
+        feedback = current.get("feedback")
+        if feedback:
+            if feedback["type"] == "error":
+                st.error(feedback["message"])
+            elif feedback["type"] == "success":
+                st.success(feedback["message"])
+            else:
+                st.info(feedback["message"])
+        else:
+            st.info("Retrouve le meilleur coup sans erreur pour valider cette position.")
+
+        c_hint, c_skip = st.columns(2)
+        with c_hint:
+            if st.button("Voir le meilleur coup", key="rework_hint_btn", width="stretch"):
+                current["hint_move"] = item["best_uci"]
+                current["current_position_failed"] = True
+                current["feedback"] = {
+                    "type": "info",
+                    "message": f"Meilleur coup : **{item['best_san']}** ({item['best_uci'][:2]} → {item['best_uci'][2:4]}). {item.get('note', '')}",
+                }
+                st.rerun()
+        with c_skip:
+            if st.button("Quitter la révision", key="exit_rework_btn", width="stretch"):
+                del st.session_state.opening_training
+                st.rerun()
+
+    if move_uci and seq != current.get("last_seq") and move_uci in {m.uci() for m in board.legal_moves}:
+        current["last_seq"] = seq
+        user_move = chess.Move.from_uci(move_uci)
+        engine = _open_engine(engine_path)
+        try:
+            verdict = evaluate_user_move(
+                opening or {},
+                board,
+                user_move,
+                engine=engine,
+                depth=depth,
+                expected_override_uci=item.get("best_uci"),
+            )
+        finally:
+            if engine is not None:
+                engine.quit()
+
+        if verdict["accepted"]:
+            history = load_history()
+            clean = not current["current_position_failed"]
+            if clean:
+                record_rework_success(history, opening_id=item["opening_id"], position_fen_key=item["fen_key"])
+                current["solved_clean"] += 1
+            next_index = current["index"] + 1
+            if next_index >= len(queue):
+                current["index"] = next_index
+                current["rework_complete"] = True
+                current["hint_move"] = None
+                current["wrong_move"] = None
+                st.rerun()
+            else:
+                next_item = queue[next_index]
+                current["index"] = next_index
+                current["fen"] = next_item["fen"]
+                current["last_move"] = next_item["moves_uci"][-1] if next_item.get("moves_uci") else None
+                current["hint_move"] = None
+                current["wrong_move"] = None
+                current["current_position_failed"] = False
+                current["feedback"] = {
+                    "type": "success",
+                    "message": (
+                        f"Bravo ! **{verdict['played_san']}** trouvé du premier coup — position maîtrisée. "
+                        if clean
+                        else f"Bien joué (**{verdict['played_san']}**). Cette position reste à retravailler pour être validée du premier coup. "
+                    )
+                    + "Position suivante !",
+                }
+                st.rerun()
+        else:
+            current["current_position_failed"] = True
+            current["hint_move"] = verdict["best_uci"]
+            current["wrong_move"] = verdict["played_uci"]
+            loss_txt = f" (perte estimée : {verdict['loss_cp'] / 100:.2f} pion)" if verdict["loss_cp"] is not None else ""
+            note_txt = f"\n\n_{verdict['note']}_" if verdict.get("note") else ""
+            current["feedback"] = {
+                "type": "error",
+                "message": (
+                    f"**{verdict['played_san']}** n'est pas le meilleur coup{loss_txt}.\n\n"
+                    f"Le meilleur coup à jouer était **{verdict['best_san']}** "
+                    f"(`{verdict['best_uci'][:2]} → {verdict['best_uci'][2:4]}`). "
+                    f"Joue-le sur l'échiquier pour continuer.{note_txt}"
+                ),
+            }
+            history = load_history()
+            record_mistake(
+                history,
+                opening_id=item["opening_id"],
+                opening_name=item["opening_name"],
+                variation_id=item.get("variation_id"),
+                variation_label=item.get("variation_label", "Ligne principale"),
+                fen=item["fen"],
+                position_fen_key=item["fen_key"],
+                user_color=item["user_color"],
+                moves_san=item.get("moves_san", []),
+                moves_uci=item.get("moves_uci", []),
+                played_san=verdict["played_san"],
+                best_uci=verdict["best_uci"],
+                best_san=verdict["best_san"],
+                note=verdict.get("note") or item.get("note", ""),
+                elo=item.get("elo", 1100),
+                loss_cp=verdict.get("loss_cp"),
+            )
+            st.rerun()
 
 
 def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = False) -> None:
-    st.subheader("Mission ouverture ⭐" if child_mode else "Entraînement d’ouverture")
-    st.caption("Choisis ton défi, joue tes coups et gagne des étoiles ! Stockfish t’accompagne." if child_mode else "Choisis une ouverture et suis sa ligne de référence. Stockfish répond à tes écarts. La note estime la perte d’avantage de chacun de tes coups.")
+    library = cached_opening_library()
+    openings_list = library.get("openings", [])
+    openings_by_name = {op["name"]: op for op in openings_list}
+
+    st.subheader("Mission ouverture ⭐" if child_mode else "Entraînement d’ouvertures")
+    st.caption(
+        "Choisis ton défi, joue les meilleurs coups et gagne des étoiles !"
+        if child_mode
+        else "Joue uniquement les meilleurs coups face à des réponses classiques (< 1400 ELO) ou un adversaire calibré à l'ELO choisi. Chaque erreur t'indique le coup manqué et est enregistrée pour être retravaillée."
+    )
     if child_mode:
         st.session_state.setdefault("junior_stars", 0)
         st.metric("Mes étoiles", f"⭐ {st.session_state.junior_stars}")
-    current = st.session_state.get("opening_training")
-    if current:
-        current.setdefault("animation_moves", [])
-        current.setdefault("animation_id", 0)
-        current.setdefault("component_key", f"playboard_{uuid4().hex}")
 
-    if not current:
-        col1, col2 = st.columns(2)
-        with col1:
-            opening_name = st.selectbox("Ton défi" if child_mode else "Ouverture", list(OPENING_DRILLS), key="opening_choice")
-        with col2:
-            move_limit = st.slider("Combien de tes coups veux-tu essayer ?" if child_mode else "Nombre de coups à noter (tes coups)", 4, 15, 8, key="opening_move_limit")
-        if st.button("Jouer ma mission !" if child_mode else "Commencer l’entraînement", type="primary", key="start_opening_training"):
-            if not engine_path or not Path(engine_path).is_file():
-                st.error("Stockfish est introuvable. Vérifie son chemin dans la barre latérale.")
+    current = st.session_state.get("opening_training")
+
+    # Active session (drill or rework)
+    if current:
+        if current.get("mode") == "rework":
+            _render_rework_session(current, library, engine_path, depth)
+            return
+
+        opening = get_opening_by_id(library, current["opening_id"])
+        board = chess.Board(current["fen"])
+        user_color = current["user_color"]
+        elo = current["elo"]
+
+        col_board, col_info = st.columns([1.15, 1])
+        with col_board:
+            move_uci, seq = interactive_chessboard(
+                board,
+                flipped=(user_color == chess.BLACK),
+                key=current["component_key"],
+                last_move=current.get("last_move"),
+                hint_move=current.get("hint_move"),
+                wrong_move=current.get("wrong_move"),
+                animation_moves=current.get("animation_moves", []),
+                animation_id=current.get("animation_id", 0),
+            )
+
+        with col_info:
+            st.markdown(f"### {current['name']}")
+            st.caption(
+                f"Tu joues les **{'Blancs' if user_color == chess.WHITE else 'Noirs'}** · "
+                f"Adversaire **{elo} ELO** ({current.get('last_opponent_source', elo_mode_description(elo))})"
+            )
+            if current.get("variation_label"):
+                st.markdown(f"Variante : **{current['variation_label']}**")
+
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Coups", f"{min(current['user_moves'], current['move_limit'])}/{current['move_limit']}")
+            accuracy = (
+                round(current["first_try_correct"] / current["user_moves"] * 100)
+                if current["user_moves"]
+                else 100
+            )
+            m2.metric("1er coup juste", f"{accuracy}%" if current["user_moves"] else "—")
+            m3.metric("Erreurs", str(current["mistakes_count"]))
+
+            if current["opening_complete"] and not current["continued"]:
+                if not current.get("session_saved"):
+                    history = load_history()
+                    record_session(
+                        history,
+                        opening_id=current["opening_id"],
+                        opening_name=current["name"],
+                        variation_id=current.get("variation_id"),
+                        variation_label=current.get("variation_label") or "Ligne principale",
+                        elo=elo,
+                        total_moves=current["user_moves"],
+                        first_try_correct=current["first_try_correct"],
+                        mistakes_count=current["mistakes_count"],
+                    )
+                    current["session_saved"] = True
+
+                if current["mistakes_count"] == 0:
+                    st.success(
+                        f"Ouverture maîtrisée sans aucune erreur ({current['user_moves']}/{current['user_moves']} meilleurs coups du premier coup) !"
+                    )
+                else:
+                    st.warning(
+                        f"Ouverture terminée avec **{current['mistakes_count']} erreur(s)** "
+                        f"({current['first_try_correct']}/{current['user_moves']} coups justes du premier coup). "
+                        "Les positions ratées ont été ajoutées dans l'onglet **À retravailler**."
+                    )
+                b1, b2 = st.columns(2)
+                with b1:
+                    if st.button(
+                        f"Continuer la partie (~{elo} ELO)",
+                        key="continue_opening_game",
+                        width="stretch",
+                    ):
+                        current["continued"] = True
+                        current["hint_move"] = None
+                        current["wrong_move"] = None
+                        current["feedback"] = {
+                            "type": "info",
+                            "message": f"Partie libre contre un adversaire calibré ~{elo} ELO (mode libre, les erreurs ne bloquent plus).",
+                        }
+                        st.rerun()
+                with b2:
+                    if st.button("Rejouer cette ouverture", type="primary", key="replay_same_opening", width="stretch"):
+                        _start_drill_session(
+                            opening,
+                            elo=elo,
+                            move_limit=current["move_limit"],
+                            engine_path=engine_path,
+                            target_variation_id=current.get("target_variation_id"),
+                        )
+                        st.rerun()
+            elif board.is_game_over():
+                st.info("La partie est terminée.")
             else:
-                drill = OPENING_DRILLS[opening_name]
-                board = chess.Board()
-                reference_line = [chess.Move.from_uci(uci) for uci in drill["line"].split()]
-                move_log = []
-                if drill["color"] == chess.BLACK:
-                    first_move = reference_line[0]
-                    move_log.append(f"1. {board.san(first_move)}")
-                    board.push(first_move)
-                st.session_state.opening_training = {
-                    "name": opening_name,
-                    "user_color": drill["color"],
-                    "move_limit": move_limit,
-                    "user_moves": 0,
-                    "fen": board.fen(),
-                    "last_move": drill["line"].split()[0] if drill["color"] == chess.BLACK else None,
-                    "animation_moves": [],
-                    "animation_id": 0,
-                    "component_key": f"playboard_{uuid4().hex}",
-                    "moves": move_log,
-                    "ratings": [],
-                    "records": [],
-                    "reference_line": drill["line"].split(),
-                    "reference_active": True,
-                    "off_line": 0,
-                    "opening_complete": False,
-                    "continued": False,
-                }
+                feedback = current.get("feedback")
+                if feedback:
+                    if feedback["type"] == "error":
+                        st.error(feedback["message"])
+                    elif feedback["type"] == "success":
+                        st.success(feedback["message"])
+                    else:
+                        st.info(feedback["message"])
+                else:
+                    st.info("À toi de jouer : trouve le meilleur coup.")
+
+                if not current["continued"] and board.turn == user_color:
+                    if st.button("Afficher un indice", key="drill_hint_btn"):
+                        node = opening.get("nodes", {}).get(fen_key(board)) if opening else None
+                        hint_uci = node["best"][0] if node and node.get("best") else None
+                        hint_note = node.get("note", "") if node else ""
+                        if not hint_uci:
+                            engine = _open_engine(engine_path)
+                            if engine is not None:
+                                try:
+                                    info = engine.analyse(board, chess.engine.Limit(depth=depth))
+                                    top_move = info.get("pv", [None])[0]
+                                    if top_move:
+                                        hint_uci = top_move.uci()
+                                finally:
+                                    engine.quit()
+                        if hint_uci:
+                            hint_san = board.san(chess.Move.from_uci(hint_uci))
+                            current["hint_move"] = hint_uci
+                            current["current_position_failed"] = True
+                            current["feedback"] = {
+                                "type": "info",
+                                "message": f"Indice : le meilleur coup est **{hint_san}** (`{hint_uci[:2]} → {hint_uci[2:4]}`). {hint_note}",
+                            }
+                            st.rerun()
+
+            st.markdown("**Coups joués**")
+            st.code(" ".join(current["moves_san"]) or "La partie commence", language=None)
+            st.caption("Touche une pièce puis sa case d’arrivée, ou fais-la glisser à la souris.")
+
+            if st.button("Terminer / retour au menu", key="reset_opening_training", width="stretch"):
+                del st.session_state.opening_training
                 st.rerun()
+
+        # Process incoming user move
+        if (
+            move_uci
+            and seq != current.get("last_seq")
+            and not board.is_game_over()
+            and not (current["opening_complete"] and not current["continued"])
+            and board.turn == user_color
+            and move_uci in {m.uci() for m in board.legal_moves}
+        ):
+            current["last_seq"] = seq
+            user_move = chess.Move.from_uci(move_uci)
+            before = board.copy()
+            pos_key = fen_key(before)
+            engine = _open_engine(engine_path)
+            try:
+                if current["continued"]:
+                    verdict = {
+                        "accepted": True,
+                        "played_san": before.san(user_move),
+                        "played_uci": user_move.uci(),
+                        "best_uci": user_move.uci(),
+                        "best_san": before.san(user_move),
+                        "loss_cp": None,
+                        "note": "",
+                        "source": "free",
+                    }
+                else:
+                    if engine is None and not (opening and opening.get("nodes", {}).get(pos_key, {}).get("best")):
+                        st.error("Stockfish est nécessaire pour évaluer les coups hors de la bibliothèque. Vérifie son chemin dans la barre latérale.")
+                        return
+                    verdict = evaluate_user_move(opening or {}, before, user_move, engine=engine, depth=depth)
+
+                if not verdict["accepted"]:
+                    # Strict best-move mode: do NOT push the wrong move; indicate the missed best move!
+                    if not current["current_position_failed"]:
+                        current["mistakes_count"] += 1
+                    current["current_position_failed"] = True
+                    current["hint_move"] = verdict["best_uci"]
+                    current["wrong_move"] = verdict["played_uci"]
+                    loss_txt = (
+                        f" (perte estimée : {verdict['loss_cp'] / 100:.2f} pion)"
+                        if verdict["loss_cp"] is not None
+                        else ""
+                    )
+                    note_txt = f"\n\n_{verdict['note']}_" if verdict.get("note") else ""
+                    current["feedback"] = {
+                        "type": "error",
+                        "message": (
+                            f"**{verdict['played_san']}** n'est pas le meilleur coup{loss_txt}.\n\n"
+                            f"Le coup non joué à trouver était **{verdict['best_san']}** "
+                            f"(`{verdict['best_uci'][:2]} → {verdict['best_uci'][2:4]}`). "
+                            f"Joue **{verdict['best_san']}** sur l'échiquier pour continuer.{note_txt}"
+                        ),
+                    }
+                    det_var_id, det_var_label = detect_variation(opening, current["moves_uci"])
+                    var_id = current.get("variation_id") or det_var_id
+                    var_label = current.get("variation_label") or det_var_label
+                    history = load_history()
+                    record_mistake(
+                        history,
+                        opening_id=current["opening_id"],
+                        opening_name=current["name"],
+                        variation_id=var_id,
+                        variation_label=var_label,
+                        fen=before.fen(),
+                        position_fen_key=pos_key,
+                        user_color="w" if user_color == chess.WHITE else "b",
+                        moves_san=current["moves_san"],
+                        moves_uci=current["moves_uci"],
+                        played_san=verdict["played_san"],
+                        best_uci=verdict["best_uci"],
+                        best_san=verdict["best_san"],
+                        note=verdict.get("note", ""),
+                        elo=elo,
+                        loss_cp=verdict.get("loss_cp"),
+                    )
+                    st.rerun()
+
+                # Accepted best move!
+                san = verdict["played_san"]
+                was_first_try = not current["current_position_failed"]
+                if not current["continued"]:
+                    current["user_moves"] += 1
+                    if was_first_try:
+                        current["first_try_correct"] += 1
+                        if child_mode:
+                            st.session_state.junior_stars = st.session_state.get("junior_stars", 0) + 1
+                        # Also mark any previously logged mistake at this position as mastered!
+                        history = load_history()
+                        record_rework_success(history, opening_id=current["opening_id"], position_fen_key=pos_key)
+
+                current["current_position_failed"] = False
+                current["hint_move"] = None
+                current["wrong_move"] = None
+                current["moves_san"].append(_format_move_san(before, user_move))
+                current["moves_uci"].append(user_move.uci())
+                board.push(user_move)
+                current["animation_moves"] = [user_move.uci()]
+                current["animation_id"] += 1
+                current["last_move"] = user_move.uci()
+
+                reply_note = ""
+                if not board.is_game_over() and (current["continued"] or current["user_moves"] < current["move_limit"]):
+                    reply, source, var_id, var_label = choose_opponent_reply(
+                        opening or {},
+                        board,
+                        elo,
+                        target_variation_id=current.get("target_variation_id"),
+                        forced_moves=current.get("forced_moves"),
+                        engine=engine,
+                    )
+                    if reply:
+                        reply_san = board.san(reply)
+                        current["moves_san"].append(_format_move_san(board, reply))
+                        current["moves_uci"].append(reply.uci())
+                        current["animation_moves"].append(reply.uci())
+                        current["last_move"] = reply.uci()
+                        current["last_opponent_source"] = source
+                        if var_id:
+                            current["variation_id"] = var_id
+                        if var_label:
+                            current["variation_label"] = var_label
+                        board.push(reply)
+                        reply_note = f" Réponse adverse : **{reply_san}** ({source})."
+
+                det_var_id, det_var_label = detect_variation(opening, current["moves_uci"])
+                if det_var_id and not current.get("variation_id"):
+                    current["variation_id"] = det_var_id
+                    current["variation_label"] = det_var_label
+
+                current["fen"] = board.fen()
+                note_suffix = f" — _{verdict['note']}_" if verdict.get("note") else ""
+                if not current["continued"]:
+                    current["feedback"] = {
+                        "type": "success",
+                        "message": f"Meilleur coup : **{san}** !{note_suffix}{reply_note}",
+                    }
+                next_in_book = bool(opening and opening.get("nodes", {}).get(fen_key(board), {}).get("best"))
+                if not current["continued"] and (
+                    current["user_moves"] >= current["move_limit"]
+                    or (engine is None and not next_in_book)
+                    or board.turn != user_color
+                ):
+                    current["opening_complete"] = True
+                st.session_state.opening_training = current
+            finally:
+                if engine is not None:
+                    engine.quit()
+            st.rerun()
         return
 
-    board = chess.Board(current["fen"])
-    user_color = current["user_color"]
-    st.markdown(f"### {current['name']}\n\nTu joues les **{'Blancs' if user_color else 'Noirs'}** · Défi : **{current['user_moves']}/{current['move_limit']} coups**" if child_mode else f"**{current['name']}** · Tu joues les {'Blancs' if user_color else 'Noirs'} · {current['user_moves']}/{current['move_limit']} coups notés")
-    if not current["continued"]:
-        current_scores = current["ratings"]
-        provisional = sum(current_scores) / len(current_scores) if current_scores else None
-        if provisional is not None:
-            st.metric("Mon score du défi" if child_mode else "Note provisoire de l’ouverture", f"{provisional:.0f}/100")
-    else:
-        st.info("La phase d’ouverture est terminée. Les coups suivants ne comptent plus dans la note.")
+    # Menu / Setup / Unmastered Openings History
+    history = load_history()
+    unmastered = get_unmastered_mistakes(history)
+    weak_summary = get_weak_openings_summary(history)
 
-    move_uci = interactive_chessboard(
-        board,
-        flipped=(user_color == chess.BLACK),
-        key=current["component_key"],
-        last_move=current.get("last_move"),
-    )
-    st.markdown("**Coups joués**")
-    st.code(" ".join(current["moves"]) or "La partie commence", language=None)
-    if current["records"]:
-        last_record = current["records"][-1]
-        line_status = " · dans la ligne de référence" if last_record["follows_reference"] else " · écart à la ligne" if last_record["follows_reference"] is False else ""
-        st.caption(f"Dernier coup : {last_record['san']} · {last_record['label']} ({last_record['loss_cp'] / 100:.2f} pion de perte estimée), meilleur choix moteur : {last_record['best_san']}{line_status}")
+    tab_train, tab_rework, tab_history = st.tabs([
+        "S’entraîner",
+        f"À retravailler ({len(unmastered)})",
+        f"Historique ({len(history.get('sessions', []))})",
+    ])
 
-    if current["opening_complete"] and not current["continued"]:
-        average = sum(current["ratings"]) / max(len(current["ratings"]), 1)
-        off_line = " · ligne de référence quittée" if current["off_line"] else " · ligne de référence suivie"
-        st.success(f"Défi terminé : **{average:.0f}/100**. Bravo ! Tu peux continuer la partie. 🏆" if child_mode else f"Ouverture terminée : **{average:.0f}/100** sur {len(current['ratings'])} coups évalués{off_line}.")
-        if st.button("Continuer la partie !" if child_mode else "Continuer la partie contre Stockfish", key="continue_opening_game"):
-            current["continued"] = True
-            st.rerun()
-    elif board.is_game_over():
-        st.info("La partie est terminée.")
-    elif board.turn == user_color:
-        legal_moves = list(board.legal_moves)
-        expected_uci = current["reference_line"][board.ply()] if current["reference_active"] and board.ply() < len(current["reference_line"]) else None
-        if expected_uci:
-            expected_move = chess.Move.from_uci(expected_uci)
-            st.info(f"Coup de référence : **{board.san(expected_move)}**" if expected_move in legal_moves else "La ligne de référence est terminée.")
-        st.caption("Touche une pièce, puis sa case d’arrivée. Sur ordinateur, tu peux aussi la faire glisser.")
-        if move_uci and move_uci in {move.uci() for move in legal_moves}:
-            if not engine_path or not Path(engine_path).is_file():
-                st.error("Stockfish est introuvable. Vérifie son chemin dans la barre latérale.")
+    with tab_train:
+        col1, col2 = st.columns(2)
+        with col1:
+            opening_name = st.selectbox(
+                "Ton défi" if child_mode else "Ouverture",
+                list(openings_by_name),
+                key="opening_choice",
+            )
+            selected_opening = openings_by_name[opening_name]
+            st.caption(selected_opening.get("description", ""))
+
+            variation_options = {"Aléatoire (réponses classiques selon l'ELO)": None}
+            for var in selected_opening.get("variations", []):
+                variation_options[var["label"]] = var["id"]
+            selected_var_label = st.selectbox(
+                "Variante de l'adversaire",
+                list(variation_options),
+                key=f"opening_var_{selected_opening['id']}",
+            )
+            target_var_id = variation_options[selected_var_label]
+
+        with col2:
+            opponent_elo = st.slider(
+                "ELO de l'adversaire",
+                min_value=600,
+                max_value=2200,
+                value=1100,
+                step=100,
+                key="opening_opponent_elo",
+            )
+            if opponent_elo < 1400:
+                st.info(f"**{elo_mode_description(opponent_elo)}** — privilégie les coups humains fréquents sous 1400 ELO.")
             else:
-                user_move = chess.Move.from_uci(move_uci)
-                before = board.copy()
-                reference_index = before.ply()
-                expected_uci = current["reference_line"][reference_index] if current["reference_active"] and reference_index < len(current["reference_line"]) else None
-                follows_reference = expected_uci == user_move.uci() if expected_uci else None
-                try:
-                    engine = chess.engine.SimpleEngine.popen_uci(engine_path)
-                except (OSError, chess.engine.EngineError) as exc:
-                    st.error(f"Stockfish n’a pas pu démarrer : {exc}")
-                    return
-                try:
-                    info_before = engine.analyse(before, chess.engine.Limit(depth=depth))
-                    best_move = info_before.get("pv", [None])[0]
-                    best_san = before.san(best_move) if best_move else "Inconnu"
-                    san = before.san(user_move)
-                    board.push(user_move)
-                    current["animation_moves"] = [user_move.uci()]
-                    current["animation_id"] += 1
-                    current["last_move"] = user_move.uci()
-                    info_after = engine.analyse(board, chess.engine.Limit(depth=depth))
-                    score_before = info_before["score"].pov(user_color).score(mate_score=10000)
-                    score_after = info_after["score"].pov(user_color).score(mate_score=10000)
-                    loss_cp = max(0, score_before - score_after)
-                    if not current["continued"]:
-                        quality, label = quality_from_loss(loss_cp)
-                        current["ratings"].append(quality)
-                        current["records"].append({"san": san, "best_san": best_san, "loss_cp": loss_cp, "label": label, "follows_reference": follows_reference})
-                    else:
-                        quality, label = 0, "Partie"
-                    if follows_reference is False:
-                        current["off_line"] += 1
-                        current["reference_active"] = False
-                    current["moves"].append(f"{before.fullmove_number}{'.' if user_color else '...'} {san}")
-                    current["user_moves"] += 1
-                    if not board.is_game_over():
-                        next_reference_index = board.ply()
-                        if current["reference_active"] and next_reference_index < len(current["reference_line"]):
-                            reply = chess.Move.from_uci(current["reference_line"][next_reference_index])
-                            if reply not in board.legal_moves:
-                                reply = None
-                        else:
-                            reply = None
-                        if reply is None:
-                            info_reply = engine.analyse(board, chess.engine.Limit(depth=depth))
-                            reply = info_reply.get("pv", [None])[0]
-                        if reply:
-                            reply_san = board.san(reply)
-                            move_prefix = f"{board.fullmove_number}. " if board.turn == chess.WHITE else ""
-                            current["moves"].append(f"{move_prefix}{reply_san}")
-                            current["animation_moves"].append(reply.uci())
-                            current["last_move"] = reply.uci()
-                            board.push(reply)
-                    current["fen"] = board.fen()
-                    if not current["continued"] and current["user_moves"] >= current["move_limit"]:
-                        current["opening_complete"] = True
-                    st.session_state.opening_training = current
-                except (OSError, RuntimeError, chess.engine.EngineError) as exc:
-                    st.error(f"L’analyse de cette position a échoué : {exc}")
-                finally:
-                    engine.quit()
-                if st.session_state.get("opening_training", {}).get("fen") != board.fen():
-                    return
+                st.info(f"**{elo_mode_description(opponent_elo)}** — Stockfish calibré à ~{opponent_elo} ELO.")
+
+            move_limit = st.slider(
+                "Combien de tes coups veux-tu essayer ?" if child_mode else "Nombre de coups à entraîner",
+                4,
+                12,
+                7,
+                key="opening_move_limit",
+            )
+
+        if st.button(
+            "Jouer ma mission !" if child_mode else "Commencer l’entraînement",
+            type="primary",
+            key="start_opening_training",
+        ):
+            if opponent_elo >= 1400 and (not engine_path or not Path(engine_path).is_file()):
+                st.error("Stockfish est nécessaire pour un adversaire >= 1400 ELO. Vérifie son chemin dans la barre latérale ou choisis un ELO < 1400.")
+            else:
+                _start_drill_session(
+                    selected_opening,
+                    elo=opponent_elo,
+                    move_limit=move_limit,
+                    engine_path=engine_path,
+                    target_variation_id=target_var_id,
+                )
                 st.rerun()
 
-    if st.button("Terminer / recommencer", key="reset_opening_training"):
-        del st.session_state.opening_training
-        st.rerun()
+    with tab_rework:
+        if not unmastered:
+            st.success("Aucune ouverture à retravailler pour le moment. Les erreurs rencontrées pendant tes entraînements apparaîtront ici.")
+        else:
+            if st.button(
+                f"Lancer une session de révision ({len(unmastered)} position{'s' if len(unmastered) > 1 else ''})",
+                type="primary",
+                key="start_all_rework",
+            ):
+                _start_rework_session(unmastered)
+                st.rerun()
+
+            st.markdown("#### Ouvertures & variantes non maîtrisées")
+            for idx, row in enumerate(weak_summary):
+                with st.container(border=True):
+                    c_left, c_right = st.columns([3, 1.3])
+                    with c_left:
+                        st.markdown(f"**{row['opening_name']}** · {row['variation_label']}")
+                        st.caption(
+                            f"{row['positions_count']} position(s) ratée(s) · "
+                            f"{row['total_mistakes']} erreur(s) au total · ELO {row['sample_elo']}"
+                        )
+                    with c_right:
+                        op = get_opening_by_id(library, row["opening_id"])
+                        if op and st.button(
+                            "Retravailler",
+                            key=f"rework_var_{idx}",
+                            width="stretch",
+                        ):
+                            _start_drill_session(
+                                op,
+                                elo=int(row["sample_elo"]),
+                                move_limit=7,
+                                engine_path=engine_path,
+                                target_variation_id=row.get("variation_id"),
+                            )
+                            st.rerun()
+
+            st.markdown("#### Positions exactes à rejouer")
+            for idx, item in enumerate(unmastered):
+                with st.container(border=True):
+                    st.markdown(
+                        f"**{item['opening_name']}** · {item.get('variation_label', 'Ligne principale')} "
+                        f"· `{item.get('elo', 1100)} ELO` · **{item.get('mistakes_count', 1)} erreur(s)**"
+                    )
+                    if item.get("moves_san"):
+                        st.code(" ".join(item["moves_san"]), language=None)
+                    st.caption(
+                        f"Dernière erreur jouée : **{item['played_san']}** · "
+                        f"Dernière fois : {item.get('last_seen', '')[:10]}"
+                    )
+                    b1, b2, b3 = st.columns([1.4, 1.4, 1])
+                    with b1:
+                        if st.button("Rejouer cette position", key=f"rework_pos_{idx}", type="primary", width="stretch"):
+                            _start_rework_session([item])
+                            st.rerun()
+                    with b2:
+                        op = get_opening_by_id(library, item["opening_id"])
+                        if op and item.get("moves_uci") and st.button(
+                            "Rejouer depuis le début",
+                            key=f"replay_line_{idx}",
+                            width="stretch",
+                        ):
+                            _start_drill_session(
+                                op,
+                                elo=int(item.get("elo", 1100)),
+                                move_limit=max(6, (len(item["moves_uci"]) // 2) + 2),
+                                engine_path=engine_path,
+                                target_variation_id=item.get("variation_id"),
+                                forced_moves=item["moves_uci"],
+                            )
+                            st.rerun()
+                    with b3:
+                        if st.button("Marquer acquise", key=f"mark_ok_{idx}", width="stretch"):
+                            mark_mistake_mastered(history, item["key"])
+                            st.rerun()
+
+    with tab_history:
+        sessions = history.get("sessions", [])
+        if not sessions:
+            st.info("Aucune séance terminée pour le moment.")
+        else:
+            rows = [
+                {
+                    "Date": s.get("date", "")[:16].replace("T", " "),
+                    "Ouverture": s.get("opening_name", ""),
+                    "Variante": s.get("variation_label", ""),
+                    "ELO": s.get("elo", 1100),
+                    "1er coup juste": f"{s.get('first_try_correct', 0)}/{s.get('total_moves', 0)} ({s.get('accuracy', 0)}%)",
+                    "Erreurs": s.get("mistakes_count", 0),
+                    "Statut": "Maîtrisée" if s.get("mastered") else "À retravailler",
+                }
+                for s in sessions
+            ]
+            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+
+        if sessions or history.get("mistakes"):
+            if st.button("Effacer tout l'historique d'ouvertures", key="clear_opening_history"):
+                clear_history()
+                st.rerun()
 
 
 st.set_page_config(page_title="ChessAnal", page_icon="♟️", layout="wide")
@@ -365,25 +949,32 @@ if child_mode:
     st.markdown("<style>.stApp{background:linear-gradient(180deg,#dff5ff 0,#fff7df 100%)} .stButton>button{border-radius:16px;background:#ffbf3f;color:#49300a} [data-testid='stMetric']{background:#fff;border-radius:16px;padding:12px}</style>", unsafe_allow_html=True)
 
 with st.sidebar:
-    st.header("Tes parties")
-    username = st.text_input("Pseudo Chess.com", value=DEFAULT_USERNAME, placeholder="ex. hikaru").strip()
-    months = st.slider("Mois à importer", min_value=1, max_value=24, value=6)
-    max_games = st.slider("Nombre maximum de parties", min_value=25, max_value=500, value=150, step=25)
-    fetch = st.button("Charger mes parties", type="primary", use_container_width=True)
-    st.divider()
-    st.subheader("Moteur Stockfish")
-    engine_path = st.text_input("Chemin vers Stockfish", value=str(DEFAULT_STOCKFISH) if DEFAULT_STOCKFISH.exists() else "", placeholder=r"C:\\...\\stockfish.exe")
-    depth = st.slider("Profondeur", 8, 20, 12)
-    st.caption("Utilisé pour les analyses et l’entraînement des ouvertures.")
-    st.subheader("Analyse de tes parties")
-    engine_count = st.slider("Parties à analyser", 1, 30, 5)
+    if child_mode:
+        st.caption("Choisis un mini-jeu pour t’entraîner.")
+        st.link_button("Ouvrir les mini-jeux 🎮", "https://k43m.github.io/ChessAnal/?junior=1", width="stretch")
+    else:
+        st.header("Tes parties")
+        username = st.text_input("Pseudo Chess.com", value=DEFAULT_USERNAME, placeholder="ex. hikaru").strip()
+        months = st.slider("Mois à importer", min_value=1, max_value=24, value=6)
+        max_games = st.slider("Nombre maximum de parties", min_value=25, max_value=500, value=150, step=25)
+        fetch = st.button("Charger mes parties", type="primary", width="stretch")
+        st.divider()
+        st.subheader("Moteur Stockfish")
+        engine_path = st.text_input("Chemin vers Stockfish", value=str(DEFAULT_STOCKFISH) if DEFAULT_STOCKFISH.exists() else "", placeholder=r"C:\\...\\stockfish.exe")
+        depth = st.slider("Profondeur", 8, 20, 12)
+        st.caption("Utilisé pour l’analyse et l’entraînement des ouvertures.")
+        st.subheader("Analyse de tes parties")
+        engine_count = st.slider("Parties à analyser", 1, 30, 5)
 
-opening_training_ui(engine_path, depth, child_mode=child_mode)
-st.divider()
 if child_mode:
-    st.info("Pour jouer aussi à la course des pions et à la chasse aux étoiles, ouvre les mini-jeux pour enfants.")
-    st.link_button("Ouvrir les mini-jeux enfants 🎮", "https://k43m.github.io/ChessAnal/?junior=1", use_container_width=True)
+    st.subheader("Choisis ton mini-jeu")
+    st.write("🏁 **Course aux pions** — fais traverser un pion avant le robot.")
+    st.write("⭐ **Récupération des étoiles** — guide la dame jusqu’aux trésors.")
+    st.link_button("Jouer aux mini-jeux 🎮", "https://k43m.github.io/ChessAnal/?junior=1", width="stretch")
     st.stop()
+
+opening_training_ui(engine_path, depth)
+st.divider()
 
 if fetch:
     if not username or not re.fullmatch(r"[A-Za-z0-9_-]+", username):
@@ -439,7 +1030,7 @@ if games:
     if openings.empty:
         st.write("Pas encore assez de parties par ouverture pour dégager une tendance.")
     else:
-        st.dataframe(openings.rename(columns={"Score": "Score (%)"}).style.format({"Score (%)": "{:.0f}%"}), use_container_width=True)
+        st.dataframe(openings.rename(columns={"Score": "Score (%)"}).style.format({"Score (%)": "{:.0f}%"}), width="stretch")
 
     st.subheader("Pistes de travail")
     ideas = []
@@ -491,13 +1082,13 @@ if games:
                         if st.session_state.get(f"show_solution_{index}"):
                             st.success(f"Le moteur recommande **{mistake['Meilleur coup moteur']}**. Ton coup joué était {mistake['Coup joué'].split('...', 1)[-1].split('.', 1)[-1]}.")
                 st.markdown("**Coups repérés par le moteur**")
-                st.dataframe(pd.DataFrame(blunders).drop(columns="FEN"), use_container_width=True, hide_index=True)
+                st.dataframe(pd.DataFrame(blunders).drop(columns="FEN"), width="stretch", hide_index=True)
             else:
                 st.success("Aucun coup au-dessus du seuil choisi dans cet échantillon.")
     else:
         st.caption("Pour repérer les erreurs coup par coup, renseigne le chemin d’un exécutable Stockfish dans la barre latérale.")
 
     st.subheader("Parties récentes")
-    st.dataframe(df.head(50), use_container_width=True, hide_index=True)
+    st.dataframe(df.head(50), width="stretch", hide_index=True)
 
 st.caption("Les données viennent de l’API publique Chess.com. Les statistiques sont descriptives : elles indiquent des tendances, pas une cause certaine.")

@@ -13,9 +13,12 @@ L'application récupère les archives publiques du compte, sans mot de passe ni 
 
 ## Entraînement des ouvertures
 
-En haut de l'application, choisis une ouverture (Système de Londres avec les Blancs, Caro-Kann avec les Noirs, Sicilienne, Française ou Italienne), le nombre de tes coups à noter, puis commence. Sur le plateau, touche une pièce puis sa case d'arrivée ; sur ordinateur, tu peux aussi la faire glisser. Stockfish répond automatiquement. Une fois le nombre de coups atteint, l'application affiche ta note moyenne et tu peux poursuivre la partie contre Stockfish.
+En haut de l'application, choisis une ouverture (Système de Londres avec les Blancs, Caro-Kann avec les Noirs, Sicilienne, Française ou Italienne), règle l'**ELO de l'adversaire** (de 600 à 2200) et choisis éventuellement une variante précise.
 
-La note compare chaque coup joué au meilleur coup trouvé par Stockfish à la profondeur choisie. Elle mesure la perte d'avantage estimée et ne vérifie pas seulement si tu as suivi une unique ligne théorique. Les réponses de Stockfish peuvent donc faire varier la ligne d'une séance à l'autre.
+- **ELO < 1400** : l'adversaire joue en priorité contre une **bibliothèque locale de réponses classiques** fréquentes sous 1400 ELO (Attaque Bowdler, Hillbilly, Variante d'échange, Anti-Fried Liver, Philidor, Damiano, Symétrique, etc.), pondérées selon le niveau choisi.
+- **ELO >= 1400** : l'adversaire combine théorie avancée et Stockfish calibré à l'ELO choisi (`UCI_LimitStrength` / `UCI_Elo`).
+- **Meilleurs coups uniquement** : si tu te trompes, le coup n'est pas validé, le **meilleur coup manqué** est indiqué en texte et par une **flèche verte** sur l'échiquier, et tu le joues pour poursuivre la ligne.
+- **Historique à retravailler** : chaque erreur est enregistrée localement (`opening_history.json` sur PC, `localStorage` sur la PWA) dans l'onglet **À retravailler**, pour rejouer directement la position ratée, rejouer la variante depuis le début ou lancer une session de révision complète.
 
 ## Analyse des coups avec Stockfish
 
@@ -38,4 +41,4 @@ Le dépôt Git n'inclut pas l'exécutable Stockfish Windows. Pour utiliser l'ent
 
 ## PWA installable sur Android
 
-Le mini-site autonome est dans `mobile/`. Une fois le dossier publié sur une adresse HTTPS, ouvre cette adresse dans Chrome sur Android puis choisis **Installer l'application** dans le menu du navigateur. Après le premier chargement, l'interface et l'entraînement sont mis en cache et s'ouvrent hors ligne. Le bouton **Mode enfant** active une présentation colorée, des consignes simplifiées et des étoiles conservées sur l'appareil. Les mini-jeux incluent une course de pions contre le robot et une chasse aux étoiles avec la dame. L'entraînement mobile note le suivi des lignes de référence ; les réponses libres de l'adversaire sont des coups légaux aléatoires. L'évaluation Stockfish et l'analyse complète restent dans l'application Streamlit.
+Le mini-site autonome est dans `mobile/`. Une fois le dossier publié sur une adresse HTTPS, ouvre cette adresse dans Chrome sur Android puis choisis **Installer l'application** dans le menu du navigateur. Après le premier chargement, l'interface et l'entraînement sont mis en cache et s'ouvrent hors ligne. En **mode enfant**, seuls les mini-jeux sont affichés : course de pions contre le robot et récupération des étoiles avec la dame. Les ouvertures restent dans le mode classique. Les étoiles gagnées sont conservées sur l'appareil. L'évaluation Stockfish et l'analyse complète restent dans l'application Streamlit.
