@@ -1,3 +1,4 @@
+# Publish the standalone browser app from the mobile/ folder.
 name: Deploy ChessAnal PWA
 
 on:
