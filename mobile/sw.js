@@ -1,4 +1,4 @@
-const VERSION = "chessanal-pwa-v1";
+const VERSION = "chessanal-pwa-v2";
 const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
 const CHESS_MODULE = "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 self.addEventListener("install", (event) => event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL.concat(CHESS_MODULE))).then(() => self.skipWaiting())));

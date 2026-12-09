@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: transparent; font-family: system-ui, sans-serif; }
+      body { display: flex; justify-content: center; padding: 4px; }
+      #board { width: min(100%, 500px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border-radius: 8px; box-shadow: 0 8px 24px #17211a1e; touch-action: manipulation; user-select: none; }
+      .sq { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; border: 0; padding: 0; font-size: clamp(29px, 10vw, 58px); line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+      .light { background: #eeeed2; }
+      .dark { background: #769656; }
+      .selected { box-shadow: inset 0 0 0 4px #f6f669; }
+      .target::after { content: ""; position: absolute; width: 25%; height: 25%; border-radius: 50%; background: #23351e66; }
+      .capture::after { content: ""; position: absolute; inset: 5%; border: 5px solid #23351e66; border-radius: 50%; }
+      .piece { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px #0005); }
+      .white-piece { color: #fff; text-shadow: -1px -1px 1px #333, 1px -1px 1px #333, -1px 1px 1px #333, 1px 1px 1px #333; }
+      .black-piece { color: #20231f; text-shadow: 0 1px 1px #fff8; }
+      .last { background-image: radial-gradient(circle, #f3ed4b66 0 68%, transparent 70%); }
+      @media (max-width: 380px) { .sq { font-size: clamp(25px, 9.5vw, 40px); } }
+    </style>
+  </head>
+  <body>
+    <div id="board" role="grid" aria-label="Échiquier interactif"></div>
+    <script>
+      const GLYPHS = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+      let config = null;
+      let selected = null;
+      let targets = [];
+      let lastSent = "";
+
+      function sendMove(move) {
+        if (!move || move === lastSent) return;
+        lastSent = move;
+        window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:setComponentValue", value: { move }, dataType: "json" }, "*");
+      }
+
+      function parseFen(fen) {
+        const rows = fen.split(" ")[0].split("/");
+        const pieces = {};
+        rows.forEach((row, rowIndex) => {
+          let file = 0;
+          for (const token of row) {
+            if (/\d/.test(token)) file += Number(token);
+            else { pieces[`${String.fromCharCode(97 + file)}${8 - rowIndex}`] = token; file++; }
+          }
+        });
+        return pieces;
+      }
+
+      function render() {
+        if (!config) return;
+        const board = document.getElementById("board");
+        board.innerHTML = "";
+        selected = null;
+        targets = [];
+        const pieces = parseFen(config.fen);
+        const legal = config.legal_moves || [];
+        const files = config.orientation === "black" ? "hgfedcba" : "abcdefgh";
+        const ranks = config.orientation === "black" ? "12345678" : "87654321";
+        for (const rank of ranks) {
+          for (const file of files) {
+            const square = `${file}${rank}`;
+            const button = document.createElement("button");
+            button.className = `sq ${((file.charCodeAt(0) - 97 + Number(rank)) % 2) ? "dark" : "light"}`;
+            button.type = "button";
+            button.dataset.square = square;
+            button.setAttribute("role", "gridcell");
+            button.setAttribute("aria-label", `${square}${pieces[square] ? `, ${pieces[square]}` : ""}`);
+            const piece = pieces[square];
+            if (piece) {
+              const glyph = document.createElement("span");
+              glyph.className = `piece ${piece === piece.toUpperCase() ? "white-piece" : "black-piece"}`;
+              glyph.textContent = GLYPHS[piece];
+              button.appendChild(glyph);
+            }
+            button.addEventListener("click", () => onSquare(square, pieces, legal));
+            button.addEventListener("dragover", event => event.preventDefault());
+            button.addEventListener("drop", event => {
+              event.preventDefault();
+              const from = event.dataTransfer.getData("text/plain");
+              submit(from, square, legal);
+            });
+            if (piece && ((config.fen.split(" ")[1] === "w") === (piece === piece.toUpperCase()))) {
+              button.draggable = true;
+              button.addEventListener("dragstart", event => event.dataTransfer.setData("text/plain", square));
+            }
+            board.appendChild(button);
+          }
+        }
+      }
+
+      function onSquare(square, pieces, legal) {
+        if (selected) {
+          if (submit(selected, square, legal)) return;
+          if (square === selected) { selected = null; targets = []; renderHighlights(); return; }
+        }
+        const piece = pieces[square];
+        const isUserPiece = piece && ((config.fen.split(" ")[1] === "w") === (piece === piece.toUpperCase()));
+        if (!isUserPiece) return;
+        const fromMoves = legal.filter(move => move.slice(0, 2) === square);
+        if (!fromMoves.length) return;
+        selected = square;
+        targets = fromMoves.map(move => move.slice(2, 4));
+        renderHighlights(pieces);
+      }
+
+      function submit(from, to, legal) {
+        if (!from || !to || from === to) return false;
+        const candidates = legal.filter(move => move.slice(0, 2) === from && move.slice(2, 4) === to);
+        if (!candidates.length) return false;
+        // Promote to a queen by default; the engine will assess that legal move.
+        const move = candidates.find(candidate => candidate.endsWith("q")) || candidates[0];
+        sendMove(move);
+        return true;
+      }
+
+      function renderHighlights(pieces = parseFen(config.fen)) {
+        document.querySelectorAll(".sq").forEach(square => {
+          square.classList.remove("selected", "target", "capture");
+          const name = square.dataset.square;
+          if (name === selected) square.classList.add("selected");
+          if (targets.includes(name)) square.classList.add(pieces[name] ? "capture" : "target");
+        });
+      }
+
+      window.addEventListener("message", event => {
+        if (!event.data || event.data.type !== "streamlit:render") return;
+        config = event.data.args;
+        lastSent = "";
+        render();
+      });
+      window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:componentReady", apiVersion: 1 }, "*");
+      window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:setFrameHeight", height: 510 }, "*");
+    </script>
+  </body>
+</html>

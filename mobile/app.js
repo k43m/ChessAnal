@@ -10,18 +10,40 @@ const openings = {
 const symbols = {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const $ = (id) => document.getElementById(id);
 let game = null, drill = null, targetMoves = 8, userMoves = 0, onLine = true, scores = [], history = [], phase = "opening", selectedSquare = null;
+let childMode = localStorage.getItem("chessanal-child-mode") === "true", lastFeedback = "";
+let totalStars = Number(localStorage.getItem("chessanal-stars") || 0), earnedStars = 0;
 
 for (const [key, value] of Object.entries(openings)) $("opening").add(new Option(value.name, key));
 $("limit").addEventListener("input", () => $("limit-value").value = $("limit").value);
 $("start").addEventListener("click", startDrill);
 $("continue").addEventListener("click", () => { phase = "game"; $("continue").hidden = true; $("phase-title").textContent = "Partie libre"; $("status").textContent = "Note figée. L'adversaire joue des coups légaux au hasard."; render(); });
 $("reset").addEventListener("click", resetDrill);
+$("child-mode").addEventListener("click", () => { childMode = !childMode; localStorage.setItem("chessanal-child-mode", String(childMode)); applyMode(); render(); });
 window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); window.installPrompt = event; $("install").hidden = false; });
 $("install").addEventListener("click", async () => { if (window.installPrompt) { await window.installPrompt.prompt(); window.installPrompt = null; $("install").hidden = true; } });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
+applyMode();
+
+function applyMode() {
+  document.body.classList.toggle("junior", childMode);
+  document.title = childMode ? "ChessAnal Junior" : "ChessAnal";
+  $("child-mode").setAttribute("aria-pressed", String(childMode));
+  $("child-mode").textContent = childMode ? "Mode classique" : "Mode enfant 🌟";
+  $("setup-eyebrow").textContent = childMode ? "MISSION DU JOUR" : "TON ENTRAÎNEMENT";
+  $("setup-title").textContent = childMode ? "Prêt·e pour ton défi ?" : "Travaille tes ouvertures.";
+  $("intro-copy").textContent = childMode ? "Choisis une ouverture, retrouve les coups de sa ligne et gagne des étoiles !" : "Choisis une ligne, joue tes coups, puis mesure ta mémorisation. L'entraînement fonctionne hors ligne après le premier chargement.";
+  $("opening-label-form").textContent = childMode ? "Choisis ton ouverture" : "Ouverture";
+  $("limit-label").textContent = childMode ? "Combien de tes coups veux-tu essayer ?" : "Tes coups à noter";
+  $("start").textContent = childMode ? "C'est parti !" : "Commencer";
+  $("score-label").textContent = childMode ? "Étoiles gagnées" : "Note de ligne";
+  $("progress-label").textContent = childMode ? "Coups du défi" : "Coups notés";
+  $("continue").textContent = childMode ? "Continuer à jouer !" : "Continuer la partie";
+  $("stars-total").hidden = !childMode;
+  $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
+}
 
 function startDrill() {
-  drill = openings[$("opening").value]; targetMoves = Number($("limit").value); userMoves = 0; onLine = true; scores = []; history = []; phase = "opening"; game = new Chess();
+  drill = openings[$("opening").value]; targetMoves = Number($("limit").value); userMoves = 0; onLine = true; scores = []; history = []; phase = "opening"; game = new Chess(); lastFeedback = ""; earnedStars = 0;
   const uci = drill.line.split(" ");
   if (drill.color === "b") makeUci(uci[0]);
   $("setup").hidden = true; $("trainer").hidden = false; $("opening-label").textContent = drill.name; $("phase-title").textContent = "Ouverture"; $("continue").hidden = true; render();
@@ -34,19 +56,22 @@ function expectedMove() {
   const found = game.moves({verbose:true}).find((move) => move.from === uci.slice(0,2) && move.to === uci.slice(2,4));
   return found || null;
 }
-function playMove() {
-  const san = $("move").value; if (!san) return;
+function playMove(san) {
+  if (!san) return;
   const expected = expectedMove();
   const move = game.move(san); if (!move) return;
   history.push(move.san);
+  selectedSquare = null;
   if (phase === "opening") {
     const matched = expected && move.from === expected.from && move.to === expected.to;
     scores.push(matched ? 100 : 0); userMoves++;
+    if (matched && childMode) { totalStars++; earnedStars++; localStorage.setItem("chessanal-stars", String(totalStars)); $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`; }
     if (!matched) onLine = false;
+    lastFeedback = childMode ? (matched ? "Super coup ! Tu gagnes une étoile ⭐" : expected ? `Bien tenté ! La ligne proposait ${expected.san}.` : "Bien joué, la ligne de référence est finie.") : "";
   }
   if (!game.isGameOver()) opponentReply();
   render();
-  if (phase === "opening" && userMoves >= targetMoves) { phase = "complete"; $("phase-title").textContent = "Bilan de l'ouverture"; $("continue").hidden = false; }
+  if (phase === "opening" && userMoves >= targetMoves) { phase = "complete"; $("phase-title").textContent = childMode ? "Défi terminé !" : "Bilan de l'ouverture"; $("continue").hidden = false; }
 }
 function opponentReply() {
   if (onLine) {
@@ -57,21 +82,60 @@ function opponentReply() {
   if (choices.length) { const reply = game.move(choices[Math.floor(Math.random() * choices.length)]); history.push(reply.san); }
 }
 function render() {
-  const board = game.board(), root = $("board"); root.replaceChildren();
+  const board = game.board(), root = $("board"); root.replaceChildren(); selectedSquare = null;
   const reverse = drill.color === "b";
   for (let row=0; row<8; row++) for (let col=0; col<8; col++) {
-    const r = reverse ? 7-row : row, c = reverse ? 7-col : col, piece = board[r][c], square = document.createElement("div");
-    square.className = `square ${(r+c)%2 ? "dark" : "light"}`;
-    if (piece) { const glyph = symbols[piece.type]; square.textContent = piece.color === "w" ? glyph.replace(/[♚♛♜♝♞♟]/, (p) => ({"♚":"♔","♛":"♕","♜":"♖","♝":"♗","♞":"♘","♟":"♙"}[p])) : glyph; }
+    const r = reverse ? 7-row : row, c = reverse ? 7-col : col, piece = board[r][c], square = document.createElement("button");
+    const name = `${String.fromCharCode(97+c)}${8-r}`;
+    square.type = "button"; square.className = `square ${(r+c)%2 ? "dark" : "light"}`; square.dataset.square = name;
+    square.setAttribute("aria-label", `${name}${piece ? ` ${piece.color === "w" ? "blanche" : "noire"} ${piece.type}` : ""}`);
+    if (piece) {
+      const glyph = symbols[piece.type];
+      square.textContent = piece.color === "w" ? glyph.replace(/[♚♛♜♝♞♟]/, (p) => ({"♚":"♔","♛":"♕","♜":"♖","♝":"♗","♞":"♘","♟":"♙"}[p])) : glyph;
+      if (piece.color === game.turn()) {
+        square.draggable = true;
+        square.addEventListener("dragstart", (event) => { event.dataTransfer.setData("text/plain", name); selectedSquare = name; });
+      }
+    }
+    square.addEventListener("click", () => selectSquare(name));
+    square.addEventListener("dragover", (event) => event.preventDefault());
+    square.addEventListener("drop", (event) => { event.preventDefault(); tryMove(event.dataTransfer.getData("text/plain"), name); });
     root.append(square);
   }
-  const options = game.moves(); $("move").replaceChildren(...options.map((san) => new Option(san, san)));
   const expected = expectedMove();
-  $("status").textContent = phase === "opening" && expected && onLine ? `Repère théorique : ${expected.san}` : phase === "opening" && !onLine ? "Hors de la ligne de référence : continue à jouer." : phase === "game" ? "Choisis ton prochain coup." : "Ouverture terminée.";
+  $("status").textContent = lastFeedback || (phase === "opening" && expected && onLine ? (childMode ? `Petit indice : essaie ${expected.san} ✨` : `Repère théorique : ${expected.san}`) : phase === "opening" && !onLine ? (childMode ? "Tu explores une autre idée : continue !" : "Hors de la ligne de référence : continue à jouer.") : phase === "game" ? (childMode ? "À toi de jouer !" : "Choisis ton prochain coup.") : (childMode ? `Défi fini ! Tu as gagné ${earnedStars} étoile(s).` : "Ouverture terminée."));
   $("progress").textContent = `${Math.min(userMoves,targetMoves)}/${targetMoves}`;
-  $("score").textContent = scores.length ? `${Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)}%` : "—";
+  $("score").textContent = childMode ? `⭐ ${earnedStars} (${totalStars} au total)` : scores.length ? `${Math.round(scores.reduce((a,b)=>a+b,0)/scores.length)}%` : "—";
   $("move-log").innerHTML = `<strong>Coups :</strong> ${history.join(" ")}`;
-  $("play").hidden = game.isGameOver() || phase === "complete";
   if (game.isGameOver()) $("status").textContent = `Partie terminée · ${game.isDraw() ? "Nulle" : "Échec et mat"}`;
+}
+
+function selectSquare(square) {
+  const piece = game.get(square);
+  if (selectedSquare) {
+    if (tryMove(selectedSquare, square)) return;
+    if (selectedSquare === square) { selectedSquare = null; updateSelection(); return; }
+  }
+  if (!piece || piece.color !== game.turn() || game.isGameOver() || phase === "complete") return;
+  selectedSquare = square;
+  updateSelection();
+}
+
+function tryMove(from, to) {
+  if (!from || !to || game.isGameOver() || phase === "complete") return false;
+  const candidates = game.moves({verbose:true}).filter((move) => move.from === from && move.to === to);
+  if (!candidates.length) return false;
+  const chosen = candidates.find((move) => move.promotion === "q") || candidates[0];
+  playMove(chosen.san);
+  return true;
+}
+
+function updateSelection() {
+  document.querySelectorAll(".square").forEach((square) => square.classList.remove("selected", "target", "capture"));
+  if (!selectedSquare) return;
+  document.querySelector(`[data-square="${selectedSquare}"]`)?.classList.add("selected");
+  game.moves({verbose:true}).filter((move) => move.from === selectedSquare).forEach((move) => {
+    document.querySelector(`[data-square="${move.to}"]`)?.classList.add(game.get(move.to) ? "capture" : "target");
+  });
 }
 function resetDrill() { game = null; drill = null; $("trainer").hidden = true; $("setup").hidden = false; }

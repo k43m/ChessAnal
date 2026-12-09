@@ -15,10 +15,11 @@
   <main>
     <section id="setup" class="panel">
       <p class="eyebrow" id="setup-eyebrow">TON ENTRAÎNEMENT</p><h1 id="setup-title">Travaille tes ouvertures.</h1>
-      <p class="muted">Choisis une ligne, joue tes coups, puis mesure ta mémorisation. L'entraînement fonctionne hors ligne après le premier chargement.</p>
+      <p class="muted" id="intro-copy">Choisis une ligne, joue tes coups, puis mesure ta mémorisation. L'entraînement fonctionne hors ligne après le premier chargement.</p>
       <label for="opening" id="opening-label-form">Ouverture</label><select id="opening"></select>
       <label for="limit" id="limit-label">Tes coups à noter</label><div class="slider-row"><input id="limit" type="range" min="4" max="8" value="8"><output id="limit-value">8</output></div>
       <button id="start" class="primary">Commencer</button>
+      <p class="stars-total" id="stars-total" hidden></p>
       <p class="hint">Cette version mobile note le suivi de la ligne de référence et peut s'ouvrir hors ligne après son premier chargement. L'analyse Stockfish reste dans la version Streamlit sur PC.</p>
     </section>
     <section id="trainer" class="panel" hidden>
