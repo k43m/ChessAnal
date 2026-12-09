@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a19">
+  <meta name="description" content="Entraîne tes ouvertures d'échecs hors ligne.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <title>ChessAnal</title>
+</head>
+<body>
+  <header class="topbar"><div><span class="brand-mark">♞</span><strong>ChessAnal</strong></div><div class="top-actions"><button id="child-mode" class="quiet" aria-pressed="false">Mode enfant 🌟</button><button id="install" class="quiet" hidden>Installer</button></div></header>
+  <main>
+    <section id="setup" class="panel">
+      <p class="eyebrow" id="setup-eyebrow">TON ENTRAÎNEMENT</p><h1 id="setup-title">Travaille tes ouvertures.</h1>
+      <p class="muted">Choisis une ligne, joue tes coups, puis mesure ta mémorisation. L'entraînement fonctionne hors ligne après le premier chargement.</p>
+      <label for="opening" id="opening-label-form">Ouverture</label><select id="opening"></select>
+      <label for="limit" id="limit-label">Tes coups à noter</label><div class="slider-row"><input id="limit" type="range" min="4" max="8" value="8"><output id="limit-value">8</output></div>
+      <button id="start" class="primary">Commencer</button>
+      <p class="hint">Cette version mobile note le suivi de la ligne de référence et peut s'ouvrir hors ligne après son premier chargement. L'analyse Stockfish reste dans la version Streamlit sur PC.</p>
+    </section>
+    <section id="trainer" class="panel" hidden>
+      <div class="trainer-head"><div><p class="eyebrow" id="opening-label"></p><h2 id="phase-title">Ouverture</h2></div><button id="reset" class="quiet">Quitter</button></div>
+      <div class="stats"><div><span id="score-label">Note de ligne</span><strong id="score">—</strong></div><div><span id="progress-label">Coups notés</span><strong id="progress">0/8</strong></div></div>
+      <div id="board" class="board" aria-label="Échiquier"></div>
+      <p id="status" class="status">Touche une pièce, puis sa case d’arrivée.</p>
+      <div id="move-log" class="move-log"></div>
+      <button id="continue" class="secondary" hidden>Continuer la partie</button>
+    </section>
+    <footer>ChessAnal · Entraînement privé sur cet appareil</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

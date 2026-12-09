@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "ChessAnal — entraînement d'échecs",
+  "short_name": "ChessAnal",
+  "description": "Entraîne tes ouvertures d'échecs.",
+  "lang": "fr-FR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#101a19",
+  "theme_color": "#101a19",
+  "icons": [
+    { "src": "icon.svg", "sizes": "192x192 512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

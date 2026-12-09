@@ -13,7 +13,7 @@ L'application récupère les archives publiques du compte, sans mot de passe ni 
 
 ## Entraînement des ouvertures
 
-En haut de l'application, choisis une ouverture (Système de Londres avec les Blancs, Caro-Kann avec les Noirs, Sicilienne, Française ou Italienne), le nombre de tes coups à noter, puis commence. Le plateau affiche la position et tu choisis un coup légal dans la liste ; Stockfish répond automatiquement. Une fois le nombre de coups atteint, l'application affiche ta note moyenne et tu peux poursuivre la partie contre Stockfish.
+En haut de l'application, choisis une ouverture (Système de Londres avec les Blancs, Caro-Kann avec les Noirs, Sicilienne, Française ou Italienne), le nombre de tes coups à noter, puis commence. Sur le plateau, touche une pièce puis sa case d'arrivée ; sur ordinateur, tu peux aussi la faire glisser. Stockfish répond automatiquement. Une fois le nombre de coups atteint, l'application affiche ta note moyenne et tu peux poursuivre la partie contre Stockfish.
 
 La note compare chaque coup joué au meilleur coup trouvé par Stockfish à la profondeur choisie. Elle mesure la perte d'avantage estimée et ne vérifie pas seulement si tu as suivi une unique ligne théorique. Les réponses de Stockfish peuvent donc faire varier la ligne d'une séance à l'autre.
 
@@ -34,4 +34,8 @@ ChessAnal est une application web locale, pas un APK Android. Pour l'ouvrir sur 
 
 Le PC doit rester allumé et l'application doit rester lancée pendant l'utilisation. Si Windows demande l'autorisation du pare-feu, autorise Python sur le réseau privé. Cette configuration rend le site accessible aux appareils de ton réseau local ; elle ne publie pas l'application sur Internet.
 
-Le dépôt Git n'inclut pas l'exécutable Stockfish Windows. Pour utiliser l'entraînement avec Stockfish sur un PC cloné, ajoute l'exécutable dans `stockfish-windows-x86-64-universal/stockfish/` ou renseigne son chemin dans la barre latérale. Android ouvre l'application dans son navigateur et utilise le moteur du PC.
+Le dépôt Git n'inclut pas l'exécutable Stockfish Windows. Pour utiliser l'entraînement avec Stockfish sur un PC cloné, ajoute l'exécutable dans `stockfish-windows-x86-64-universal/stockfish/` ou renseigne son chemin dans la barre latérale. Le mode réseau local permet aussi d'ouvrir l'application Streamlit sur un téléphone via le navigateur, avec le moteur du PC.
+
+## PWA installable sur Android
+
+Le mini-site autonome est dans `mobile/`. Une fois le dossier publié sur une adresse HTTPS, ouvre cette adresse dans Chrome sur Android puis choisis **Installer l'application** dans le menu du navigateur. Après le premier chargement, l'interface et l'entraînement de ligne sont mis en cache et s'ouvrent hors ligne. Cette version mobile note le suivi de la ligne de référence ; après l'ouverture, les réponses de l'adversaire sont des coups légaux aléatoires. L'évaluation Stockfish et l'analyse complète restent dans l'application Streamlit.

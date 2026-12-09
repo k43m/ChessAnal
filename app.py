@@ -174,6 +174,19 @@ def render_chessboard(board: chess.Board, *, flipped: bool = False, size: int = 
     components.html(svg, height=size + 25, scrolling=False)
 
 
+def interactive_chessboard(board: chess.Board, *, flipped: bool, key: str) -> str | None:
+    value = chessboard_component(
+        fen=board.fen(),
+        legal_moves=[move.uci() for move in board.legal_moves],
+        orientation="black" if flipped else "white",
+        key=key,
+        default=None,
+    )
+    if isinstance(value, dict):
+        return value.get("move")
+    return None
+
+
 def opening_training_ui(engine_path: str, depth: int) -> None:
     st.subheader("Entraînement d’ouverture")
     st.caption("Choisis une ouverture et suis sa ligne de référence. Stockfish répond à tes écarts. La note estime la perte d’avantage de chacun de tes coups.")
@@ -228,7 +241,11 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
 
     board_col, moves_col = st.columns([1, 1])
     with board_col:
-        render_chessboard(board, flipped=(user_color == chess.BLACK))
+        move_uci = interactive_chessboard(
+            board,
+            flipped=(user_color == chess.BLACK),
+            key=f"playboard_{current['user_moves']}_{len(current['moves'])}",
+        )
     with moves_col:
         st.markdown("**Coups joués**")
         st.code(" ".join(current["moves"]) or "La partie commence", language=None)
@@ -248,17 +265,16 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
         st.info("La partie est terminée.")
     elif board.turn == user_color:
         legal_moves = list(board.legal_moves)
-        move_labels = {board.san(move): move.uci() for move in legal_moves}
         expected_uci = current["reference_line"][board.ply()] if current["reference_active"] and board.ply() < len(current["reference_line"]) else None
         if expected_uci:
             expected_move = chess.Move.from_uci(expected_uci)
             st.info(f"Coup de référence : **{board.san(expected_move)}**" if expected_move in legal_moves else "La ligne de référence est terminée.")
-        selected_san = st.selectbox("Ton coup (notation algébrique)", list(move_labels), key=f"opening_move_{current['user_moves']}_{len(current['moves'])}")
-        if st.button("Jouer ce coup", type="primary", key=f"submit_opening_move_{current['user_moves']}_{len(current['moves'])}"):
+        st.caption("Touche une pièce, puis sa case d’arrivée. Sur ordinateur, tu peux aussi la faire glisser.")
+        if move_uci and move_uci in {move.uci() for move in legal_moves}:
             if not engine_path or not Path(engine_path).is_file():
                 st.error("Stockfish est introuvable. Vérifie son chemin dans la barre latérale.")
             else:
-                user_move = chess.Move.from_uci(move_labels[selected_san])
+                user_move = chess.Move.from_uci(move_uci)
                 before = board.copy()
                 reference_index = before.ply()
                 expected_uci = current["reference_line"][reference_index] if current["reference_active"] and reference_index < len(current["reference_line"]) else None
@@ -323,6 +339,7 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
 
 
 st.set_page_config(page_title="ChessAnal", page_icon="♟️", layout="wide")
+chessboard_component = components.declare_component("chessanal_chessboard", path=str(Path(__file__).parent / "chessboard_component"))
 st.title("♟️ ChessAnal")
 st.caption("Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
 
