@@ -14,7 +14,7 @@
   <title>ChessAnal</title>
 </head>
 <body>
-  <header class="topbar"><div><img src="icon-192.png" alt="ChessAnal" class="brand-logo"><strong>ChessAnal</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="child-mode" class="quiet" aria-pressed="false">Mode enfant 🌟</button><button id="install" class="quiet" hidden>Installer</button></div></header>
+  <header class="topbar"><div><img src="icon-192.png" alt="ChessAnal" class="brand-logo"><strong>ChessAnal</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="install" class="quiet" hidden>Installer</button></div></header>
   <main>
     <section id="sync-panel" class="panel sync-panel" hidden>
       <div class="trainer-head"><div><p class="eyebrow">SYNCHRONISATION CLOUD</p><h2>PC ↔ Android</h2></div><button id="sync-close" class="quiet" type="button">Fermer</button></div>
@@ -33,10 +33,6 @@
     <section id="setup" class="panel">
       <p class="eyebrow" id="setup-eyebrow">TON ENTRAÎNEMENT</p><h1 id="setup-title">Travaille tes ouvertures.</h1>
       <p class="muted" id="intro-copy">Joue uniquement les meilleurs coups face aux réponses classiques (&lt; 1400 ELO). Chaque erreur indique le coup manqué et s'enregistre pour être retravaillée.</p>
-      <div id="game-menu" class="game-menu" hidden>
-        <button class="game-card" data-game="pawns"><span>🏁</span><strong>La course des pions</strong><small>Fais traverser un pion avant l’adversaire.</small></button>
-        <button class="game-card" data-game="queen"><span>⭐</span><strong>La chasse aux étoiles</strong><small>Guide la dame jusqu’à tous les trésors.</small></button>
-      </div>
       <div id="opening-setup">
         <div class="tabs tabs-5" id="setup-tabs">
           <button type="button" class="tab active" data-tab="course">Parcours</button>
@@ -134,14 +130,7 @@
           <button id="clear-history" class="quiet clear-btn" hidden>Effacer l'historique</button>
         </div>
       </div>
-      <p class="stars-total" id="stars-total" hidden></p>
       <p class="hint">Cette version mobile utilise la bibliothèque locale de réponses classiques (&lt; 1400 ELO) et fonctionne hors ligne. L'analyse Stockfish et les adversaires calibrés &gt;= 1400 ELO sont dans la version Streamlit sur PC.</p>
-    </section>
-    <section id="mini-game" class="panel" hidden>
-      <div class="trainer-head"><div><p class="eyebrow">MINI-JEU</p><h2 id="mini-title"></h2></div><button id="mini-exit" class="quiet">Quitter</button></div>
-      <p id="mini-status" class="status"></p>
-      <div id="mini-board" class="board" aria-label="Échiquier du mini-jeu"></div>
-      <button id="mini-restart" class="secondary">Recommencer</button>
     </section>
     <section id="trainer" class="panel" hidden>
       <div class="trainer-head"><div><p class="eyebrow" id="opening-label"></p><h2 id="phase-title">Ouverture</h2><p class="small-note" id="variation-meta"></p></div><button id="reset" class="quiet">Quitter</button></div>

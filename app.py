@@ -1282,20 +1282,15 @@ def _render_chapter_quiz_session(current: dict, library: dict, engine_path: str,
 
 
 @st.fragment
-def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = False) -> None:
+def opening_training_ui(engine_path: str, depth: int) -> None:
     library = cached_opening_library()
     openings_list = library.get("openings", [])
     openings_by_name = {op["name"]: op for op in openings_list}
 
-    st.subheader("Mission ouverture ⭐" if child_mode else "Entraînement d’ouvertures")
+    st.subheader("Entraînement d’ouvertures")
     st.caption(
-        "Choisis ton défi, joue les meilleurs coups et gagne des étoiles !"
-        if child_mode
-        else "Joue uniquement les meilleurs coups face à des réponses classiques (< 1400 ELO) ou un adversaire calibré à l'ELO choisi. Chaque erreur t'indique le coup manqué et est enregistrée pour être retravaillée."
+        "Joue uniquement les meilleurs coups face à des réponses classiques (< 1400 ELO) ou un adversaire calibré à l'ELO choisi. Chaque erreur t'indique le coup manqué et est enregistrée pour être retravaillée."
     )
-    if child_mode:
-        st.session_state.setdefault("junior_stars", 0)
-        st.metric("Mes étoiles", f"⭐ {st.session_state.junior_stars}")
 
     current = st.session_state.get("opening_training")
 
@@ -1579,8 +1574,6 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                 current["user_moves"] += 1
                 if was_first_try:
                     current["first_try_correct"] += 1
-                    if child_mode:
-                        st.session_state.junior_stars = st.session_state.get("junior_stars", 0) + 1
                     history = load_history()
                     record_rework_success(history, opening_id=current["opening_id"], position_fen_key=pos_key)
 
@@ -1829,7 +1822,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
         col1, col2 = st.columns(2)
         with col1:
             opening_name = st.selectbox(
-                "Ton défi" if child_mode else "Ouverture",
+                "Ouverture",
                 list(openings_by_name),
                 key="opening_choice",
             )
@@ -1861,7 +1854,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                 st.info(f"**{elo_mode_description(opponent_elo)}** — Stockfish calibré à ~{opponent_elo} ELO.")
 
             move_limit = st.slider(
-                "Combien de tes coups veux-tu essayer ?" if child_mode else "Nombre de coups à entraîner",
+                "Nombre de coups à entraîner",
                 4,
                 12,
                 7,
@@ -1869,7 +1862,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
             )
 
         if st.button(
-            "Jouer ma mission !" if child_mode else "Commencer l’entraînement",
+            "Commencer l’entraînement",
             type="primary",
             key="start_opening_training",
         ):
@@ -2010,204 +2003,190 @@ if not st.session_state.get("_gist_startup_synced"):
         )
         st.session_state["_gist_last_result"] = _startup_res
 
-child_mode = st.toggle("Passer en mode enfant ⭐", key="child_mode_toggle")
 with st.container(horizontal=True, vertical_alignment="center"):
     if LOGO_PATH.is_file():
         st.image(str(LOGO_PATH), width=64)
-    st.title("ChessAnal Junior" if child_mode else "ChessAnal")
-st.caption("On apprend en jouant : choisis un défi et gagne des étoiles !" if child_mode else "Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
-if child_mode:
-    st.markdown("<style>.stApp{background:linear-gradient(180deg,#dff5ff 0,#fff7df 100%)} .stButton>button{border-radius:16px;background:#ffbf3f;color:#49300a} [data-testid='stMetric']{background:#fff;border-radius:16px;padding:12px}</style>", unsafe_allow_html=True)
+    st.title("ChessAnal")
+st.caption("Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
 
 with st.sidebar:
-    if child_mode:
-        st.caption("Choisis un mini-jeu pour t’entraîner.")
-        st.link_button("Ouvrir les mini-jeux 🎮", "https://k43m.github.io/ChessAnal/?junior=1", width="stretch")
-    else:
-        st.header("Tes parties")
-        platform = st.segmented_control("Plateforme", ["Chess.com", "Lichess"], default="Chess.com", key="import_platform")
-        username = st.text_input(f"Pseudo {platform or 'Chess.com'}", value=DEFAULT_USERNAME, placeholder="ex. HK43M").strip()
-        months = st.slider("Mois à importer", min_value=1, max_value=24, value=6)
-        max_games = st.slider("Nombre maximum de parties", min_value=25, max_value=500, value=150, step=25)
-        fetch = st.button("Charger mes parties", type="primary", width="stretch")
-        st.divider()
-        st.subheader("Moteur Stockfish")
-        engine_path = st.text_input("Chemin vers Stockfish", value=str(DEFAULT_STOCKFISH) if DEFAULT_STOCKFISH.exists() else "", placeholder=r"C:\\...\\stockfish.exe")
-        depth = st.slider("Profondeur", 8, 20, 12)
-        st.caption("Utilisé pour l’analyse et l’entraînement des ouvertures.")
-        st.subheader("Analyse de tes parties")
-        engine_count = st.slider("Parties à analyser", 1, 30, 5)
-        st.divider()
-        st.subheader("Coach vocal IA")
-        st.toggle("Lecture audio des consignes", value=True, key="voice_enabled")
-        if st.session_state.get("voice_enabled", True):
-            st.toggle("Lecture automatique", value=True, key="voice_autoplay")
-            with st.expander("Personnaliser la voix IA", icon=":material/record_voice_over:", expanded=False):
-                provider_label = st.segmented_control(
-                    "Moteur vocal",
-                    options=["Gratuite", "Gemini", "OpenAI"],
-                    default="Gratuite",
-                    key="voice_provider_ui",
+    st.header("Tes parties")
+    platform = st.segmented_control("Plateforme", ["Chess.com", "Lichess"], default="Chess.com", key="import_platform")
+    username = st.text_input(f"Pseudo {platform or 'Chess.com'}", value=DEFAULT_USERNAME, placeholder="ex. HK43M").strip()
+    months = st.slider("Mois à importer", min_value=1, max_value=24, value=6)
+    max_games = st.slider("Nombre maximum de parties", min_value=25, max_value=500, value=150, step=25)
+    fetch = st.button("Charger mes parties", type="primary", width="stretch")
+    st.divider()
+    st.subheader("Moteur Stockfish")
+    engine_path = st.text_input("Chemin vers Stockfish", value=str(DEFAULT_STOCKFISH) if DEFAULT_STOCKFISH.exists() else "", placeholder=r"C:\\...\\stockfish.exe")
+    depth = st.slider("Profondeur", 8, 20, 12)
+    st.caption("Utilisé pour l’analyse et l’entraînement des ouvertures.")
+    st.subheader("Analyse de tes parties")
+    engine_count = st.slider("Parties à analyser", 1, 30, 5)
+    st.divider()
+    st.subheader("Coach vocal IA")
+    st.toggle("Lecture audio des consignes", value=True, key="voice_enabled")
+    if st.session_state.get("voice_enabled", True):
+        st.toggle("Lecture automatique", value=True, key="voice_autoplay")
+        with st.expander("Personnaliser la voix IA", icon=":material/record_voice_over:", expanded=False):
+            provider_label = st.segmented_control(
+                "Moteur vocal",
+                options=["Gratuite", "Gemini", "OpenAI"],
+                default="Gratuite",
+                key="voice_provider_ui",
+            )
+            provider_map = {"Gratuite": "edge", "Gemini": "gemini", "OpenAI": "openai"}
+            st.session_state["voice_provider"] = provider_map.get(provider_label, "edge")
+            if st.session_state["voice_provider"] == "edge":
+                edge_ids = list(EDGE_VOICES.keys())
+                st.selectbox(
+                    "Voix neuronale",
+                    options=edge_ids,
+                    format_func=lambda vid: EDGE_VOICES.get(vid, vid),
+                    key="voice_edge_id",
                 )
-                provider_map = {"Gratuite": "edge", "Gemini": "gemini", "OpenAI": "openai"}
-                st.session_state["voice_provider"] = provider_map.get(provider_label, "edge")
-                if st.session_state["voice_provider"] == "edge":
-                    edge_ids = list(EDGE_VOICES.keys())
-                    st.selectbox(
-                        "Voix neuronale",
-                        options=edge_ids,
-                        format_func=lambda vid: EDGE_VOICES.get(vid, vid),
-                        key="voice_edge_id",
-                    )
-                    st.text_input(
-                        "Autre ID de voix Edge (optionnel)",
-                        placeholder="ex. fr-FR-AlainNeural ou en-US-GuyNeural",
-                        key="voice_edge_custom",
-                    )
-                    st.slider("Vitesse (%)", -25, 30, 5, step=5, key="voice_rate_pct")
-                    st.slider("Tonalité (Hz)", -8, 8, 0, step=1, key="voice_pitch_hz")
-                elif st.session_state["voice_provider"] == "gemini":
-                    gemini_ids = list(GEMINI_VOICES.keys())
-                    st.selectbox(
-                        "Voix Gemini",
-                        options=gemini_ids,
-                        format_func=lambda vid: GEMINI_VOICES.get(vid, vid),
-                        key="voice_gemini_id",
-                    )
-                    gemini_models = list(GEMINI_TTS_MODELS.keys())
-                    st.selectbox(
-                        "Modèle Gemini TTS",
-                        options=gemini_models,
-                        format_func=lambda mid: GEMINI_TTS_MODELS.get(mid, mid),
-                        key="voice_gemini_model",
-                    )
-                    st.text_input(
-                        "Clé API Gemini",
-                        type="password",
-                        placeholder="AIza... (ou variable GEMINI_API_KEY)",
-                        key="voice_gemini_key",
-                    )
-                    st.text_area(
-                        "Style / personnalité du coach",
-                        value=DEFAULT_COACH_STYLE,
-                        height=90,
-                        key="voice_coach_style",
-                    )
-                else:
-                    openai_ids = list(OPENAI_VOICES.keys())
-                    st.selectbox(
-                        "Voix OpenAI",
-                        options=openai_ids,
-                        format_func=lambda vid: OPENAI_VOICES.get(vid, vid),
-                        key="voice_openai_id",
-                    )
-                    st.text_input(
-                        "Clé API OpenAI",
-                        type="password",
-                        placeholder="sk-...",
-                        key="voice_openai_key",
-                    )
-                    st.slider("Vitesse (%)", -25, 30, 0, step=5, key="voice_rate_pct")
-                    st.text_area(
-                        "Style / personnalité du coach",
-                        value=DEFAULT_COACH_STYLE,
-                        height=90,
-                        key="voice_coach_style",
-                    )
-                if st.button("Tester la voix", icon=":material/play_arrow:", key="test_voice_btn", width="stretch"):
-                    sample = "Bonjour ! Je suis ton coach ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !"
-                    cfg = _get_voice_settings()
-                    audio_test, mime_test, err_test = synthesize_speech(
-                        sample,
-                        provider=cfg["provider"],
-                        voice=cfg["voice"],
-                        rate_pct=cfg["rate_pct"],
-                        pitch_hz=cfg["pitch_hz"],
-                        gemini_api_key=cfg["gemini_api_key"],
-                        gemini_model=cfg["gemini_model"],
-                        openai_api_key=cfg["openai_api_key"],
-                        coach_style=cfg["coach_style"],
-                    )
-                    if err_test:
-                        st.error(err_test)
-                    elif audio_test:
-                        st.audio(audio_test, format=mime_test, autoplay=True)
-        st.divider()
-        st.subheader("Synchronisation PC ↔ Android")
-        sync_cfg = load_sync_config()
-        bg_status = get_last_bg_status()
-        last_res = st.session_state.get("_gist_last_result")
-        if sync_cfg.get("token"):
-            last_ts = (bg_status.get("last_sync") or sync_cfg.get("last_sync") or "")[:19].replace("T", " ")
-            if bg_status.get("error"):
-                st.warning(bg_status["error"])
-            elif last_res and not last_res.get("ok"):
-                st.warning(last_res.get("error", "Erreur de synchronisation."))
-            elif last_ts:
-                st.success(f"Connecté (**{sync_cfg['profile']}**) · {last_ts} UTC")
+                st.text_input(
+                    "Autre ID de voix Edge (optionnel)",
+                    placeholder="ex. fr-FR-AlainNeural ou en-US-GuyNeural",
+                    key="voice_edge_custom",
+                )
+                st.slider("Vitesse (%)", -25, 30, 5, step=5, key="voice_rate_pct")
+                st.slider("Tonalité (Hz)", -8, 8, 0, step=1, key="voice_pitch_hz")
+            elif st.session_state["voice_provider"] == "gemini":
+                gemini_ids = list(GEMINI_VOICES.keys())
+                st.selectbox(
+                    "Voix Gemini",
+                    options=gemini_ids,
+                    format_func=lambda vid: GEMINI_VOICES.get(vid, vid),
+                    key="voice_gemini_id",
+                )
+                gemini_models = list(GEMINI_TTS_MODELS.keys())
+                st.selectbox(
+                    "Modèle Gemini TTS",
+                    options=gemini_models,
+                    format_func=lambda mid: GEMINI_TTS_MODELS.get(mid, mid),
+                    key="voice_gemini_model",
+                )
+                st.text_input(
+                    "Clé API Gemini",
+                    type="password",
+                    placeholder="AIza... (ou variable GEMINI_API_KEY)",
+                    key="voice_gemini_key",
+                )
+                st.text_area(
+                    "Style / personnalité du coach",
+                    value=DEFAULT_COACH_STYLE,
+                    height=90,
+                    key="voice_coach_style",
+                )
             else:
-                st.info(f"Prêt à synchroniser (**{sync_cfg['profile']}**).")
-            if st.button("Synchroniser maintenant", icon=":material/sync:", key="sync_gist_now", width="stretch"):
-                with st.spinner("Synchronisation GitHub Gist…"):
-                    res = sync_with_gist(
-                        load_history(),
-                        token=sync_cfg["token"],
-                        profile=sync_cfg["profile"],
-                        gist_id=sync_cfg.get("gist_id") or None,
-                        history_path=HISTORY_PATH,
-                    )
-                st.session_state["_gist_last_result"] = res
-                st.rerun()
+                openai_ids = list(OPENAI_VOICES.keys())
+                st.selectbox(
+                    "Voix OpenAI",
+                    options=openai_ids,
+                    format_func=lambda vid: OPENAI_VOICES.get(vid, vid),
+                    key="voice_openai_id",
+                )
+                st.text_input(
+                    "Clé API OpenAI",
+                    type="password",
+                    placeholder="sk-...",
+                    key="voice_openai_key",
+                )
+                st.slider("Vitesse (%)", -25, 30, 0, step=5, key="voice_rate_pct")
+                st.text_area(
+                    "Style / personnalité du coach",
+                    value=DEFAULT_COACH_STYLE,
+                    height=90,
+                    key="voice_coach_style",
+                )
+            if st.button("Tester la voix", icon=":material/play_arrow:", key="test_voice_btn", width="stretch"):
+                sample = "Bonjour ! Je suis ton coach ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !"
+                cfg = _get_voice_settings()
+                audio_test, mime_test, err_test = synthesize_speech(
+                    sample,
+                    provider=cfg["provider"],
+                    voice=cfg["voice"],
+                    rate_pct=cfg["rate_pct"],
+                    pitch_hz=cfg["pitch_hz"],
+                    gemini_api_key=cfg["gemini_api_key"],
+                    gemini_model=cfg["gemini_model"],
+                    openai_api_key=cfg["openai_api_key"],
+                    coach_style=cfg["coach_style"],
+                )
+                if err_test:
+                    st.error(err_test)
+                elif audio_test:
+                    st.audio(audio_test, format=mime_test, autoplay=True)
+    st.divider()
+    st.subheader("Synchronisation PC ↔ Android")
+    sync_cfg = load_sync_config()
+    bg_status = get_last_bg_status()
+    last_res = st.session_state.get("_gist_last_result")
+    if sync_cfg.get("token"):
+        last_ts = (bg_status.get("last_sync") or sync_cfg.get("last_sync") or "")[:19].replace("T", " ")
+        if bg_status.get("error"):
+            st.warning(bg_status["error"])
+        elif last_res and not last_res.get("ok"):
+            st.warning(last_res.get("error", "Erreur de synchronisation."))
+        elif last_ts:
+            st.success(f"Connecté (**{sync_cfg['profile']}**) · {last_ts} UTC")
         else:
-            st.caption("Synchronise automatiquement ton Parcours et tes erreurs entre PC et Android via un GitHub Gist privé.")
+            st.info(f"Prêt à synchroniser (**{sync_cfg['profile']}**).")
+        if st.button("Synchroniser maintenant", icon=":material/sync:", key="sync_gist_now", width="stretch"):
+            with st.spinner("Synchronisation GitHub Gist…"):
+                res = sync_with_gist(
+                    load_history(),
+                    token=sync_cfg["token"],
+                    profile=sync_cfg["profile"],
+                    gist_id=sync_cfg.get("gist_id") or None,
+                    history_path=HISTORY_PATH,
+                )
+            st.session_state["_gist_last_result"] = res
+            st.rerun()
+    else:
+        st.caption("Synchronise automatiquement ton Parcours et tes erreurs entre PC et Android via un GitHub Gist privé.")
 
-        with st.expander("Configurer GitHub Gist", icon=":material/cloud_sync:", expanded=not bool(sync_cfg.get("token"))):
-            st.markdown(
-                "1. [Créer un token GitHub (droit `gist` seul)](https://github.com/settings/tokens/new?scopes=gist&description=ChessAnal-Sync)\n"
-                "2. Colle-le ici **et** dans le bouton **☁️ Sync** sur Android (même profil `HK43M`)."
-            )
-            sync_profile = st.text_input("Profil", value=sync_cfg.get("profile") or DEFAULT_PROFILE, key="sync_profile_input")
-            sync_token = st.text_input(
-                "Token GitHub (scope gist)",
-                value=sync_cfg.get("token") or "",
-                type="password",
-                placeholder="ghp_... ou github_pat_...",
-                key="sync_token_input",
-            )
-            sync_auto = st.toggle("Synchronisation automatique", value=bool(sync_cfg.get("auto_sync", True)), key="sync_auto_input")
-            c_save, c_disc = st.columns(2)
-            with c_save:
-                if st.button("Enregistrer", type="primary", key="sync_save_btn", width="stretch"):
-                    new_cfg = save_sync_config({
-                        "token": sync_token,
-                        "profile": sync_profile,
-                        "gist_id": sync_cfg.get("gist_id") if sync_profile.strip().lower() == sync_cfg.get("profile", "").lower() else "",
-                        "last_sync": sync_cfg.get("last_sync", ""),
-                        "auto_sync": sync_auto,
-                    })
-                    if new_cfg["token"]:
-                        with st.spinner("Synchronisation initiale…"):
-                            res = sync_with_gist(
-                                load_history(),
-                                token=new_cfg["token"],
-                                profile=new_cfg["profile"],
-                                gist_id=new_cfg.get("gist_id") or None,
-                                history_path=HISTORY_PATH,
-                            )
-                        st.session_state["_gist_last_result"] = res
-                    st.rerun()
-            with c_disc:
-                if sync_cfg.get("token") and st.button("Déconnecter", key="sync_disconnect_btn", width="stretch"):
-                    save_sync_config({"token": "", "profile": sync_profile, "gist_id": "", "last_sync": "", "auto_sync": True})
-                    st.session_state.pop("_gist_last_result", None)
-                    st.rerun()
-
-if child_mode:
-    st.subheader("Choisis ton mini-jeu")
-    st.write("🏁 **Course aux pions** — fais traverser un pion avant le robot.")
-    st.write("⭐ **Récupération des étoiles** — guide la dame jusqu’aux trésors.")
-    st.link_button("Jouer aux mini-jeux 🎮", "https://k43m.github.io/ChessAnal/?junior=1", width="stretch")
-    st.stop()
+    with st.expander("Configurer GitHub Gist", icon=":material/cloud_sync:", expanded=not bool(sync_cfg.get("token"))):
+        st.markdown(
+            "1. [Créer un token GitHub (droit `gist` seul)](https://github.com/settings/tokens/new?scopes=gist&description=ChessAnal-Sync)\n"
+            "2. Colle-le ici **et** dans le bouton **☁️ Sync** sur Android (même profil `HK43M`)."
+        )
+        sync_profile = st.text_input("Profil", value=sync_cfg.get("profile") or DEFAULT_PROFILE, key="sync_profile_input")
+        sync_token = st.text_input(
+            "Token GitHub (scope gist)",
+            value=sync_cfg.get("token") or "",
+            type="password",
+            placeholder="ghp_... ou github_pat_...",
+            key="sync_token_input",
+        )
+        sync_auto = st.toggle("Synchronisation automatique", value=bool(sync_cfg.get("auto_sync", True)), key="sync_auto_input")
+        c_save, c_disc = st.columns(2)
+        with c_save:
+            if st.button("Enregistrer", type="primary", key="sync_save_btn", width="stretch"):
+                new_cfg = save_sync_config({
+                    "token": sync_token,
+                    "profile": sync_profile,
+                    "gist_id": sync_cfg.get("gist_id") if sync_profile.strip().lower() == sync_cfg.get("profile", "").lower() else "",
+                    "last_sync": sync_cfg.get("last_sync", ""),
+                    "auto_sync": sync_auto,
+                })
+                if new_cfg["token"]:
+                    with st.spinner("Synchronisation initiale…"):
+                        res = sync_with_gist(
+                            load_history(),
+                            token=new_cfg["token"],
+                            profile=new_cfg["profile"],
+                            gist_id=new_cfg.get("gist_id") or None,
+                            history_path=HISTORY_PATH,
+                        )
+                    st.session_state["_gist_last_result"] = res
+                st.rerun()
+        with c_disc:
+            if sync_cfg.get("token") and st.button("Déconnecter", key="sync_disconnect_btn", width="stretch"):
+                save_sync_config({"token": "", "profile": sync_profile, "gist_id": "", "last_sync": "", "auto_sync": True})
+                st.session_state.pop("_gist_last_result", None)
+                st.rerun()
 
 opening_training_ui(engine_path, depth)
 st.divider()

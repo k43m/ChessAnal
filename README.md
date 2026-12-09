@@ -41,4 +41,4 @@ Le dépôt Git n'inclut pas l'exécutable Stockfish Windows. Pour utiliser l'ent
 
 ## PWA installable sur Android
 
-Le mini-site autonome est dans `mobile/`. Une fois le dossier publié sur une adresse HTTPS, ouvre cette adresse dans Chrome sur Android puis choisis **Installer l'application** dans le menu du navigateur. Après le premier chargement, l'interface et l'entraînement sont mis en cache et s'ouvrent hors ligne. En **mode enfant**, seuls les mini-jeux sont affichés : course de pions contre le robot et récupération des étoiles avec la dame. Les ouvertures restent dans le mode classique. Les étoiles gagnées sont conservées sur l'appareil. L'évaluation Stockfish et l'analyse complète restent dans l'application Streamlit.
+Le mini-site autonome est dans `mobile/`. Une fois le dossier publié sur une adresse HTTPS, ouvre cette adresse dans Chrome sur Android puis choisis **Installer l'application** dans le menu du navigateur. Après le premier chargement, l'interface et l'entraînement sont mis en cache et s'ouvrent hors ligne. L'évaluation Stockfish et l'analyse complète restent dans l'application Streamlit.

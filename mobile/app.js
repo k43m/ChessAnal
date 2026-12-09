@@ -14,12 +14,8 @@ let openingsById = new Map();
 let game = null;
 let session = null;
 let selectedSquare = null;
-let mini = null;
-let miniSelected = null;
 let pointerDrag = null;
 let suppressClick = false;
-let childMode = localStorage.getItem("chessanal-child-mode") === "true" || new URLSearchParams(location.search).get("junior") === "1";
-let totalStars = Number(localStorage.getItem("chessanal-stars") || 0);
 let activeSetupTab = "course";
 let academyCtrl = null;
 const courseUiState = { chapterByOpening: {}, expandedByChapter: {}, unlockAll: false };
@@ -1485,33 +1481,6 @@ function setSetupTab(tab) {
   if (tab === "rework") renderReworkList();
 }
 
-function applyMode() {
-  document.body.classList.toggle("junior", childMode);
-  document.title = childMode ? "ChessAnal Junior" : "ChessAnal";
-  $("child-mode").setAttribute("aria-pressed", String(childMode));
-  $("child-mode").textContent = childMode ? "Mode classique" : "Mode enfant 🌟";
-  $("setup-eyebrow").textContent = childMode ? "MISSION DU JOUR" : "TON ENTRAÎNEMENT";
-  $("setup-title").textContent = childMode ? "Quel mini-jeu choisis-tu ?" : "Travaille tes ouvertures.";
-  $("intro-copy").textContent = childMode
-    ? "Fais courir tes pions jusqu’à l’arrivée ou ramasse toutes les étoiles avec la dame !"
-    : "Joue uniquement les meilleurs coups face aux réponses classiques (< 1400 ELO). Chaque erreur indique le coup manqué et s'enregistre pour être retravaillée.";
-  $("opening-label-form").textContent = childMode ? "Choisis ton ouverture" : "Ouverture";
-  $("limit-label").textContent = childMode ? "Combien de tes coups veux-tu essayer ?" : "Tes coups à entraîner";
-  $("start").textContent = childMode ? "C'est parti !" : "Commencer";
-  $("score-label").textContent = childMode ? "Étoiles" : "1er coup juste";
-  $("progress-label").textContent = childMode ? "Coups du défi" : "Coups";
-  $("continue").textContent = childMode ? "Continuer à jouer !" : "Continuer la partie";
-  $("game-menu").hidden = !childMode;
-  $("opening-setup").hidden = childMode;
-  $("elo-wrap").hidden = childMode;
-  $("variation-wrap").hidden = childMode;
-  $("setup-tabs").hidden = childMode;
-  $("stars-total").hidden = !childMode;
-  $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
-  if (childMode) setSetupTab("train");
-  else setSetupTab(activeSetupTab);
-}
-
 function pickSmartBotMove() {
   const legal = game.moves({ verbose: true });
   if (!legal.length) return null;
@@ -1783,13 +1752,12 @@ function startDrill(opening, options = {}) {
     firstTryCorrect: 0,
     mistakesCount: 0,
     currentFailed: false,
-    earnedStars: 0,
     movesSan: [],
     movesUci: [],
     phase: "opening",
     hintMove: null,
     wrongMove: null,
-    statusText: childMode ? "À toi de jouer : trouve le meilleur coup !" : "À toi de jouer : trouve le meilleur coup.",
+    statusText: "À toi de jouer : trouve le meilleur coup.",
     statusKind: "",
     lastMove: null,
     sessionSaved: false,
@@ -2183,12 +2151,6 @@ function playMove(moveObj) {
     if (wasFirstTry) {
       session.firstTryCorrect++;
       recordReworkSuccess(session.opening.id, posKey);
-      if (childMode) {
-        totalStars++;
-        session.earnedStars++;
-        localStorage.setItem("chessanal-stars", String(totalStars));
-        $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
-      }
     }
     session.currentFailed = false;
     session.hintMove = null;
@@ -2243,7 +2205,7 @@ function playMove(moveObj) {
       }
       session.statusKind = session.mistakesCount === 0 ? "is-success" : "";
       session.statusText = session.mistakesCount === 0
-        ? (childMode ? `Bravo ! Défi réussi sans erreur (${session.earnedStars} ⭐) !` : `Ouverture maîtrisée sans erreur (${session.userMoves}/${session.userMoves} du premier coup) !`)
+        ? `Ouverture maîtrisée sans erreur (${session.userMoves}/${session.userMoves} du premier coup) !`
         : `Ouverture terminée (${session.firstTryCorrect}/${session.userMoves} justes du 1er coup, ${session.mistakesCount} erreur(s) ajoutée(s) dans À retravailler).`;
       $("continue").hidden = false;
       $("replay-btn").hidden = false;
@@ -2445,10 +2407,10 @@ function render(animationMoves = []) {
     $("opening-label").textContent = session.opening.name;
     $("phase-title").textContent = session.phase === "complete" ? "Bilan de l'ouverture" : session.phase === "game" ? "Partie libre" : "Ouverture";
     $("variation-meta").textContent = `${session.variationLabel} · Adversaire ${session.elo} ELO`;
-    $("score-label").textContent = childMode ? "Étoiles" : "1er coup juste";
+    $("score-label").textContent = "1er coup juste";
     const pct = session.userMoves ? Math.round((session.firstTryCorrect / session.userMoves) * 100) : null;
-    $("score").textContent = childMode ? `⭐ ${session.earnedStars}` : pct !== null ? `${pct}%` : "—";
-    $("progress-label").textContent = childMode ? "Coups du défi" : "Coups";
+    $("score").textContent = pct !== null ? `${pct}%` : "—";
+    $("progress-label").textContent = "Coups";
     $("progress").textContent = `${Math.min(session.userMoves, session.targetMoves)}/${session.targetMoves}`;
     $("errors-count").textContent = String(session.mistakesCount);
   }
@@ -2561,149 +2523,6 @@ function resetDrill() {
   $("setup").hidden = false;
   renderCourseView();
   renderReworkList();
-}
-
-function awardStars(count) {
-  totalStars += count;
-  localStorage.setItem("chessanal-stars", String(totalStars));
-  $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
-}
-
-function startMiniGame(type) {
-  game = null;
-  session = null;
-  miniSelected = null;
-  mini = type === "pawns"
-    ? { type, board: Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => r === 6 && [1, 3, 5].includes(c) ? "w" : r === 1 && [2, 4, 6].includes(c) ? "b" : null)), done: false }
-    : { type: "queen", queen: { r: 7, c: 3 }, stars: [[1, 1], [1, 6], [3, 0], [4, 7], [6, 4]], moves: 0, done: false };
-  $("setup").hidden = true;
-  $("trainer").hidden = true;
-  $("mini-game").hidden = false;
-  $("mini-title").textContent = type === "pawns" ? "La course des pions" : "La chasse aux étoiles";
-  renderMini();
-}
-
-function exitMiniGame() {
-  mini = null;
-  miniSelected = null;
-  $("mini-game").hidden = true;
-  $("setup").hidden = false;
-  $("game-menu").hidden = !childMode;
-  $("opening-setup").hidden = childMode;
-}
-
-function addMiniPiece(square, color, type) {
-  const image = document.createElement("img");
-  image.className = "piece";
-  image.src = `pieces/wood/${color}${type}.png`;
-  image.alt = "";
-  image.draggable = false;
-  image.setAttribute("aria-hidden", "true");
-  square.append(image);
-}
-
-function renderMini() {
-  if (!mini) return;
-  const root = $("mini-board");
-  root.replaceChildren();
-  if (mini.type === "queen") {
-    const starsLeft = mini.stars.length;
-    $("mini-status").textContent = mini.done ? `Bravo ! Tu as trouvé tous les trésors en ${mini.moves} coups. ⭐` : miniSelected ? `Trésors trouvés : ${5 - starsLeft}/5 · Choisis une case sur la ligne de la dame.` : `Trésors trouvés : ${5 - starsLeft}/5 · Touche la dame pour choisir son chemin.`;
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const square = document.createElement("button");
-      square.type = "button";
-      square.className = `square ${(r + c) % 2 ? "dark" : "light"}`;
-      if (mini.queen.r === r && mini.queen.c === c) addMiniPiece(square, "w", "q");
-      else if (mini.stars.some(([sr, sc]) => sr === r && sc === c)) square.textContent = "⭐";
-      if (miniSelected && (mini.queen.r === r && mini.queen.c === c)) square.classList.add("selected");
-      else if (miniSelected && (r === mini.queen.r || c === mini.queen.c || Math.abs(r - mini.queen.r) === Math.abs(c - mini.queen.c))) square.classList.add("target");
-      square.addEventListener("click", () => queenClick(r, c));
-      root.append(square);
-    }
-  } else {
-    $("mini-status").textContent = mini.done || mini.winner ? mini.winner === "w" ? "Tu as gagné la course ! 🌟" : mini.winner === "b" ? "Le robot est arrivé le premier. On recommence ?" : "Égalité ! Belle course !" : "À toi : choisis un pion blanc et avance-le vers l’autre côté.";
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const square = document.createElement("button");
-      square.type = "button";
-      square.className = `square ${(r + c) % 2 ? "dark" : "light"}`;
-      square.dataset.rc = `${r},${c}`;
-      if (mini.board[r][c]) addMiniPiece(square, mini.board[r][c], "p");
-      if (miniSelected?.r === r && miniSelected?.c === c) square.classList.add("selected");
-      else if (miniSelected && pawnTargets(miniSelected.r, miniSelected.c, "w").some((target) => target.r === r && target.c === c)) square.classList.add("target");
-      square.addEventListener("click", () => pawnClick(r, c));
-      root.append(square);
-    }
-  }
-}
-
-function pawnTargets(r, c, color) {
-  const dir = color === "w" ? -1 : 1, next = r + dir, board = mini.board, targets = [];
-  if (next < 0 || next > 7) return targets;
-  if (!board[next][c]) {
-    targets.push({ r: next, c });
-    const start = color === "w" ? 6 : 1, twice = r + 2 * dir;
-    if (r === start && !board[twice][c]) targets.push({ r: twice, c });
-  }
-  for (const dc of [-1, 1]) {
-    const cc = c + dc;
-    if (cc >= 0 && cc < 8 && board[next][cc] && board[next][cc] !== color) targets.push({ r: next, c: cc });
-  }
-  return targets;
-}
-
-function pawnClick(r, c) {
-  if (mini.done || mini.winner) return;
-  const piece = mini.board[r][c];
-  if (miniSelected) {
-    const target = pawnTargets(miniSelected.r, miniSelected.c, "w").find((p) => p.r === r && p.c === c);
-    if (target) {
-      const from = miniSelected;
-      mini.board[r][c] = "w";
-      mini.board[from.r][from.c] = null;
-      miniSelected = null;
-      if (r === 0) { mini.winner = "w"; mini.done = true; awardStars(3); }
-      else computerPawnMove();
-      renderMini();
-      return;
-    }
-  }
-  if (piece === "w") miniSelected = { r, c };
-  else miniSelected = null;
-  renderMini();
-}
-
-function computerPawnMove() {
-  const options = [];
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    if (mini.board[r][c] === "b") {
-      for (const to of pawnTargets(r, c, "b")) options.push({ from: { r, c }, to, capture: !!mini.board[to.r][to.c] });
-    }
-  }
-  options.sort((a, b) => Number(b.capture) - Number(a.capture) || b.to.r - a.to.r);
-  if (!options.length) { mini.done = true; mini.winner = "w"; awardStars(3); return; }
-  const move = options[0];
-  mini.board[move.to.r][move.to.c] = "b";
-  mini.board[move.from.r][move.from.c] = null;
-  if (move.to.r === 7) { mini.winner = "b"; mini.done = true; }
-}
-
-function queenClick(r, c) {
-  if (mini.done) return;
-  if (miniSelected) {
-    const dr = r - mini.queen.r, dc = c - mini.queen.c, legal = dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc);
-    if (legal && (dr !== 0 || dc !== 0)) {
-      mini.queen = { r, c };
-      mini.moves++;
-      mini.stars = mini.stars.filter(([rr, cc]) => rr !== r || cc !== c);
-      miniSelected = null;
-      if (!mini.stars.length) { mini.done = true; awardStars(3); }
-      renderMini();
-      return;
-    }
-  }
-  if (mini.queen.r === r && mini.queen.c === c) miniSelected = { r, c };
-  else miniSelected = null;
-  renderMini();
 }
 
 async function init() {
@@ -2853,21 +2672,6 @@ async function init() {
     render();
   });
   $("reset").addEventListener("click", resetDrill);
-  $("child-mode").addEventListener("click", () => {
-    childMode = !childMode;
-    localStorage.setItem("chessanal-child-mode", String(childMode));
-    game = null;
-    session = null;
-    mini = null;
-    miniSelected = null;
-    $("trainer").hidden = true;
-    $("mini-game").hidden = true;
-    $("setup").hidden = false;
-    applyMode();
-  });
-  document.querySelectorAll(".game-card").forEach((card) => card.addEventListener("click", () => startMiniGame(card.dataset.game)));
-  $("mini-exit").addEventListener("click", exitMiniGame);
-  $("mini-restart").addEventListener("click", () => startMiniGame(mini?.type));
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     window.installPrompt = event;
@@ -2919,7 +2723,7 @@ async function init() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
   }
-  applyMode();
+  setSetupTab(activeSetupTab);
 }
 
 init().catch((err) => {
