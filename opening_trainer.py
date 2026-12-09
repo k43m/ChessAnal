@@ -496,6 +496,9 @@ def record_rework_success(
     entry["rework_successes"] = int(entry.get("rework_successes", 0)) + 1
     entry["mastered"] = True
     entry["last_reviewed"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    from achievements import record_activity
+
+    record_activity(history)
     save_history(history, path)
     return True
 
@@ -529,6 +532,9 @@ def record_session(
     }
     history["sessions"].insert(0, session)
     history["sessions"] = history["sessions"][:100]
+    from achievements import record_activity
+
+    record_activity(history, clean_drill=session["mastered"])
     save_history(history, path)
     return session
 
@@ -664,6 +670,9 @@ def mark_study_step(
     if step == "drill":
         entry["learn"] = True
     entry["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    from achievements import record_activity
+
+    record_activity(history, clean_drill=(True if step == "drill" else None))
     save_history(history, path)
     return entry
 
@@ -678,6 +687,9 @@ def mark_chapter_quiz(
     entry = chapters_map.setdefault(chapter_id, {"quiz": False})
     entry["quiz"] = True
     entry["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    from achievements import record_activity
+
+    record_activity(history, clean_drill=True)
     save_history(history, path)
     return entry
 

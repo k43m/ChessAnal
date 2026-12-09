@@ -1,4 +1,4 @@
-const VERSION = "chessanal-pwa-v12";
+const VERSION = "chessanal-pwa-v15";
 const PIECE_ASSETS = ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"].map((piece) => `./pieces/wood/${piece}.png`);
 const SHELL = [
   "./",
@@ -11,6 +11,7 @@ const SHELL = [
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
+  "./logo.png",
   ...PIECE_ASSETS,
 ];
 const CHESS_MODULE = "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";

@@ -23,6 +23,7 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
+from achievements import evaluate_gamification
 from chessly_course_ui import chessly_course_navigator
 from gist_sync import (
     DEFAULT_PROFILE,
@@ -34,6 +35,8 @@ from gist_sync import (
 from voice_coach import (
     DEFAULT_COACH_STYLE,
     EDGE_VOICES,
+    GEMINI_TTS_MODELS,
+    GEMINI_VOICES,
     OPENAI_VOICES,
     synthesize_speech,
 )
@@ -64,12 +67,14 @@ from opening_trainer import (
     record_mistake,
     record_rework_success,
     record_session,
+    save_history,
 )
 
 API_ROOT = "https://api.chess.com/pub/player"
 HEADERS = {"User-Agent": "ChessAnal-local/1.0 (personal chess analysis)"}
 DEFAULT_STOCKFISH = Path(__file__).parent / "stockfish-windows-x86-64-universal" / "stockfish" / "stockfish-windows-x86-64-universal.exe"
 DEFAULT_USERNAME = "HK43M"
+LOGO_PATH = Path(__file__).parent / "mobile" / "logo.png"
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -259,7 +264,9 @@ def _has_engine_file(engine_path: str) -> bool:
 
 def _get_voice_settings() -> dict[str, Any]:
     provider = st.session_state.get("voice_provider", "edge")
-    if provider == "openai":
+    if provider == "gemini":
+        voice = st.session_state.get("voice_gemini_id", "Kore")
+    elif provider == "openai":
         voice = st.session_state.get("voice_openai_id", "coral")
     else:
         custom_id = st.session_state.get("voice_edge_custom", "").strip()
@@ -271,6 +278,8 @@ def _get_voice_settings() -> dict[str, Any]:
         "voice": voice,
         "rate_pct": int(st.session_state.get("voice_rate_pct", 5)),
         "pitch_hz": int(st.session_state.get("voice_pitch_hz", 0)),
+        "gemini_api_key": st.session_state.get("voice_gemini_key", ""),
+        "gemini_model": st.session_state.get("voice_gemini_model", "gemini-2.5-flash-preview-tts"),
         "openai_api_key": st.session_state.get("voice_openai_key", ""),
         "coach_style": st.session_state.get("voice_coach_style", DEFAULT_COACH_STYLE),
     }
@@ -282,18 +291,20 @@ def _render_voice_player(text: str, *, slot_id: str) -> None:
     if not cfg["enabled"] or not text or not text.strip():
         return
 
-    signature = f"{cfg['provider']}|{cfg['voice']}|{cfg['rate_pct']}|{cfg['pitch_hz']}|{text.strip()}"
+    signature = f"{cfg['provider']}|{cfg['gemini_model']}|{cfg['voice']}|{cfg['rate_pct']}|{cfg['pitch_hz']}|{cfg['coach_style'] if cfg['provider'] != 'edge' else ''}|{text.strip()}"
     last_key = f"_voice_last_sig_{slot_id}"
     manual_key = f"_voice_manual_sig_{slot_id}"
     is_new = st.session_state.get(last_key) != signature
 
     if cfg["autoplay"]:
-        audio_bytes, err = synthesize_speech(
+        audio_bytes, mime, err = synthesize_speech(
             text,
             provider=cfg["provider"],
             voice=cfg["voice"],
             rate_pct=cfg["rate_pct"],
             pitch_hz=cfg["pitch_hz"],
+            gemini_api_key=cfg["gemini_api_key"],
+            gemini_model=cfg["gemini_model"],
             openai_api_key=cfg["openai_api_key"],
             coach_style=cfg["coach_style"],
         )
@@ -302,24 +313,26 @@ def _render_voice_player(text: str, *, slot_id: str) -> None:
             return
         if audio_bytes:
             st.session_state[last_key] = signature
-            st.audio(audio_bytes, format="audio/mpeg", autoplay=is_new)
+            st.audio(audio_bytes, format=mime, autoplay=is_new)
     else:
         if st.button("Écouter la consigne", icon=":material/volume_up:", key=f"play_voice_{slot_id}"):
             st.session_state[manual_key] = signature
         if st.session_state.get(manual_key) == signature:
-            audio_bytes, err = synthesize_speech(
+            audio_bytes, mime, err = synthesize_speech(
                 text,
                 provider=cfg["provider"],
                 voice=cfg["voice"],
                 rate_pct=cfg["rate_pct"],
                 pitch_hz=cfg["pitch_hz"],
+                gemini_api_key=cfg["gemini_api_key"],
+                gemini_model=cfg["gemini_model"],
                 openai_api_key=cfg["openai_api_key"],
                 coach_style=cfg["coach_style"],
             )
             if err:
                 st.caption(f"Audio : {err}")
             elif audio_bytes:
-                st.audio(audio_bytes, format="audio/mpeg", autoplay=True)
+                st.audio(audio_bytes, format=mime, autoplay=True)
 
 
 def _start_drill_session(
@@ -1645,11 +1658,17 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
 
     # Menu / Setup / Unmastered Openings History
     history = load_history()
+    gam = evaluate_gamification(history, library)
+    if gam["newly_unlocked"]:
+        save_history(history)
+        for ach in gam["newly_unlocked"]:
+            st.toast(f"🏆 Trophée débloqué : {ach['title']} (+{ach['xp']} XP)", icon="🎉")
     unmastered = get_unmastered_mistakes(history)
     weak_summary = get_weak_openings_summary(history)
 
-    tab_course, tab_train, tab_rework, tab_history = st.tabs([
+    tab_course, tab_trophies, tab_train, tab_rework, tab_history = st.tabs([
         "Parcours (Bibliothèque)",
+        f"Trophées ({gam['unlocked_count']}/{gam['total_count']})",
         "Entraînement libre",
         f"À retravailler ({len(unmastered)})",
         f"Historique ({len(history.get('sessions', []))})",
@@ -1694,6 +1713,15 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
             expanded_study_id=expanded_study_id,
             unlock_all=unlock_all,
         )
+        course_data["gamification"] = {
+            "xp": gam["xp"],
+            "rank": gam["rank"],
+            "rank_percent": gam["rank_percent"],
+            "streak_current": gam["streak_current"],
+            "streak_best": gam["streak_best"],
+            "unlocked_count": gam["unlocked_count"],
+            "total_count": gam["total_count"],
+        }
         action = chessly_course_navigator(
             course_data,
             key=f"chessly_nav_{course_opening['id']}",
@@ -1740,6 +1768,41 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                 elif step == "quiz" and ch_obj:
                     _start_chapter_quiz_session(course_opening, ch_obj, elo=course_elo)
                     st.rerun(scope="fragment")
+
+    with tab_trophies:
+        rank = gam["rank"]
+        next_rank = gam["next_rank"]
+        with st.container(border=True):
+            r1, r2, r3, r4 = st.columns([2, 1, 1, 1])
+            with r1:
+                st.markdown(f"### {rank['icon']} {rank['title']} · Niveau {rank['level']}")
+                if next_rank:
+                    st.caption(f"Prochain rang : **{next_rank['icon']} {next_rank['title']}** (encore **{gam['xp_to_next']} XP**)")
+                else:
+                    st.caption("Rang maximal atteint ! Tu es Grand Maître de l'Atelier.")
+                st.progress(gam["rank_percent"] / 100)
+            r2.metric("XP total", f"{gam['xp']} XP")
+            r3.metric("Série quotidienne", f"🔥 {gam['streak_current']} j", delta=f"Record : {gam['streak_best']} j", delta_color="off")
+            r4.metric("Trophées", f"🏆 {gam['unlocked_count']}/{gam['total_count']}")
+
+        tier_labels = {"bronze": "Bronze", "silver": "Argent", "gold": "Or", "legend": "Légende"}
+        unlocked_list = [a for a in gam["achievements"] if a["unlocked"]]
+        locked_list = [a for a in gam["achievements"] if not a["unlocked"]]
+        ordered_achievements = unlocked_list + locked_list
+
+        cols = st.columns(2)
+        for idx, ach in enumerate(ordered_achievements):
+            with cols[idx % 2]:
+                with st.container(border=True):
+                    tier_txt = tier_labels.get(ach["tier"], ach["tier"])
+                    if ach["unlocked"]:
+                        date_str = f" · {ach['unlocked_at'][:10]}" if ach.get("unlocked_at") else ""
+                        st.markdown(f"**{ach['icon']} {ach['title']}**  \n:green[Débloqué · {tier_txt} · +{ach['xp']} XP{date_str}]")
+                        st.caption(ach["desc"])
+                    else:
+                        st.markdown(f"**🔒 {ach['title']}**  \n:gray[{tier_txt} · +{ach['xp']} XP · {ach['current']}/{ach['target']}]")
+                        st.caption(ach["desc"])
+                        st.progress(ach["percent"] / 100)
 
     with tab_train:
         col1, col2 = st.columns(2)
@@ -1903,7 +1966,13 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                 st.rerun(scope="fragment")
 
 
-st.set_page_config(page_title="ChessAnal", page_icon="♟️", layout="wide")
+st.set_page_config(
+    page_title="ChessAnal",
+    page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else "♟️",
+    layout="wide",
+)
+if LOGO_PATH.is_file():
+    st.logo(str(LOGO_PATH), size="large")
 chessboard_component = components.declare_component("chessanal_chessboard", path=str(Path(__file__).parent / "chessboard_component"))
 
 # Auto-pull remote progression once per session if GitHub Gist sync is configured
@@ -1921,7 +1990,10 @@ if not st.session_state.get("_gist_startup_synced"):
         st.session_state["_gist_last_result"] = _startup_res
 
 child_mode = st.toggle("Passer en mode enfant ⭐", key="child_mode_toggle")
-st.title("♟️ ChessAnal Junior" if child_mode else "♟️ ChessAnal")
+with st.container(horizontal=True, vertical_alignment="center"):
+    if LOGO_PATH.is_file():
+        st.image(str(LOGO_PATH), width=64)
+    st.title("ChessAnal Junior" if child_mode else "ChessAnal")
 st.caption("On apprend en jouant : choisis un défi et gagne des étoiles !" if child_mode else "Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
 if child_mode:
     st.markdown("<style>.stApp{background:linear-gradient(180deg,#dff5ff 0,#fff7df 100%)} .stButton>button{border-radius:16px;background:#ffbf3f;color:#49300a} [data-testid='stMetric']{background:#fff;border-radius:16px;padding:12px}</style>", unsafe_allow_html=True)
@@ -1951,11 +2023,12 @@ with st.sidebar:
             with st.expander("Personnaliser la voix IA", icon=":material/record_voice_over:", expanded=False):
                 provider_label = st.segmented_control(
                     "Moteur vocal",
-                    options=["Voix IA gratuite", "OpenAI TTS"],
-                    default="Voix IA gratuite",
+                    options=["Gratuite", "Gemini", "OpenAI"],
+                    default="Gratuite",
                     key="voice_provider_ui",
                 )
-                st.session_state["voice_provider"] = "openai" if provider_label == "OpenAI TTS" else "edge"
+                provider_map = {"Gratuite": "edge", "Gemini": "gemini", "OpenAI": "openai"}
+                st.session_state["voice_provider"] = provider_map.get(provider_label, "edge")
                 if st.session_state["voice_provider"] == "edge":
                     edge_ids = list(EDGE_VOICES.keys())
                     st.selectbox(
@@ -1971,6 +2044,33 @@ with st.sidebar:
                     )
                     st.slider("Vitesse (%)", -25, 30, 5, step=5, key="voice_rate_pct")
                     st.slider("Tonalité (Hz)", -8, 8, 0, step=1, key="voice_pitch_hz")
+                elif st.session_state["voice_provider"] == "gemini":
+                    gemini_ids = list(GEMINI_VOICES.keys())
+                    st.selectbox(
+                        "Voix Gemini",
+                        options=gemini_ids,
+                        format_func=lambda vid: GEMINI_VOICES.get(vid, vid),
+                        key="voice_gemini_id",
+                    )
+                    gemini_models = list(GEMINI_TTS_MODELS.keys())
+                    st.selectbox(
+                        "Modèle Gemini TTS",
+                        options=gemini_models,
+                        format_func=lambda mid: GEMINI_TTS_MODELS.get(mid, mid),
+                        key="voice_gemini_model",
+                    )
+                    st.text_input(
+                        "Clé API Gemini",
+                        type="password",
+                        placeholder="AIza... (ou variable GEMINI_API_KEY)",
+                        key="voice_gemini_key",
+                    )
+                    st.text_area(
+                        "Style / personnalité du coach",
+                        value=DEFAULT_COACH_STYLE,
+                        height=90,
+                        key="voice_coach_style",
+                    )
                 else:
                     openai_ids = list(OPENAI_VOICES.keys())
                     st.selectbox(
@@ -1986,6 +2086,30 @@ with st.sidebar:
                         key="voice_openai_key",
                     )
                     st.slider("Vitesse (%)", -25, 30, 0, step=5, key="voice_rate_pct")
+                    st.text_area(
+                        "Style / personnalité du coach",
+                        value=DEFAULT_COACH_STYLE,
+                        height=90,
+                        key="voice_coach_style",
+                    )
+                if st.button("Tester la voix", icon=":material/play_arrow:", key="test_voice_btn", width="stretch"):
+                    sample = "Bonjour ! Je suis ton coach ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !"
+                    cfg = _get_voice_settings()
+                    audio_test, mime_test, err_test = synthesize_speech(
+                        sample,
+                        provider=cfg["provider"],
+                        voice=cfg["voice"],
+                        rate_pct=cfg["rate_pct"],
+                        pitch_hz=cfg["pitch_hz"],
+                        gemini_api_key=cfg["gemini_api_key"],
+                        gemini_model=cfg["gemini_model"],
+                        openai_api_key=cfg["openai_api_key"],
+                        coach_style=cfg["coach_style"],
+                    )
+                    if err_test:
+                        st.error(err_test)
+                    elif audio_test:
+                        st.audio(audio_test, format=mime_test, autoplay=True)
         st.divider()
         st.subheader("Synchronisation PC ↔ Android")
         sync_cfg = load_sync_config()
@@ -2055,28 +2179,6 @@ with st.sidebar:
                     save_sync_config({"token": "", "profile": sync_profile, "gist_id": "", "last_sync": "", "auto_sync": True})
                     st.session_state.pop("_gist_last_result", None)
                     st.rerun()
-                    st.text_area(
-                        "Style / personnalité du coach",
-                        value=DEFAULT_COACH_STYLE,
-                        height=90,
-                        key="voice_coach_style",
-                    )
-                if st.button("Tester la voix", icon=":material/play_arrow:", key="test_voice_btn", width="stretch"):
-                    sample = "Bonjour ! Je suis ton coach ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !"
-                    cfg = _get_voice_settings()
-                    audio_test, err_test = synthesize_speech(
-                        sample,
-                        provider=cfg["provider"],
-                        voice=cfg["voice"],
-                        rate_pct=cfg["rate_pct"],
-                        pitch_hz=cfg["pitch_hz"],
-                        openai_api_key=cfg["openai_api_key"],
-                        coach_style=cfg["coach_style"],
-                    )
-                    if err_test:
-                        st.error(err_test)
-                    elif audio_test:
-                        st.audio(audio_test, format="audio/mpeg", autoplay=True)
 
 if child_mode:
     st.subheader("Choisis ton mini-jeu")

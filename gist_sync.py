@@ -139,6 +139,7 @@ def normalize_history(data: dict[str, Any] | None) -> dict[str, Any]:
             "mistakes": {},
             "sessions": [],
             "course_progress": {"studies": {}, "chapters": {}},
+            "gamification": {"active_dates": [], "unlocked": {}, "clean_streak": 0, "best_clean_streak": 0},
         }
     mistakes_raw = data.get("mistakes") or {}
     mistakes = {}
@@ -169,11 +170,25 @@ def normalize_history(data: dict[str, Any] | None) -> dict[str, Any]:
                 "updated_at": str(cval.get("updated_at") or cval.get("updatedAt") or ""),
             }
 
+    gam_raw = data.get("gamification") or {}
+    if not isinstance(gam_raw, dict):
+        gam_raw = {}
+    active_dates = sorted({str(d)[:10] for d in (gam_raw.get("active_dates") or gam_raw.get("activeDates") or []) if d})[-120:]
+    unlocked_raw = gam_raw.get("unlocked") or {}
+    unlocked = {str(k): str(v) for k, v in unlocked_raw.items() if k} if isinstance(unlocked_raw, dict) else {}
+    gamification = {
+        "active_dates": active_dates,
+        "unlocked": unlocked,
+        "clean_streak": int(gam_raw.get("clean_streak") or gam_raw.get("cleanStreak") or 0),
+        "best_clean_streak": int(gam_raw.get("best_clean_streak") or gam_raw.get("bestCleanStreak") or 0),
+    }
+
     return {
         "version": 2,
         "mistakes": mistakes,
         "sessions": sessions,
         "course_progress": {"studies": studies, "chapters": chapters},
+        "gamification": gamification,
     }
 
 
@@ -254,11 +269,28 @@ def merge_histories(local_raw: dict[str, Any] | None, remote_raw: dict[str, Any]
         if len(merged_sessions) >= 100:
             break
 
+    # 4. Gamification: union of active_dates and unlocked achievements, max streaks
+    lg = local.get("gamification") or {}
+    rg = remote.get("gamification") or {}
+    merged_dates = sorted(set(lg.get("active_dates", [])) | set(rg.get("active_dates", [])))[-120:]
+    merged_unlocked: dict[str, str] = {}
+    for aid in set(lg.get("unlocked", {})) | set(rg.get("unlocked", {})):
+        lt = lg.get("unlocked", {}).get(aid, "")
+        rt = rg.get("unlocked", {}).get(aid, "")
+        merged_unlocked[aid] = min(lt, rt) if (lt and rt) else (lt or rt)
+    merged_gamification = {
+        "active_dates": merged_dates,
+        "unlocked": merged_unlocked,
+        "clean_streak": max(int(lg.get("clean_streak", 0)), int(rg.get("clean_streak", 0))),
+        "best_clean_streak": max(int(lg.get("best_clean_streak", 0)), int(rg.get("best_clean_streak", 0))),
+    }
+
     return {
         "version": 2,
         "mistakes": merged_mistakes,
         "sessions": merged_sessions,
         "course_progress": {"studies": merged_studies, "chapters": merged_chapters},
+        "gamification": merged_gamification,
     }
 
 

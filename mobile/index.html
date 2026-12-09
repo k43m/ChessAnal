@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101a19">
+  <meta name="theme-color" content="#151210">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="description" content="Entraîne tes ouvertures d'échecs hors ligne face aux réponses classiques (< 1400 ELO).">
   <link rel="manifest" href="manifest.webmanifest">
@@ -14,7 +14,7 @@
   <title>ChessAnal</title>
 </head>
 <body>
-  <header class="topbar"><div><span class="brand-mark">♞</span><strong>ChessAnal</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="child-mode" class="quiet" aria-pressed="false">Mode enfant 🌟</button><button id="install" class="quiet" hidden>Installer</button></div></header>
+  <header class="topbar"><div><img src="icon-192.png" alt="ChessAnal" class="brand-logo"><strong>ChessAnal</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="child-mode" class="quiet" aria-pressed="false">Mode enfant 🌟</button><button id="install" class="quiet" hidden>Installer</button></div></header>
   <main>
     <section id="sync-panel" class="panel sync-panel" hidden>
       <div class="trainer-head"><div><p class="eyebrow">SYNCHRONISATION CLOUD</p><h2>PC ↔ Android</h2></div><button id="sync-close" class="quiet" type="button">Fermer</button></div>
@@ -38,10 +38,14 @@
         <button class="game-card" data-game="queen"><span>⭐</span><strong>La chasse aux étoiles</strong><small>Guide la dame jusqu’à tous les trésors.</small></button>
       </div>
       <div id="opening-setup">
-        <div class="tabs tabs-3" id="setup-tabs">
+        <div class="tabs tabs-4" id="setup-tabs">
           <button type="button" class="tab active" data-tab="course">Parcours</button>
+          <button type="button" class="tab" data-tab="trophies">🏆 <span id="trophies-badge" class="badge">0</span></button>
           <button type="button" class="tab" data-tab="train">Libre</button>
-          <button type="button" class="tab" data-tab="rework">À retravailler <span id="rework-badge" class="badge">0</span></button>
+          <button type="button" class="tab" data-tab="rework">Erreurs <span id="rework-badge" class="badge">0</span></button>
+        </div>
+        <div id="tab-trophies" hidden>
+          <div id="trophies-root" class="trophies-root"></div>
         </div>
         <div id="tab-course">
           <div class="course-toolbar">
@@ -58,13 +62,42 @@
           <details class="voice-panel" id="voice-panel">
             <summary>🎙️ Personnaliser la voix du coach</summary>
             <div class="voice-controls">
-              <label for="voice-select">Voix</label>
-              <select id="voice-select"></select>
-              <label for="voice-rate">Vitesse</label>
-              <div class="slider-row"><input id="voice-rate" type="range" min="0.75" max="1.35" step="0.05" value="1.05"><output id="voice-rate-val">1.05x</output></div>
-              <label for="voice-pitch">Tonalité</label>
-              <div class="slider-row"><input id="voice-pitch" type="range" min="0.8" max="1.25" step="0.05" value="1.0"><output id="voice-pitch-val">1.00</output></div>
+              <label for="voice-provider">Moteur vocal</label>
+              <select id="voice-provider">
+                <option value="browser">Voix de l'appareil (hors ligne)</option>
+                <option value="gemini">Gemini TTS (clé API Gemini)</option>
+              </select>
+              <div id="voice-browser-wrap">
+                <label for="voice-select">Voix</label>
+                <select id="voice-select"></select>
+                <label for="voice-rate">Vitesse</label>
+                <div class="slider-row"><input id="voice-rate" type="range" min="0.75" max="1.35" step="0.05" value="1.05"><output id="voice-rate-val">1.05x</output></div>
+                <label for="voice-pitch">Tonalité</label>
+                <div class="slider-row"><input id="voice-pitch" type="range" min="0.8" max="1.25" step="0.05" value="1.0"><output id="voice-pitch-val">1.00</output></div>
+              </div>
+              <div id="voice-gemini-wrap" hidden>
+                <label for="voice-gemini-select">Voix Gemini</label>
+                <select id="voice-gemini-select">
+                  <option value="Kore">Kore · Ferme et claire</option>
+                  <option value="Puck">Puck · Dynamique et enjouée</option>
+                  <option value="Zephyr">Zephyr · Lumineuse et fluide</option>
+                  <option value="Aoede">Aoede · Légère et naturelle</option>
+                  <option value="Charon">Charon · Posée et informative</option>
+                  <option value="Fenrir">Fenrir · Expressive et énergique</option>
+                  <option value="Leda">Leda · Jeune et chaleureuse</option>
+                  <option value="Orus">Orus · Grave et assurée</option>
+                  <option value="Sulafat">Sulafat · Chaleureuse et pédagogue</option>
+                  <option value="Achird">Achird · Amicale et accessible</option>
+                  <option value="Enceladus">Enceladus · Calme et douce</option>
+                  <option value="Vindemiatrix">Vindemiatrix · Douce et réfléchie</option>
+                </select>
+                <label for="voice-gemini-key">Clé API Gemini (stockée sur cet appareil)</label>
+                <input id="voice-gemini-key" type="password" placeholder="AIza..." autocomplete="off">
+                <label for="voice-gemini-style">Style / personnalité du coach</label>
+                <input id="voice-gemini-style" type="text" value="Parle en français comme un coach d'échecs bienveillant, dynamique et très clair.">
+              </div>
               <button id="voice-test-btn" class="secondary" type="button">Tester la voix</button>
+              <p id="voice-error" class="small-note" hidden></p>
             </div>
           </details>
         </div>
@@ -119,6 +152,7 @@
     </section>
     <footer>ChessAnal · Entraînement privé sur cet appareil</footer>
   </main>
+  <div id="ach-toast" class="ach-toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -22,14 +22,481 @@ let totalStars = Number(localStorage.getItem("chessanal-stars") || 0);
 let activeSetupTab = "course";
 const courseUiState = { chapterByOpening: {}, expandedByChapter: {}, unlockAll: false };
 let nextStepAction = null;
+const VOICE_KEY = "chessanal-voice-settings";
+const DEFAULT_COACH_STYLE = "Parle en français comme un coach d'échecs bienveillant, dynamique et très clair.";
+const voiceAudioCache = new Map();
+let activeAudioEl = null;
+const voiceState = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(VOICE_KEY) || "{}");
+    return {
+      enabled: saved.enabled !== false,
+      provider: saved.provider === "gemini" ? "gemini" : "browser",
+      voiceURI: saved.voiceURI || "",
+      rate: Number(saved.rate || 1.05),
+      pitch: Number(saved.pitch || 1.0),
+      geminiVoice: saved.geminiVoice || "Kore",
+      geminiKey: saved.geminiKey || "",
+      geminiStyle: saved.geminiStyle || DEFAULT_COACH_STYLE,
+      lastSpoken: "",
+    };
+  } catch {
+    return {
+      enabled: true,
+      provider: "browser",
+      voiceURI: "",
+      rate: 1.05,
+      pitch: 1.0,
+      geminiVoice: "Kore",
+      geminiKey: "",
+      geminiStyle: DEFAULT_COACH_STYLE,
+      lastSpoken: "",
+    };
+  }
+})();
+
+function saveVoiceState() {
+  localStorage.setItem(
+    VOICE_KEY,
+    JSON.stringify({
+      enabled: voiceState.enabled,
+      provider: voiceState.provider,
+      voiceURI: voiceState.voiceURI,
+      rate: voiceState.rate,
+      pitch: voiceState.pitch,
+      geminiVoice: voiceState.geminiVoice,
+      geminiKey: voiceState.geminiKey,
+      geminiStyle: voiceState.geminiStyle,
+    })
+  );
+}
+
+function formatChessForSpeech(text) {
+  if (!text) return "";
+  const pieceNames = { N: "Cavalier", C: "Cavalier", B: "Fou", F: "Fou", R: "Tour", T: "Tour", Q: "Dame", D: "Dame", K: "Roi" };
+  const suffix = (ch) => (ch === "+" ? " échec" : ch === "#" ? " échec et mat" : "");
+  return text
+    .replace(/\s*\([a-h][1-8]\s*(?:→|->)\s*[a-h][1-8]\)/g, "")
+    .replace(/[*_`#🏆⭐🎯🏋️📖♟️♔♚]+/g, "")
+    .replace(/[—·]/g, ", ")
+    .replace(/→/g, " vers ")
+    .replace(/\b\d+\.\.\.\s*/g, "")
+    .replace(/\b\d+\.(?=[A-Za-z])/g, "")
+    .replace(/\bO-O-O([+#]?)\b/g, (_, c) => `grand roque${suffix(c)}`)
+    .replace(/\bO-O([+#]?)\b/g, (_, c) => `petit roque${suffix(c)}`)
+    .replace(/(?<![A-Za-zÀ-ÿ])([NBRQKCFDT])([a-h]?[1-8]?)(x?)([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, p, d, x, f, r, c) => {
+      const parts = [pieceNames[p] || p];
+      if (d) parts.push(d.split("").join(" "));
+      if (x) parts.push("prend");
+      parts.push(`${f} ${r}`);
+      return `${parts.join(" ")}${suffix(c)}`;
+    })
+    .replace(/(?<![A-Za-zÀ-ÿ])([a-h])x([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, sf, df, dr, c) => `${sf} prend ${df} ${dr}${suffix(c)}`)
+    .replace(/(?<![A-Za-zÀ-ÿ0-9])([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, f, r, c) => `${f} ${r}${suffix(c)}`)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function pcmBase64ToWavUrl(b64, sampleRate = 24000) {
+  const bin = atob(b64);
+  const pcmLen = bin.length;
+  const buffer = new ArrayBuffer(44 + pcmLen);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + pcmLen, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, pcmLen, true);
+  const bytes = new Uint8Array(buffer, 44);
+  for (let i = 0; i < pcmLen; i++) bytes[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+}
+
+function stopActiveSpeech() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl.currentTime = 0;
+    activeAudioEl = null;
+  }
+}
+
+function populateVoices() {
+  const select = $("voice-select");
+  if (!select || !("speechSynthesis" in window)) return;
+  const all = window.speechSynthesis.getVoices() || [];
+  const sorted = [...all].sort((a, b) => {
+    const aFr = a.lang.toLowerCase().startsWith("fr") ? 0 : 1;
+    const bFr = b.lang.toLowerCase().startsWith("fr") ? 0 : 1;
+    const aNat = /natural|neural|google|online|premium|enhanced/i.test(a.name) ? 0 : 1;
+    const bNat = /natural|neural|google|online|premium|enhanced/i.test(b.name) ? 0 : 1;
+    return aFr - bFr || aNat - bNat || a.name.localeCompare(b.name);
+  });
+  select.innerHTML = "";
+  if (!sorted.length) {
+    select.add(new Option("Voix française par défaut", ""));
+    return;
+  }
+  for (const v of sorted) select.add(new Option(`${v.name} (${v.lang})`, v.voiceURI));
+  if (voiceState.voiceURI && sorted.some((v) => v.voiceURI === voiceState.voiceURI)) {
+    select.value = voiceState.voiceURI;
+  } else {
+    const preferred = sorted.find((v) => v.lang.toLowerCase().startsWith("fr")) || sorted[0];
+    if (preferred) {
+      voiceState.voiceURI = preferred.voiceURI;
+      select.value = preferred.voiceURI;
+    }
+  }
+}
+
+function speakWithBrowser(spoken) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.lang = "fr-FR";
+    utter.rate = Math.max(0.6, Math.min(1.6, voiceState.rate));
+    utter.pitch = Math.max(0.6, Math.min(1.5, voiceState.pitch));
+    const voices = window.speechSynthesis.getVoices() || [];
+    const chosen = voices.find((v) => v.voiceURI === voiceState.voiceURI) || voices.find((v) => v.lang.toLowerCase().startsWith("fr"));
+    if (chosen) utter.voice = chosen;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Ignore speech synthesis errors on unsupported browsers
+  }
+}
+
+async function speakWithGemini(spoken) {
+  const key = voiceState.geminiKey.trim();
+  const errEl = $("voice-error");
+  if (!key || !navigator.onLine) {
+    if (!key && errEl) {
+      errEl.hidden = false;
+      errEl.textContent = "Renseigne ta clé API Gemini (ou choisis la voix de l'appareil).";
+    }
+    speakWithBrowser(spoken);
+    return;
+  }
+  if (errEl) errEl.hidden = true;
+  const cacheKey = `${voiceState.geminiVoice}|${voiceState.geminiStyle}|${spoken}`;
+  let url = voiceAudioCache.get(cacheKey);
+  if (!url) {
+    const prompt = voiceState.geminiStyle.trim()
+      ? `${voiceState.geminiStyle.trim()}\n\nLis exactement la consigne suivante :\n${spoken}`
+      : spoken;
+    const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceState.geminiVoice } } },
+        },
+      }),
+    });
+    if (!resp.ok) {
+      const detail = await resp.text().catch(() => resp.statusText);
+      throw new Error(`Gemini (${resp.status}) : ${detail.slice(0, 120)}`);
+    }
+    const data = await resp.json();
+    const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+    if (!part?.inlineData?.data) throw new Error("Réponse Gemini sans audio.");
+    const mime = String(part.inlineData.mimeType || "").toLowerCase();
+    const rateMatch = mime.match(/rate=(\d+)/);
+    url = mime.includes("wav")
+      ? `data:audio/wav;base64,${part.inlineData.data}`
+      : pcmBase64ToWavUrl(part.inlineData.data, rateMatch ? Number(rateMatch[1]) : 24000);
+    voiceAudioCache.set(cacheKey, url);
+  }
+  stopActiveSpeech();
+  const audio = new Audio(url);
+  activeAudioEl = audio;
+  await audio.play();
+}
+
+function speakText(text, force = false) {
+  if (!text) return;
+  if (!force && !voiceState.enabled) return;
+  const spoken = formatChessForSpeech(text);
+  if (!spoken) return;
+  if (!force && spoken === voiceState.lastSpoken) return;
+  voiceState.lastSpoken = spoken;
+  stopActiveSpeech();
+  if (voiceState.provider === "gemini") {
+    speakWithGemini(spoken).catch((err) => {
+      const errEl = $("voice-error");
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = err.message || "Erreur Gemini TTS (repli sur voix appareil).";
+      }
+      speakWithBrowser(spoken);
+    });
+  } else {
+    speakWithBrowser(spoken);
+  }
+}
+
+function updateVoiceUI() {
+  const btn = $("voice-toggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", String(voiceState.enabled));
+    btn.textContent = voiceState.enabled ? "🔊 Voix" : "🔇 Muet";
+  }
+  const isGemini = voiceState.provider === "gemini";
+  if ($("voice-browser-wrap")) $("voice-browser-wrap").hidden = isGemini;
+  if ($("voice-gemini-wrap")) $("voice-gemini-wrap").hidden = !isGemini;
+}
 
 const COURSE_ICONS = {
-  learn: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>',
-  drill: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/><path d="M18 22l4-4"/><path d="M2 6l4-4"/><path d="M3 10l7-7"/><path d="M14 21l7-7"/></svg>',
-  sparring: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>',
-  quiz: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+  learn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+  drill: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  sparring: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>',
+  quiz: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20v2H2z"/><path d="M4 15l2-9 6 4 6-4 2 9z"/></svg>',
   lock: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2Zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2Z"/></svg>',
 };
+
+const RANKS = [
+  { level: 1, title: "Apprenti Pion", icon: "♙", minXp: 0 },
+  { level: 2, title: "Pion Passé", icon: "♙", minXp: 150 },
+  { level: 3, title: "Écuyer Cavalier", icon: "♞", minXp: 400 },
+  { level: 4, title: "Stratège Fou", icon: "♝", minXp: 800 },
+  { level: 5, title: "Gardien de la Tour", icon: "♜", minXp: 1400 },
+  { level: 6, title: "Maître de la Dame", icon: "♛", minXp: 2200 },
+  { level: 7, title: "Maître d'Ouvertures", icon: "♚", minXp: 3400 },
+  { level: 8, title: "Grand Maître de l'Atelier", icon: "👑", minXp: 5000 },
+];
+
+const TRAP_STUDY_IDS = new Set([
+  "caro_hillbilly", "caro_fantasy", "caro_nc3_qf3", "caro_d3_passive",
+  "london_qb6", "italian_h6", "italian_blackburne", "italian_damiano",
+  "sicilian_bowdler", "sicilian_morra", "sicilian_qxd4", "french_bc4",
+  "vienna_qg4", "vienna_gambit_acc", "qg_b5_trap", "qg_marshall",
+]);
+
+const ACHIEVEMENT_SPECS = [
+  { id: "first_step", title: "Premier Pas", desc: "Terminer ta première étude guidée (Découvrir).", icon: "🧭", tier: "bronze", xp: 50, target: 1 },
+  { id: "flawless_drill", title: "Précision Chirurgicale", desc: "Réussir un Drill mémoire ou une séance sans aucune erreur.", icon: "🎯", tier: "bronze", xp: 60, target: 1 },
+  { id: "phoenix_1", title: "De ses Cendres", desc: "Maîtriser ta première erreur dans « À retravailler ».", icon: "🔥", tier: "bronze", xp: 50, target: 1 },
+  { id: "sparring_warrior", title: "Combattant", desc: "Compléter 3 sessions de Sparring.", icon: "⚔️", tier: "bronze", xp: 60, target: 3 },
+  { id: "streak_3", title: "Flamme Naissante", desc: "T'entraîner 3 jours d'affilée.", icon: "🕯️", tier: "bronze", xp: 60, target: 3 },
+  { id: "chapter_master", title: "Maître du Chapitre", desc: "Valider ton premier Quiz de chapitre.", icon: "🏅", tier: "silver", xp: 100, target: 1 },
+  { id: "trap_hunter", title: "Chasseur de Pièges", desc: "Maîtriser 3 lignes pièges < 1400 ELO.", icon: "🪤", tier: "silver", xp: 80, target: 3 },
+  { id: "clean_hattrick", title: "Triplé Parfait", desc: "Enchaîner 3 séances ou drills sans erreur.", icon: "✨", tier: "silver", xp: 100, target: 3 },
+  { id: "polyglot", title: "Répertoire Polyvalent", desc: "Maîtriser au moins 1 étude dans 3 ouvertures différentes.", icon: "🗺️", tier: "silver", xp: 80, target: 3 },
+  { id: "phoenix_5", title: "Phénix", desc: "Maîtriser 5 positions dans « À retravailler ».", icon: "🦅", tier: "silver", xp: 100, target: 5 },
+  { id: "centurion", title: "Centurion", desc: "Trouver 100 meilleurs coups du premier coup.", icon: "🛡️", tier: "gold", xp: 100, target: 100 },
+  { id: "streak_7", title: "Discipline de Fer", desc: "T'entraîner 7 jours consécutifs.", icon: "🔥", tier: "gold", xp: 120, target: 7 },
+  { id: "caro_expert", title: "Architecte Caro-Kann", desc: "Maîtriser 5 études de la Défense Caro-Kann.", icon: "🏰", tier: "gold", xp: 120, target: 5 },
+  { id: "london_expert", title: "Bâtisseur de Londres", desc: "Maîtriser 5 études du Système de Londres.", icon: "🏛️", tier: "gold", xp: 120, target: 5 },
+  { id: "vienna_expert", title: "Stratège de Vienne", desc: "Maîtriser 4 études de la Partie Viennoise.", icon: "⚡", tier: "gold", xp: 120, target: 4 },
+  { id: "grand_collector", title: "Couronne du Répertoire", desc: "Terminer 100% d'une ouverture complète.", icon: "👑", tier: "legend", xp: 200, target: 1 },
+];
+
+let toastTimer = null;
+function showAchievementToast(ach) {
+  const el = $("ach-toast");
+  if (!el) return;
+  el.textContent = `🏆 Trophée débloqué : ${ach.icon} ${ach.title} (+${ach.xp} XP)`;
+  el.hidden = false;
+  if (toastTimer) window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { el.hidden = true; }, 4200);
+}
+
+function recordActivity(history, cleanDrill = null) {
+  const g = history.gamification || { activeDates: [], unlocked: {}, cleanStreak: 0, bestCleanStreak: 0 };
+  const today = new Date().toISOString().slice(0, 10);
+  const dates = new Set(g.activeDates || []);
+  dates.add(today);
+  g.activeDates = [...dates].sort().slice(-120);
+  if (cleanDrill === true) {
+    g.cleanStreak = (g.cleanStreak || 0) + 1;
+    g.bestCleanStreak = Math.max(g.bestCleanStreak || 0, g.cleanStreak);
+  } else if (cleanDrill === false) {
+    g.cleanStreak = 0;
+  }
+  history.gamification = g;
+}
+
+function computeStreaks(activeDates) {
+  const unique = [...new Set((activeDates || []).map((d) => String(d).slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  if (!unique.length) return { current: 0, best: 0 };
+  const dayNum = (iso) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86400000);
+  let best = 1, run = 1;
+  for (let i = 1; i < unique.length; i++) {
+    if (dayNum(unique[i]) - dayNum(unique[i - 1]) === 1) { run++; best = Math.max(best, run); }
+    else run = 1;
+  }
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const diff = dayNum(todayIso) - dayNum(unique[unique.length - 1]);
+  let current = 0;
+  if (diff === 0 || diff === 1) {
+    current = 1;
+    for (let i = unique.length - 1; i > 0; i--) {
+      if (dayNum(unique[i]) - dayNum(unique[i - 1]) === 1) current++;
+      else break;
+    }
+  }
+  return { current, best };
+}
+
+function evaluateGamification(history) {
+  const g = history.gamification || { activeDates: [], unlocked: {}, cleanStreak: 0, bestCleanStreak: 0 };
+  history.gamification = g;
+  const dates = new Set(g.activeDates || []);
+  for (const s of history.sessions || []) if (s.date) dates.add(String(s.date).slice(0, 10));
+  for (const sv of Object.values(history.courseProgress?.studies || {})) if (sv?.updatedAt) dates.add(String(sv.updatedAt).slice(0, 10));
+  for (const cv of Object.values(history.courseProgress?.chapters || {})) if (cv?.updatedAt) dates.add(String(cv.updatedAt).slice(0, 10));
+  g.activeDates = [...dates].sort().slice(-120);
+
+  const streaks = computeStreaks(g.activeDates);
+  const studiesProg = history.courseProgress?.studies || {};
+  const chaptersProg = history.courseProgress?.chapters || {};
+  const mistakes = history.mistakes || {};
+  const sessions = history.sessions || [];
+
+  const learnedCount = Object.values(studiesProg).filter((v) => v?.learn).length;
+  const drilledIds = new Set(Object.entries(studiesProg).filter(([, v]) => v?.drill).map(([k]) => k));
+  const sparringCount = Object.values(studiesProg).filter((v) => v?.sparring).length;
+  const quizzesCount = Object.values(chaptersProg).filter((v) => v?.quiz).length;
+  const cleanSessions = sessions.filter((s) => s.mastered).length;
+  const masteredReworks = Object.values(mistakes).filter((m) => m?.mastered).length;
+  const sessionFirstTry = sessions.reduce((acc, s) => acc + Number(s.firstTryCorrect || 0), 0);
+  const firstTryMoves = Math.max(sessionFirstTry, drilledIds.size * 7);
+
+  let histRun = 0, histBest = 0;
+  for (const s of [...sessions].reverse()) {
+    if (s.mastered) { histRun++; histBest = Math.max(histBest, histRun); }
+    else histRun = 0;
+  }
+  const bestCleanStreak = Math.max(g.bestCleanStreak || 0, histBest);
+
+  let openingsWithMastery = 0, completeOpenings = 0;
+  const byOpDrilled = {};
+  for (const op of library?.openings || []) {
+    const opStudies = (op.chapters || []).flatMap((ch) => (ch.studies || []).map((st) => st.id));
+    const opChapters = (op.chapters || []).map((ch) => ch.id);
+    const dCnt = opStudies.filter((id) => drilledIds.has(id)).length;
+    const qCnt = opChapters.filter((id) => chaptersProg[id]?.quiz).length;
+    byOpDrilled[op.id] = dCnt;
+    if (dCnt > 0) openingsWithMastery++;
+    if (opStudies.length && dCnt >= opStudies.length && qCnt >= opChapters.length) completeOpenings++;
+  }
+  const trapsMastered = [...drilledIds].filter((id) => TRAP_STUDY_IDS.has(id)).length;
+
+  const progressMap = {
+    first_step: learnedCount,
+    flawless_drill: drilledIds.size + cleanSessions,
+    phoenix_1: masteredReworks,
+    sparring_warrior: sparringCount,
+    streak_3: streaks.best,
+    chapter_master: quizzesCount,
+    trap_hunter: trapsMastered,
+    clean_hattrick: bestCleanStreak,
+    polyglot: openingsWithMastery,
+    phoenix_5: masteredReworks,
+    centurion: firstTryMoves,
+    streak_7: streaks.best,
+    caro_expert: byOpDrilled.caro || 0,
+    london_expert: byOpDrilled.london || 0,
+    vienna_expert: byOpDrilled.vienna || 0,
+    grand_collector: completeOpenings,
+  };
+
+  g.unlocked = g.unlocked || {};
+  const nowIso = new Date().toISOString();
+  const newlyUnlocked = [];
+  let bonusXp = 0;
+  const achievements = ACHIEVEMENT_SPECS.map((spec) => {
+    const cur = Number(progressMap[spec.id] || 0);
+    const unlocked = Boolean(g.unlocked[spec.id]) || cur >= spec.target;
+    if (unlocked && !g.unlocked[spec.id]) {
+      g.unlocked[spec.id] = nowIso;
+      newlyUnlocked.push(spec);
+    }
+    if (unlocked) bonusXp += spec.xp;
+    const clamped = Math.min(cur, spec.target);
+    return {
+      ...spec,
+      current: clamped,
+      unlocked,
+      unlockedAt: g.unlocked[spec.id] || "",
+      percent: Math.min(100, Math.round((clamped / Math.max(spec.target, 1)) * 100)),
+    };
+  });
+
+  const xp = learnedCount * 25 + drilledIds.size * 60 + sparringCount * 40 + quizzesCount * 120 + masteredReworks * 35 + sessions.length * 20 + cleanSessions * 30 + bonusXp;
+  let rank = RANKS[0], nextRank = RANKS[1];
+  for (let i = 0; i < RANKS.length; i++) {
+    if (xp >= RANKS[i].minXp) { rank = RANKS[i]; nextRank = RANKS[i + 1] || null; }
+  }
+  const rankPercent = nextRank ? Math.max(0, Math.min(100, Math.round(((xp - rank.minXp) / Math.max(1, nextRank.minXp - rank.minXp)) * 100))) : 100;
+  const xpToNext = nextRank ? Math.max(0, nextRank.minXp - xp) : 0;
+
+  return {
+    xp,
+    rank,
+    nextRank,
+    rankPercent,
+    xpToNext,
+    streakCurrent: streaks.current,
+    streakBest: streaks.best,
+    unlockedCount: achievements.filter((a) => a.unlocked).length,
+    totalCount: achievements.length,
+    achievements,
+    newlyUnlocked,
+  };
+}
+
+function renderTrophiesView() {
+  const root = $("trophies-root");
+  const history = loadHistory();
+  const gam = evaluateGamification(history);
+  if (gam.newlyUnlocked.length) {
+    saveHistory(history);
+    showAchievementToast(gam.newlyUnlocked[0]);
+  }
+  if ($("trophies-badge")) $("trophies-badge").textContent = String(gam.unlockedCount);
+  if (!root) return;
+
+  const tierMap = { bronze: "Bronze", silver: "Argent", gold: "Or", legend: "Légende" };
+  const ordered = [...gam.achievements.filter((a) => a.unlocked), ...gam.achievements.filter((a) => !a.unlocked)];
+  const cardsHtml = ordered
+    .map((a) => `
+      <div class="ach-card ${a.unlocked ? "is-unlocked" : ""}">
+        <div class="ach-icon">${a.unlocked ? a.icon : "🔒"}</div>
+        <div>
+          <div class="ach-head"><span class="ach-name">${escHtml(a.title)}</span><span class="ach-xp">+${a.xp} XP</span></div>
+          <p class="ach-desc">${escHtml(a.desc)}</p>
+          ${a.unlocked ? `<div class="ach-state">✓ Débloqué · ${tierMap[a.tier] || a.tier}</div>` : `<div class="ach-prog"><div class="ach-prog-fill" style="width:${a.percent}%"></div></div><div class="ach-state">${a.current}/${a.target} · ${tierMap[a.tier] || a.tier}</div>`}
+        </div>
+      </div>
+    `)
+    .join("");
+
+  root.innerHTML = `
+    <div class="rank-card">
+      <div class="rank-card-top">
+        <h3 class="rank-title">${gam.rank.icon} ${escHtml(gam.rank.title)} · Niv. ${gam.rank.level}</h3>
+        <span class="rank-xp">${gam.xp} XP</span>
+      </div>
+      <div class="rank-bar"><div class="rank-bar-fill" style="width:${gam.rankPercent}%"></div></div>
+      <div class="rank-meta">
+        <span>${gam.nextRank ? `Prochain : ${gam.nextRank.icon} ${escHtml(gam.nextRank.title)} (-${gam.xpToNext} XP)` : "Rang maximal atteint !"}</span>
+        <span>🔥 ${gam.streakCurrent} j (record ${gam.streakBest} j) · 🏆 ${gam.unlockedCount}/${gam.totalCount}</span>
+      </div>
+    </div>
+    <div class="ach-grid">${cardsHtml}</div>
+  `;
+}
 
 function escHtml(v) {
   return String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -52,10 +519,12 @@ function eloDescription(elo) {
 }
 
 function loadHistory() {
+  const emptyGam = { activeDates: [], unlocked: {}, cleanStreak: 0, bestCleanStreak: 0 };
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
-    if (!raw) return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} } };
+    if (!raw) return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} }, gamification: emptyGam };
     const parsed = JSON.parse(raw);
+    const g = parsed.gamification || {};
     return {
       version: 2,
       mistakes: parsed.mistakes || {},
@@ -64,9 +533,15 @@ function loadHistory() {
         studies: parsed.courseProgress?.studies || {},
         chapters: parsed.courseProgress?.chapters || {},
       },
+      gamification: {
+        activeDates: g.activeDates || g.active_dates || [],
+        unlocked: g.unlocked || {},
+        cleanStreak: Number(g.cleanStreak ?? g.clean_streak ?? 0),
+        bestCleanStreak: Number(g.bestCleanStreak ?? g.best_clean_streak ?? 0),
+      },
     };
   } catch {
-    return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} } };
+    return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} }, gamification: emptyGam };
   }
 }
 
@@ -119,13 +594,19 @@ function markStudyStep(studyId, step) {
   if (step === "drill") entry.learn = true;
   entry.updatedAt = new Date().toISOString();
   history.courseProgress.studies[studyId] = entry;
+  recordActivity(history, step === "drill" ? true : null);
+  const gam = evaluateGamification(history);
   saveHistory(history);
+  if (gam.newlyUnlocked.length) showAchievementToast(gam.newlyUnlocked[0]);
 }
 
 function markChapterQuiz(chapterId) {
   const history = loadHistory();
   history.courseProgress.chapters[chapterId] = { quiz: true, updatedAt: new Date().toISOString() };
+  recordActivity(history, true);
+  const gam = evaluateGamification(history);
   saveHistory(history);
+  if (gam.newlyUnlocked.length) showAchievementToast(gam.newlyUnlocked[0]);
 }
 
 function findStudyById(opening, studyId) {
@@ -145,6 +626,12 @@ function renderCourseView() {
   if (!opening || !opening.chapters?.length) return;
 
   const history = loadHistory();
+  const gam = evaluateGamification(history);
+  if (gam.newlyUnlocked.length) {
+    saveHistory(history);
+    showAchievementToast(gam.newlyUnlocked[0]);
+  }
+  if ($("trophies-badge")) $("trophies-badge").textContent = String(gam.unlockedCount);
   const chapters = opening.chapters;
   const rawIdx = courseUiState.chapterByOpening[opening.id] ?? 0;
   const chIdx = Math.max(0, Math.min(rawIdx, chapters.length - 1));
@@ -168,49 +655,49 @@ function renderCourseView() {
       const statusCls = sp.drill ? "c-study-status is-mastered" : "c-study-status";
       const statusSym = sp.drill ? "✓" : isExp ? "−" : "+";
 
+      const steps = [
+        { id: "learn", label: "Découvrir", sub: "Ligne guidée + flèches", done: sp.learn, unlocked: true },
+        { id: "drill", label: "Drill mémoire", sub: "Sans erreur", done: sp.drill, unlocked: unlockAll || sp.learn },
+        { id: "sparring", label: "Sparring", sub: "Milieu de jeu (6 coups)", done: sp.sparring, unlocked: unlockAll || sp.drill },
+        {
+          id: "quiz",
+          label: "Quiz du chapitre",
+          sub: chProg.quizUnlocked || unlockAll ? `Mélange des ${chProg.total} études` : `Maîtrise ${chProg.drilled}/${chProg.total} études`,
+          done: chProg.quiz,
+          unlocked: unlockAll || chProg.quizUnlocked,
+        },
+      ];
+      const currentStep = !sp.learn
+        ? "learn"
+        : !sp.drill
+          ? "drill"
+          : !sp.sparring
+            ? "sparring"
+            : (chProg.quizUnlocked || unlockAll) && !chProg.quiz
+              ? "quiz"
+              : "done";
+
+      const miniDotsHtml = steps
+        .map((s) => `<span class="c-mini-dot ${s.done ? "is-done" : s.id === currentStep && s.unlocked ? "is-current" : ""}"></span>`)
+        .join("");
+
       let bodyHtml = "";
       if (isExp) {
-        const steps = [
-          { id: "learn", label: "Découvrir", sub: "Ligne guidée + flèches", done: sp.learn, unlocked: true },
-          { id: "drill", label: "Drill mémoire", sub: "Sans erreur", done: sp.drill, unlocked: unlockAll || sp.learn },
-          { id: "sparring", label: "Sparring", sub: "Milieu de jeu (6 coups)", done: sp.sparring, unlocked: unlockAll || sp.drill },
-          {
-            id: "quiz",
-            label: "Quiz du chapitre",
-            sub: chProg.quizUnlocked || unlockAll ? `Mélange des ${chProg.total} études` : `Maîtrise ${chProg.drilled}/${chProg.total} études`,
-            done: chProg.quiz,
-            unlocked: unlockAll || chProg.quizUnlocked,
-          },
-        ];
-        const currentStep = !sp.learn
-          ? "learn"
-          : !sp.drill
-            ? "drill"
-            : !sp.sparring
-              ? "sparring"
-              : (chProg.quizUnlocked || unlockAll) && !chProg.quiz
-                ? "quiz"
-                : "done";
-
         const rowsHtml = steps
           .map((step, idx) => {
             const isCur = step.id === currentStep && step.unlocked;
             const tileCls = isCur ? "is-current" : step.done ? "is-done" : step.unlocked ? "is-open" : "is-locked";
-            const shift = idx % 2 === 0 ? "shift-left" : "shift-right";
-            const dir = idx % 2 === 0 ? "label-right" : "label-left";
             const icon = step.unlocked ? COURSE_ICONS[step.id] : COURSE_ICONS.lock;
             return `
-              <div class="c-iso-row ${shift}">
-                <div class="c-node-slot ${dir}">
-                  <button type="button" class="c-diamond ${tileCls}" data-launch="${step.id}" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}" ${step.unlocked ? "" : "disabled"}>
-                    ${isCur ? '<span class="c-here-pill">VOUS ÊTES ICI</span>' : ""}
-                    <span class="c-diamond-plate"><span class="c-diamond-shape"></span></span>
-                    <span class="c-diamond-icon">${icon}</span>
-                  </button>
-                  <div class="c-step-cap">
-                    <div class="c-step-title">${escHtml(step.label)}${step.done ? " ✓" : ""}</div>
-                    <div class="c-step-sub">${escHtml(step.sub)}</div>
-                  </div>
+              <div class="c-trail-row ${isCur ? "is-current" : ""}">
+                <button type="button" class="c-medal ${tileCls}" data-launch="${step.id}" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}" ${step.unlocked ? "" : "disabled"}>
+                  ${icon}
+                  ${step.done ? '<span class="c-medal-chk">✓</span>' : ""}
+                </button>
+                <div class="c-step-cap">
+                  <div class="c-step-kicker">ÉTAPE 0${idx + 1} ${isCur ? '<span class="c-active-tag">EN COURS</span>' : ""}</div>
+                  <div class="c-step-title">${escHtml(step.label)}</div>
+                  <div class="c-step-sub">${escHtml(step.sub)}</div>
                 </div>
               </div>
             `;
@@ -220,10 +707,10 @@ function renderCourseView() {
         const primaryStep = steps.find((s) => s.id === currentStep && s.unlocked) || steps.find((s) => s.unlocked) || steps[0];
         bodyHtml = `
           <div class="c-study-body">
-            <p class="c-study-summary">${escHtml(study.summary)} · <strong>${study.user_moves_count || Math.floor(study.moves.length / 2)} coups</strong></p>
-            <div class="c-iso-stage">${rowsHtml}</div>
+            <p class="c-study-summary">${escHtml(study.summary)} · <strong>${study.user_moves_count || Math.floor(study.moves.length / 2)} coups clés</strong></p>
+            <div class="c-trail">${rowsHtml}</div>
             <div class="c-cta-row">
-              <button type="button" class="c-cta-primary" data-launch="${primaryStep.id}" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}">Lancer : ${escHtml(primaryStep.label)} →</button>
+              <button type="button" class="c-cta-primary" data-launch="${primaryStep.id}" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}">Poursuivre : ${escHtml(primaryStep.label)} →</button>
               ${primaryStep.id !== "learn" ? `<button type="button" class="c-cta-secondary" data-launch="learn" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}">Revoir la ligne</button>` : ""}
             </div>
           </div>
@@ -231,10 +718,11 @@ function renderCourseView() {
       }
 
       return `
-        <div>
-          <button type="button" class="c-study-bar ${isExp ? "is-expanded" : ""}" data-toggle-study="${escHtml(study.id)}">
+        <div class="c-study-card ${isExp ? "is-expanded" : ""}">
+          <button type="button" class="c-study-bar" data-toggle-study="${escHtml(study.id)}">
             <span class="c-study-tag">ÉTUDE ${study.number}</span>
             <span class="c-study-name">${escHtml(study.title)}</span>
+            <span class="c-mini-dots" aria-hidden="true">${miniDotsHtml}</span>
             <span class="${statusCls}">${statusSym}</span>
           </button>
           ${bodyHtml}
@@ -246,22 +734,35 @@ function renderCourseView() {
   const pillsHtml = chapters
     .map((item, idx) => {
       const cp = getChapterProgress(history, item);
-      const tick = cp.quiz ? " 🏆" : ` (${cp.drilled}/${cp.total})`;
+      const tick = cp.quiz ? " 👑" : ` (${cp.drilled}/${cp.total})`;
       return `<button type="button" class="c-ch-pill ${idx === chIdx ? "is-active" : ""}" data-ch-idx="${idx}">Ch. ${item.number}${tick}</button>`;
     })
     .join("");
 
+  const circ = 2 * Math.PI * 19;
+  const dashOff = circ * (1 - (opProg.percent || 0) / 100);
+
   root.innerHTML = `
     <div class="c-head">
-      <div class="c-avatar">${opening.color === "w" ? "♔" : "♚"}</div>
-      <div>
-        <h3 class="c-title">${escHtml(opening.name)}</h3>
-        <p class="c-sub">${opProg.masteredStudies}/${opProg.totalStudies} études maîtrisées · ${opProg.quizzesDone}/${opProg.totalChapters} quiz 🏆</p>
+      <div class="c-head-left">
+        <div class="c-avatar"><img src="icon-192.png" alt="ChessAnal"></div>
+        <div>
+          <h3 class="c-title">${escHtml(opening.name)}</h3>
+          <p class="c-sub">${opProg.masteredStudies}/${opProg.totalStudies} études · ${opProg.quizzesDone}/${opProg.totalChapters} quiz</p>
+        </div>
+      </div>
+      <div class="c-ring" title="${opProg.percent}%">
+        <svg viewBox="0 0 46 46">
+          <circle class="c-ring-bg" cx="23" cy="23" r="19"></circle>
+          <circle class="c-ring-fg" cx="23" cy="23" r="19" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOff.toFixed(1)}"></circle>
+        </svg>
+        <span class="c-ring-val">${opProg.percent}%</span>
       </div>
     </div>
-    <div class="c-prog-wrap">
-      <div class="c-prog-meta"><span>Progression du cours</span><span>${opProg.percent}%</span></div>
-      <div class="c-prog-track"><div class="c-prog-fill" style="width:${opProg.percent}%"></div></div>
+    <div class="c-hud-strip">
+      <span class="c-hud-chip">${gam.rank.icon} <strong>${escHtml(gam.rank.title)}</strong> · ${gam.xp} XP</span>
+      <span class="c-hud-chip">🔥 <strong>${gam.streakCurrent} j</strong></span>
+      <span class="c-hud-chip">🏆 <strong>${gam.unlockedCount}/${gam.totalCount}</strong></span>
     </div>
     <div class="c-ch-nav">
       <button type="button" class="c-arrow" data-ch-delta="-1" ${chIdx <= 0 ? "disabled" : ""} aria-label="Chapitre précédent">‹</button>
@@ -435,7 +936,19 @@ function toCanonicalHistory(raw) {
       updated_at: String(cv.updated_at ?? cv.updatedAt ?? ""),
     };
   }
-  return { version: 2, mistakes, sessions, course_progress: { studies, chapters } };
+  const gSrc = src.gamification && typeof src.gamification === "object" ? src.gamification : {};
+  const activeDates = [...new Set((gSrc.active_dates ?? gSrc.activeDates ?? []).map((d) => String(d).slice(0, 10)).filter(Boolean))].sort().slice(-120);
+  const unlocked = {};
+  for (const [k, v] of Object.entries(gSrc.unlocked || {})) {
+    if (k) unlocked[String(k)] = String(v || "");
+  }
+  const gamification = {
+    active_dates: activeDates,
+    unlocked,
+    clean_streak: Number(gSrc.clean_streak ?? gSrc.cleanStreak ?? 0),
+    best_clean_streak: Number(gSrc.best_clean_streak ?? gSrc.bestCleanStreak ?? 0),
+  };
+  return { version: 2, mistakes, sessions, course_progress: { studies, chapters }, gamification };
 }
 
 function fromCanonicalHistory(canon) {
@@ -486,7 +999,19 @@ function fromCanonicalHistory(canon) {
   for (const [cid, cv] of Object.entries(c.course_progress.chapters)) {
     chapters[cid] = { quiz: cv.quiz, updatedAt: cv.updated_at };
   }
-  return { version: 2, mistakes, sessions, courseProgress: { studies, chapters } };
+  const g = c.gamification || { active_dates: [], unlocked: {}, clean_streak: 0, best_clean_streak: 0 };
+  return {
+    version: 2,
+    mistakes,
+    sessions,
+    courseProgress: { studies, chapters },
+    gamification: {
+      activeDates: g.active_dates,
+      unlocked: g.unlocked,
+      cleanStreak: g.clean_streak,
+      bestCleanStreak: g.best_clean_streak,
+    },
+  };
 }
 
 function maxIso(a, b) {
@@ -553,7 +1078,22 @@ function mergeCanonicalHistories(localRaw, remoteRaw) {
     if (sessions.length >= 100) break;
   }
 
-  return { version: 2, mistakes, sessions, course_progress: { studies, chapters } };
+  const lg = local.gamification || {};
+  const rg = remote.gamification || {};
+  const mergedDates = [...new Set([...(lg.active_dates || []), ...(rg.active_dates || [])])].sort().slice(-120);
+  const mergedUnlocked = {};
+  for (const aid of new Set([...Object.keys(lg.unlocked || {}), ...Object.keys(rg.unlocked || {})])) {
+    const lt = lg.unlocked?.[aid] || "", rt = rg.unlocked?.[aid] || "";
+    mergedUnlocked[aid] = lt && rt ? (lt <= rt ? lt : rt) : (lt || rt);
+  }
+  const gamification = {
+    active_dates: mergedDates,
+    unlocked: mergedUnlocked,
+    clean_streak: Math.max(Number(lg.clean_streak || 0), Number(rg.clean_streak || 0)),
+    best_clean_streak: Math.max(Number(lg.best_clean_streak || 0), Number(rg.best_clean_streak || 0)),
+  };
+
+  return { version: 2, mistakes, sessions, course_progress: { studies, chapters }, gamification };
 }
 
 function updateSyncUi({ message = "", state = "" } = {}) {
@@ -710,6 +1250,7 @@ async function syncWithGist({ quiet = false } = {}) {
     saveSyncConfig({ ...cfg, gistId: resolvedId, lastSync: now, dirty: false });
     updateSyncUi();
     renderCourseView();
+    renderTrophiesView();
     renderReworkList();
     return true;
   } catch (err) {
@@ -777,12 +1318,16 @@ function recordReworkSuccess(openingId, posKey) {
   history.mistakes[key].reworkSuccesses = (history.mistakes[key].reworkSuccesses || 0) + 1;
   history.mistakes[key].mastered = true;
   history.mistakes[key].lastReviewed = new Date().toISOString();
+  recordActivity(history);
+  const gam = evaluateGamification(history);
   saveHistory(history);
+  if (gam.newlyUnlocked.length) showAchievementToast(gam.newlyUnlocked[0]);
   return true;
 }
 
 function recordSessionSummary(s) {
   const history = loadHistory();
+  const isClean = s.mistakesCount === 0 && s.userMoves > 0;
   history.sessions.unshift({
     date: new Date().toISOString(),
     openingId: s.opening.id,
@@ -792,10 +1337,13 @@ function recordSessionSummary(s) {
     totalMoves: s.userMoves,
     firstTryCorrect: s.firstTryCorrect,
     mistakesCount: s.mistakesCount,
-    mastered: s.mistakesCount === 0 && s.userMoves > 0,
+    mastered: isClean,
   });
   history.sessions = history.sessions.slice(0, 60);
+  recordActivity(history, isClean);
+  const gam = evaluateGamification(history);
   saveHistory(history);
+  if (gam.newlyUnlocked.length) showAchievementToast(gam.newlyUnlocked[0]);
 }
 
 function getUnmasteredMistakes() {
@@ -921,9 +1469,11 @@ function setSetupTab(tab) {
   activeSetupTab = tab;
   document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
   $("tab-course").hidden = tab !== "course";
+  $("tab-trophies").hidden = tab !== "trophies";
   $("tab-train").hidden = tab !== "train";
   $("tab-rework").hidden = tab !== "rework";
   if (tab === "course") renderCourseView();
+  if (tab === "trophies") renderTrophiesView();
   if (tab === "rework") renderReworkList();
 }
 
@@ -1897,9 +2447,11 @@ function render(animationMoves = []) {
 
   const statusEl = $("status");
   statusEl.className = `status ${session.statusKind || ""}`.trim();
-  statusEl.textContent = game.isGameOver()
+  const displayStatus = game.isGameOver()
     ? `Partie terminée · ${game.isDraw() ? "Nulle" : "Échec et mat"}`
     : session.statusText;
+  statusEl.textContent = displayStatus;
+  speakText(displayStatus, false);
   $("move-log").innerHTML = `<strong>Coups :</strong> ${session.movesSan.join(" ") || "La partie commence"}`;
   animateMoves(previousRects, animationMoves);
 }
@@ -1992,6 +2544,8 @@ function updateSelection() {
 }
 
 function resetDrill() {
+  stopActiveSpeech();
+  voiceState.lastSpoken = "";
   game = null;
   session = null;
   setNextStepButton(null, null);
@@ -2166,6 +2720,63 @@ async function init() {
   $("next-step-btn").addEventListener("click", () => {
     if (typeof nextStepAction === "function") nextStepAction();
   });
+  updateVoiceUI();
+  if ("speechSynthesis" in window) {
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+  $("voice-provider").value = voiceState.provider;
+  $("voice-rate").value = String(voiceState.rate);
+  $("voice-rate-val").value = `${voiceState.rate.toFixed(2)}x`;
+  $("voice-pitch").value = String(voiceState.pitch);
+  $("voice-pitch-val").value = voiceState.pitch.toFixed(2);
+  $("voice-gemini-select").value = voiceState.geminiVoice;
+  $("voice-gemini-key").value = voiceState.geminiKey;
+  $("voice-gemini-style").value = voiceState.geminiStyle;
+  $("voice-toggle").addEventListener("click", () => {
+    voiceState.enabled = !voiceState.enabled;
+    if (!voiceState.enabled) stopActiveSpeech();
+    saveVoiceState();
+    updateVoiceUI();
+  });
+  $("voice-provider").addEventListener("change", (event) => {
+    voiceState.provider = event.target.value === "gemini" ? "gemini" : "browser";
+    saveVoiceState();
+    updateVoiceUI();
+  });
+  $("voice-select").addEventListener("change", (event) => {
+    voiceState.voiceURI = event.target.value;
+    saveVoiceState();
+  });
+  $("voice-rate").addEventListener("input", (event) => {
+    voiceState.rate = Number(event.target.value);
+    $("voice-rate-val").value = `${voiceState.rate.toFixed(2)}x`;
+    saveVoiceState();
+  });
+  $("voice-pitch").addEventListener("input", (event) => {
+    voiceState.pitch = Number(event.target.value);
+    $("voice-pitch-val").value = voiceState.pitch.toFixed(2);
+    saveVoiceState();
+  });
+  $("voice-gemini-select").addEventListener("change", (event) => {
+    voiceState.geminiVoice = event.target.value;
+    saveVoiceState();
+  });
+  $("voice-gemini-key").addEventListener("input", (event) => {
+    voiceState.geminiKey = event.target.value;
+    saveVoiceState();
+  });
+  $("voice-gemini-style").addEventListener("input", (event) => {
+    voiceState.geminiStyle = event.target.value;
+    saveVoiceState();
+  });
+  $("voice-test-btn").addEventListener("click", () => {
+    speakText("Bonjour ! Je suis ton coach vocal ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !", true);
+  });
+  $("speak-now-btn").addEventListener("click", () => {
+    const txt = $("status")?.textContent || "";
+    if (txt) speakText(txt, true);
+  });
   $("elo").addEventListener("input", () => {
     const val = Number($("elo").value);
     $("elo-value").value = String(val);
@@ -2180,6 +2791,7 @@ async function init() {
   $("clear-history").addEventListener("click", () => {
     localStorage.removeItem(HISTORY_KEY);
     renderCourseView();
+    renderTrophiesView();
     renderReworkList();
   });
   document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => setSetupTab(btn.dataset.tab)));
