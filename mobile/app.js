@@ -9,7 +9,7 @@ const openings = {
 };
 const symbols = {k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 const $ = (id) => document.getElementById(id);
-let game = null, drill = null, targetMoves = 8, userMoves = 0, onLine = true, scores = [], history = [], phase = "opening", selectedSquare = null;
+let game = null, drill = null, targetMoves = 8, userMoves = 0, onLine = true, scores = [], history = [], phase = "opening", selectedSquare = null, mini = null, miniSelected = null;
 let childMode = localStorage.getItem("chessanal-child-mode") === "true", lastFeedback = "";
 let totalStars = Number(localStorage.getItem("chessanal-stars") || 0), earnedStars = 0;
 
@@ -18,7 +18,14 @@ $("limit").addEventListener("input", () => $("limit-value").value = $("limit").v
 $("start").addEventListener("click", startDrill);
 $("continue").addEventListener("click", () => { phase = "game"; $("continue").hidden = true; $("phase-title").textContent = "Partie libre"; $("status").textContent = "Note figée. L'adversaire joue des coups légaux au hasard."; render(); });
 $("reset").addEventListener("click", resetDrill);
-$("child-mode").addEventListener("click", () => { childMode = !childMode; localStorage.setItem("chessanal-child-mode", String(childMode)); applyMode(); render(); });
+$("child-mode").addEventListener("click", () => { childMode = !childMode; localStorage.setItem("chessanal-child-mode", String(childMode)); applyMode(); if (game) render(); });
+document.querySelectorAll(".game-card").forEach((card) => card.addEventListener("click", () => {
+  if (card.dataset.game === "opening") { $("game-menu").hidden = true; $("opening-setup").hidden = false; $("back-to-games").hidden = false; }
+  else startMiniGame(card.dataset.game);
+}));
+$("back-to-games").addEventListener("click", () => { $("opening-setup").hidden = true; $("back-to-games").hidden = true; $("game-menu").hidden = false; });
+$("mini-exit").addEventListener("click", exitMiniGame);
+$("mini-restart").addEventListener("click", () => startMiniGame(mini?.type));
 window.addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); window.installPrompt = event; $("install").hidden = false; });
 $("install").addEventListener("click", async () => { if (window.installPrompt) { await window.installPrompt.prompt(); window.installPrompt = null; $("install").hidden = true; } });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -38,6 +45,9 @@ function applyMode() {
   $("score-label").textContent = childMode ? "Étoiles gagnées" : "Note de ligne";
   $("progress-label").textContent = childMode ? "Coups du défi" : "Coups notés";
   $("continue").textContent = childMode ? "Continuer à jouer !" : "Continuer la partie";
+  $("game-menu").hidden = !childMode;
+  $("opening-setup").hidden = childMode;
+  $("back-to-games").hidden = true;
   $("stars-total").hidden = !childMode;
   $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
 }
@@ -84,19 +94,25 @@ function opponentReply() {
 function render() {
   const board = game.board(), root = $("board"); root.replaceChildren(); selectedSquare = null;
   const reverse = drill.color === "b";
+  const lastMove = game.history({verbose:true}).at(-1);
   for (let row=0; row<8; row++) for (let col=0; col<8; col++) {
     const r = reverse ? 7-row : row, c = reverse ? 7-col : col, piece = board[r][c], square = document.createElement("button");
     const name = `${String.fromCharCode(97+c)}${8-r}`;
-    square.type = "button"; square.className = `square ${(r+c)%2 ? "dark" : "light"}`; square.dataset.square = name;
+    square.type = "button"; square.className = `square ${(r+c)%2 ? "dark" : "light"}${lastMove && [lastMove.from,lastMove.to].includes(name) ? " last" : ""}`; square.dataset.square = name;
     square.setAttribute("aria-label", `${name}${piece ? ` ${piece.color === "w" ? "blanche" : "noire"} ${piece.type}` : ""}`);
     if (piece) {
       const glyph = symbols[piece.type];
-      square.textContent = piece.color === "w" ? glyph.replace(/[♚♛♜♝♞♟]/, (p) => ({"♚":"♔","♛":"♕","♜":"♖","♝":"♗","♞":"♘","♟":"♙"}[p])) : glyph;
+      const pieceGlyph = document.createElement("span"); pieceGlyph.className = `piece ${piece.color === "w" ? "white-piece" : "black-piece"}`;
+      pieceGlyph.textContent = piece.color === "w" ? glyph.replace(/[♚♛♜♝♞♟]/, (p) => ({"♚":"♔","♛":"♕","♜":"♖","♝":"♗","♞":"♘","♟":"♙"}[p])) : glyph;
+      square.append(pieceGlyph);
       if (piece.color === game.turn()) {
         square.draggable = true;
         square.addEventListener("dragstart", (event) => { event.dataTransfer.setData("text/plain", name); selectedSquare = name; });
       }
     }
+    const coordTone = (r+c)%2 ? "coord-dark" : "coord-light";
+    if (col === 0) { const coord = document.createElement("span"); coord.className = `coord rank ${coordTone}`; coord.textContent = String(8-r); square.append(coord); }
+    if (row === 7) { const coord = document.createElement("span"); coord.className = `coord file ${coordTone}`; coord.textContent = String.fromCharCode(97+c); square.append(coord); }
     square.addEventListener("click", () => selectSquare(name));
     square.addEventListener("dragover", (event) => event.preventDefault());
     square.addEventListener("drop", (event) => { event.preventDefault(); tryMove(event.dataTransfer.getData("text/plain"), name); });
@@ -139,3 +155,90 @@ function updateSelection() {
   });
 }
 function resetDrill() { game = null; drill = null; $("trainer").hidden = true; $("setup").hidden = false; }
+
+function awardStars(count) {
+  totalStars += count;
+  localStorage.setItem("chessanal-stars", String(totalStars));
+  $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
+}
+
+function startMiniGame(type) {
+  game = null; miniSelected = null;
+  mini = type === "pawns"
+    ? { type, board: Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>r===6&&[1,3,5].includes(c)?"w":r===1&&[2,4,6].includes(c)?"b":null)), done:false }
+    : { type:"queen", queen:{r:7,c:3}, stars:[[1,1],[1,6],[3,0],[4,7],[6,4]], moves:0, done:false };
+  $("setup").hidden = true; $("trainer").hidden = true; $("mini-game").hidden = false;
+  $("mini-title").textContent = type === "pawns" ? "La course des pions" : "La chasse aux étoiles";
+  renderMini();
+}
+
+function exitMiniGame() {
+  mini = null; miniSelected = null; $("mini-game").hidden = true; $("setup").hidden = false;
+  $("game-menu").hidden = !childMode; $("opening-setup").hidden = childMode;
+}
+
+function renderMini() {
+  if (!mini) return;
+  const root = $("mini-board"); root.replaceChildren();
+  if (mini.type === "queen") {
+    const starsLeft = mini.stars.length;
+    $("mini-status").textContent = mini.done ? `Bravo ! Tu as trouvé tous les trésors en ${mini.moves} coups. ⭐` : miniSelected ? `Trésors trouvés : ${5-starsLeft}/5 · Choisis une case sur la ligne de la dame.` : `Trésors trouvés : ${5-starsLeft}/5 · Touche la dame pour choisir son chemin.`;
+    for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+      const square = document.createElement("button"); square.type="button"; square.className=`square ${(r+c)%2?"dark":"light"}`;
+      if (mini.queen.r===r&&mini.queen.c===c) square.textContent="♕";
+      else if (mini.stars.some(([sr,sc])=>sr===r&&sc===c)) square.textContent="⭐";
+      if (miniSelected && (mini.queen.r===r&&mini.queen.c===c)) square.classList.add("selected");
+      else if (miniSelected && (r===mini.queen.r||c===mini.queen.c||Math.abs(r-mini.queen.r)===Math.abs(c-mini.queen.c))) square.classList.add("target");
+      square.addEventListener("click",()=>queenClick(r,c)); root.append(square);
+    }
+  } else {
+    $("mini-status").textContent = mini.done || mini.winner ? mini.winner === "w" ? "Tu as gagné la course ! 🌟" : mini.winner === "b" ? "Le robot est arrivé le premier. On recommence ?" : "Égalité ! Belle course !" : "À toi : choisis un pion blanc et avance-le vers l’autre côté.";
+    for (let r=0;r<8;r++) for(let c=0;c<8;c++) {
+      const square=document.createElement("button"); square.type="button"; square.className=`square ${(r+c)%2?"dark":"light"}`; square.dataset.rc=`${r},${c}`;
+      if(mini.board[r][c]) square.textContent=mini.board[r][c]==="w"?"♙":"♟";
+      if(miniSelected?.r===r&&miniSelected?.c===c) square.classList.add("selected");
+      else if(miniSelected&&pawnTargets(miniSelected.r,miniSelected.c,"w").some((target)=>target.r===r&&target.c===c)) square.classList.add("target");
+      square.addEventListener("click",()=>pawnClick(r,c)); root.append(square);
+    }
+  }
+}
+
+function pawnTargets(r,c,color) {
+  const dir=color==="w"?-1:1, next=r+dir, board=mini.board, targets=[];
+  if(next<0||next>7)return targets;
+  if(!board[next][c]) { targets.push({r:next,c}); const start=color==="w"?6:1, twice=r+2*dir; if(r===start&&!board[twice][c])targets.push({r:twice,c}); }
+  for(const dc of [-1,1]) { const cc=c+dc; if(cc>=0&&cc<8&&board[next][cc]&&board[next][cc]!==color)targets.push({r:next,c:cc}); }
+  return targets;
+}
+
+function pawnClick(r,c) {
+  if(mini.done||mini.winner)return;
+  const piece=mini.board[r][c];
+  if(miniSelected) {
+    const target=pawnTargets(miniSelected.r,miniSelected.c,"w").find((p)=>p.r===r&&p.c===c);
+    if(target) { const from=miniSelected; mini.board[r][c]="w"; mini.board[from.r][from.c]=null; miniSelected=null;
+      if(r===0){mini.winner="w";mini.done=true;awardStars(3);} else computerPawnMove(); renderMini(); return; }
+  }
+  if(piece==="w")miniSelected={r,c}; else miniSelected=null;
+  renderMini();
+}
+
+function computerPawnMove() {
+  const options=[]; for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(mini.board[r][c]==="b")for(const to of pawnTargets(r,c,"b"))options.push({from:{r,c},to,capture:!!mini.board[to.r][to.c]});
+  options.sort((a,b)=>Number(b.capture)-Number(a.capture)||b.to.r-a.to.r);
+  if(!options.length){mini.done=true;mini.winner="w";awardStars(3);return;}
+  const move=options[0]; mini.board[move.to.r][move.to.c]="b"; mini.board[move.from.r][move.from.c]=null;
+  if(move.to.r===7){mini.winner="b";mini.done=true;}
+}
+
+function queenClick(r,c) {
+  if(mini.done)return;
+  if(miniSelected) {
+    const dr=r-mini.queen.r,dc=c-mini.queen.c,legal=dr===0||dc===0||Math.abs(dr)===Math.abs(dc);
+    if(legal&&(dr!==0||dc!==0)) {
+      mini.queen={r,c};mini.moves++;mini.stars=mini.stars.filter(([rr,cc])=>rr!==r||cc!==c);miniSelected=null;if(!mini.stars.length){mini.done=true;awardStars(3);}renderMini();return;
+    }
+  }
+  if(mini.queen.r===r&&mini.queen.c===c)miniSelected={r,c};else miniSelected=null;
+  renderMini();
+}

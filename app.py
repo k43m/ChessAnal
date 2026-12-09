@@ -174,11 +174,12 @@ def render_chessboard(board: chess.Board, *, flipped: bool = False, size: int = 
     components.html(svg, height=size + 25, scrolling=False)
 
 
-def interactive_chessboard(board: chess.Board, *, flipped: bool, key: str) -> str | None:
+def interactive_chessboard(board: chess.Board, *, flipped: bool, key: str, last_move: str | None = None) -> str | None:
     value = chessboard_component(
         fen=board.fen(),
         legal_moves=[move.uci() for move in board.legal_moves],
         orientation="black" if flipped else "white",
+        last_move=last_move,
         key=key,
         default=None,
     )
@@ -216,6 +217,7 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                     "move_limit": move_limit,
                     "user_moves": 0,
                     "fen": board.fen(),
+                    "last_move": drill["line"].split()[0] if drill["color"] == chess.BLACK else None,
                     "moves": move_log,
                     "ratings": [],
                     "records": [],
@@ -243,6 +245,7 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
         board,
         flipped=(user_color == chess.BLACK),
         key=f"playboard_{current['user_moves']}_{len(current['moves'])}",
+        last_move=current.get("last_move"),
     )
     st.markdown("**Coups joués**")
     st.code(" ".join(current["moves"]) or "La partie commence", language=None)
@@ -287,6 +290,7 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                     best_san = before.san(best_move) if best_move else "Inconnu"
                     san = before.san(user_move)
                     board.push(user_move)
+                    current["last_move"] = user_move.uci()
                     info_after = engine.analyse(board, chess.engine.Limit(depth=depth))
                     score_before = info_before["score"].pov(user_color).score(mate_score=10000)
                     score_after = info_after["score"].pov(user_color).score(mate_score=10000)
@@ -317,6 +321,7 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                             reply_san = board.san(reply)
                             move_prefix = f"{board.fullmove_number}. " if board.turn == chess.WHITE else ""
                             current["moves"].append(f"{move_prefix}{reply_san}")
+                            current["last_move"] = reply.uci()
                             board.push(reply)
                     current["fen"] = board.fen()
                     if not current["continued"] and current["user_moves"] >= current["move_limit"]:

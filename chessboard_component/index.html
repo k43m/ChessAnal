@@ -7,17 +7,22 @@
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: transparent; font-family: system-ui, sans-serif; }
       body { display: flex; justify-content: center; padding: 4px; }
-      #board { width: min(100%, 500px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border-radius: 8px; box-shadow: 0 8px 24px #17211a1e; touch-action: manipulation; user-select: none; }
+      #board { width: min(100%, 500px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border-radius: 3px; border: 1px solid #526c43; box-shadow: 0 5px 16px #17211a24; touch-action: manipulation; user-select: none; }
       .sq { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; border: 0; padding: 0; font-size: clamp(29px, 10vw, 58px); line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
       .light { background: #eeeed2; }
       .dark { background: #769656; }
-      .selected { box-shadow: inset 0 0 0 4px #f6f669; }
+      .sq.last { background: #c9d34a; }
+      .selected { box-shadow: inset 0 0 0 4px #f4ed54; }
       .target::after { content: ""; position: absolute; width: 25%; height: 25%; border-radius: 50%; background: #23351e66; }
       .capture::after { content: ""; position: absolute; inset: 5%; border: 5px solid #23351e66; border-radius: 50%; }
-      .piece { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px #0005); }
-      .white-piece { color: #fff; text-shadow: -1px -1px 1px #333, 1px -1px 1px #333, -1px 1px 1px #333, 1px 1px 1px #333; }
-      .black-piece { color: #20231f; text-shadow: 0 1px 1px #fff8; }
-      .last { background-image: radial-gradient(circle, #f3ed4b66 0 68%, transparent 70%); }
+      .piece { position: relative; z-index: 1; filter: grayscale(1) drop-shadow(0 2px 1px #0008); -webkit-text-stroke: 1px #282820; }
+      .white-piece { color: #f9f7e9; text-shadow: 0 1px 0 #272820, 1px 2px 2px #272820; }
+      .black-piece { color: #272722; text-shadow: 0 1px 1px #fff8; }
+      .coord { position: absolute; z-index: 2; font: 700 clamp(10px, 2.4vw, 15px)/1 system-ui, sans-serif; pointer-events: none; }
+      .rank { top: 3px; left: 4px; }
+      .file { right: 4px; bottom: 3px; }
+      .coord.dark-square { color: #eeeed2; }
+      .coord.light-square { color: #769656; }
       @media (max-width: 380px) { .sq { font-size: clamp(25px, 9.5vw, 40px); } }
     </style>
   </head>
@@ -57,13 +62,15 @@
         targets = [];
         const pieces = parseFen(config.fen);
         const legal = config.legal_moves || [];
+        const lastSquares = config.last_move ? [config.last_move.slice(0, 2), config.last_move.slice(2, 4)] : [];
         const files = config.orientation === "black" ? "hgfedcba" : "abcdefgh";
         const ranks = config.orientation === "black" ? "12345678" : "87654321";
         for (const rank of ranks) {
           for (const file of files) {
             const square = `${file}${rank}`;
             const button = document.createElement("button");
-            button.className = `sq ${((file.charCodeAt(0) - 97 + Number(rank)) % 2) ? "dark" : "light"}`;
+            const isDark = ((file.charCodeAt(0) - 97 + Number(rank)) % 2) === 1;
+            button.className = `sq ${isDark ? "dark" : "light"}${lastSquares.includes(square) ? " last" : ""}`;
             button.type = "button";
             button.dataset.square = square;
             button.setAttribute("role", "gridcell");
@@ -74,6 +81,13 @@
               glyph.className = `piece ${piece === piece.toUpperCase() ? "white-piece" : "black-piece"}`;
               glyph.textContent = GLYPHS[piece];
               button.appendChild(glyph);
+            }
+            const coordColor = isDark ? "dark-square" : "light-square";
+            if ((config.orientation === "white" && file === "a") || (config.orientation === "black" && file === "h")) {
+              const coord = document.createElement("span"); coord.className = `coord rank ${coordColor}`; coord.textContent = rank; button.appendChild(coord);
+            }
+            if ((config.orientation === "white" && rank === "1") || (config.orientation === "black" && rank === "8")) {
+              const coord = document.createElement("span"); coord.className = `coord file ${coordColor}`; coord.textContent = file; button.appendChild(coord);
             }
             button.addEventListener("click", () => onSquare(square, pieces, legal));
             button.addEventListener("dragover", event => event.preventDefault());

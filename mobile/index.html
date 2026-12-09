@@ -16,11 +16,25 @@
     <section id="setup" class="panel">
       <p class="eyebrow" id="setup-eyebrow">TON ENTRAÎNEMENT</p><h1 id="setup-title">Travaille tes ouvertures.</h1>
       <p class="muted" id="intro-copy">Choisis une ligne, joue tes coups, puis mesure ta mémorisation. L'entraînement fonctionne hors ligne après le premier chargement.</p>
+      <div id="game-menu" class="game-menu" hidden>
+        <button class="game-card" data-game="opening"><span>♟️</span><strong>Mes ouvertures</strong><small>Retrouve les bons coups et gagne des étoiles.</small></button>
+        <button class="game-card" data-game="pawns"><span>🏁</span><strong>La course des pions</strong><small>Fais traverser un pion avant l’adversaire.</small></button>
+        <button class="game-card" data-game="queen"><span>⭐</span><strong>La chasse aux étoiles</strong><small>Guide la dame jusqu’à tous les trésors.</small></button>
+      </div>
+      <div id="opening-setup">
       <label for="opening" id="opening-label-form">Ouverture</label><select id="opening"></select>
       <label for="limit" id="limit-label">Tes coups à noter</label><div class="slider-row"><input id="limit" type="range" min="4" max="8" value="8"><output id="limit-value">8</output></div>
       <button id="start" class="primary">Commencer</button>
+      <button id="back-to-games" class="quiet back-games" hidden>← Retour aux jeux</button>
+      </div>
       <p class="stars-total" id="stars-total" hidden></p>
       <p class="hint">Cette version mobile note le suivi de la ligne de référence et peut s'ouvrir hors ligne après son premier chargement. L'analyse Stockfish reste dans la version Streamlit sur PC.</p>
+    </section>
+    <section id="mini-game" class="panel" hidden>
+      <div class="trainer-head"><div><p class="eyebrow">MINI-JEU</p><h2 id="mini-title"></h2></div><button id="mini-exit" class="quiet">Quitter</button></div>
+      <p id="mini-status" class="status"></p>
+      <div id="mini-board" class="board" aria-label="Échiquier du mini-jeu"></div>
+      <button id="mini-restart" class="secondary">Recommencer</button>
     </section>
     <section id="trainer" class="panel" hidden>
       <div class="trainer-head"><div><p class="eyebrow" id="opening-label"></p><h2 id="phase-title">Ouverture</h2></div><button id="reset" class="quiet">Quitter</button></div>
