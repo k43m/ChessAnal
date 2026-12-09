@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#101a19"/><circle cx="256" cy="256" r="190" fill="#cae66a"/><text x="256" y="344" text-anchor="middle" font-size="280" font-family="serif" fill="#101a19">♞</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2a2018"/>
+      <stop offset="100%" stop-color="#14100d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f5d78e"/>
+      <stop offset="100%" stop-color="#c98b34"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)" stroke="#e8b85a" stroke-width="4"/>
+  <path d="M64 20c8 0 14 4 14 10H50c0-6 6-10 14-10z" fill="#52b788"/>
+  <path d="M36 46c0-10 13-17 28-17s28 7 28 17c0 6-6 9-12 9H48c-6 0-12-3-12-9z" fill="#8b5a2b" stroke="#f5d78e" stroke-width="3"/>
+  <path d="M44 55h40c2 22-8 42-20 49-12-7-22-27-20-49z" fill="url(#gold)"/>
+  <circle cx="55" cy="70" r="7" fill="none" stroke="#171310" stroke-width="3"/>
+  <circle cx="73" cy="70" r="7" fill="none" stroke="#171310" stroke-width="3"/>
+  <line x1="62" y1="70" x2="66" y2="70" stroke="#171310" stroke-width="3"/>
+</svg>

@@ -263,14 +263,18 @@ const COURSE_ICONS = {
 };
 
 const RANKS = [
-  { level: 1, title: "Apprenti Pion", icon: "♙", minXp: 0 },
-  { level: 2, title: "Pion Passé", icon: "♙", minXp: 150 },
-  { level: 3, title: "Écuyer Cavalier", icon: "♞", minXp: 400 },
-  { level: 4, title: "Stratège Fou", icon: "♝", minXp: 800 },
-  { level: 5, title: "Gardien de la Tour", icon: "♜", minXp: 1400 },
-  { level: 6, title: "Maître de la Dame", icon: "♛", minXp: 2200 },
-  { level: 7, title: "Maître d'Ouvertures", icon: "♚", minXp: 3400 },
-  { level: 8, title: "Grand Maître de l'Atelier", icon: "👑", minXp: 5000 },
+  { level: 1, id: "acorn", title: "Le Gland au Sol", eloRange: "0 – 600 ELO", icon: "🌱", img: "stage_1_acorn.png", minXp: 0, goal: "Ne plus donner de pièces gratuitement en 1 coup." },
+  { level: 2, id: "sprout", title: "La Jeune Pousse", eloRange: "600 – 900 ELO", icon: "🌿", img: "stage_2_sprout.png", minXp: 350, goal: "Repérer fourchettes, clouages et parer le Coup du Berger." },
+  { level: 3, id: "sapling", title: "L'Arbrisseau", eloRange: "900 – 1200 ELO", icon: "🌳", img: "stage_3_sapling.png", minXp: 1000, goal: "Finales vitales, plan simple et punir les gaffes." },
+  { level: 4, id: "oak", title: "Le Chêne Puissant", eloRange: "1200 – 1400+ ELO", icon: "👑", img: "stage_4_oak.png", minXp: 2200, goal: "Répertoire béton et entrée dans le Club 1400+ !" },
+];
+
+const CHESSNUTS_SHOP = [
+  { id: "glasses_classic", name: "Lunettes rondes", icon: "👓", cost: 0, badge: "👓 Classique" },
+  { id: "glasses_gold", name: "Lunettes d'Or", icon: "🕶️", cost: 40, badge: "🕶️ Or Bruni" },
+  { id: "hat_explorer", name: "Sac Explorateur", icon: "🎒", cost: 75, badge: "🎒 Explorateur" },
+  { id: "oak_crown", name: "Couronne de Chêne", icon: "🌿", cost: 120, badge: "🌿 Couronne" },
+  { id: "gm_cape", name: "Cape Chêne GM", icon: "👑", cost: 180, badge: "👑 Cape GM" },
 ];
 
 const TRAP_STUDY_IDS = new Set([
@@ -281,22 +285,22 @@ const TRAP_STUDY_IDS = new Set([
 ]);
 
 const ACHIEVEMENT_SPECS = [
-  { id: "first_step", title: "Premier Pas", desc: "Terminer ta première étude guidée (Découvrir).", icon: "🧭", tier: "bronze", xp: 50, target: 1 },
-  { id: "flawless_drill", title: "Précision Chirurgicale", desc: "Réussir un Drill mémoire ou une séance sans aucune erreur.", icon: "🎯", tier: "bronze", xp: 60, target: 1 },
-  { id: "phoenix_1", title: "De ses Cendres", desc: "Maîtriser ta première erreur dans « À retravailler ».", icon: "🔥", tier: "bronze", xp: 50, target: 1 },
-  { id: "sparring_warrior", title: "Combattant", desc: "Compléter 3 sessions de Sparring.", icon: "⚔️", tier: "bronze", xp: 60, target: 3 },
-  { id: "streak_3", title: "Flamme Naissante", desc: "T'entraîner 3 jours d'affilée.", icon: "🕯️", tier: "bronze", xp: 60, target: 3 },
-  { id: "chapter_master", title: "Maître du Chapitre", desc: "Valider ton premier Quiz de chapitre.", icon: "🏅", tier: "silver", xp: 100, target: 1 },
-  { id: "trap_hunter", title: "Chasseur de Pièges", desc: "Maîtriser 3 lignes pièges < 1400 ELO.", icon: "🪤", tier: "silver", xp: 80, target: 3 },
-  { id: "clean_hattrick", title: "Triplé Parfait", desc: "Enchaîner 3 séances ou drills sans erreur.", icon: "✨", tier: "silver", xp: 100, target: 3 },
-  { id: "polyglot", title: "Répertoire Polyvalent", desc: "Maîtriser au moins 1 étude dans 3 ouvertures différentes.", icon: "🗺️", tier: "silver", xp: 80, target: 3 },
-  { id: "phoenix_5", title: "Phénix", desc: "Maîtriser 5 positions dans « À retravailler ».", icon: "🦅", tier: "silver", xp: 100, target: 5 },
-  { id: "centurion", title: "Centurion", desc: "Trouver 100 meilleurs coups du premier coup.", icon: "🛡️", tier: "gold", xp: 100, target: 100 },
-  { id: "streak_7", title: "Discipline de Fer", desc: "T'entraîner 7 jours consécutifs.", icon: "🔥", tier: "gold", xp: 120, target: 7 },
-  { id: "caro_expert", title: "Architecte Caro-Kann", desc: "Maîtriser 5 études de la Défense Caro-Kann.", icon: "🏰", tier: "gold", xp: 120, target: 5 },
+  { id: "first_step", title: "Premier Germe", desc: "Terminer ta première étude guidée avec Gland Pion.", icon: "🌱", tier: "bronze", xp: 50, target: 1 },
+  { id: "flawless_drill", title: "Zéro Noisette Cassée", desc: "Réussir un Drill mémoire ou une séance sans aucune erreur.", icon: "🎯", tier: "bronze", xp: 60, target: 1 },
+  { id: "phoenix_1", title: "Revanche du Gland", desc: "Maîtriser ta première erreur dans « À retravailler ».", icon: "🔥", tier: "bronze", xp: 50, target: 1 },
+  { id: "sparring_warrior", title: "Survivant de l'Écureuil", desc: "Compléter 3 sessions de Sparring face à Maître Noisette.", icon: "🐿️", tier: "bronze", xp: 60, target: 3 },
+  { id: "streak_3", title: "Pousse Régulière", desc: "T'entraîner 3 jours d'affilée.", icon: "🌿", tier: "bronze", xp: 60, target: 3 },
+  { id: "chapter_master", title: "Gland d'Or du Chapitre", desc: "Valider ton premier Quiz de chapitre.", icon: "🌰", tier: "silver", xp: 100, target: 1 },
+  { id: "trap_hunter", title: "Anti-Pièges de Récré", desc: "Maîtriser 3 lignes pièges < 1400 ELO.", icon: "🪤", tier: "silver", xp: 80, target: 3 },
+  { id: "clean_hattrick", title: "Triplé Sans Gaffe", desc: "Enchaîner 3 séances ou drills sans erreur.", icon: "✨", tier: "silver", xp: 100, target: 3 },
+  { id: "polyglot", title: "Écureuil Curieux", desc: "Maîtriser au moins 1 étude dans 3 ouvertures différentes.", icon: "🗺️", tier: "silver", xp: 80, target: 3 },
+  { id: "phoenix_5", title: "Bocal Blindé", desc: "Maîtriser 5 positions dans « À retravailler ».", icon: "🫙", tier: "silver", xp: 100, target: 5 },
+  { id: "centurion", title: "Centurion de la Loupe", desc: "Trouver 100 meilleurs coups du premier coup.", icon: "🔍", tier: "gold", xp: 100, target: 100 },
+  { id: "streak_7", title: "Racines Profondes", desc: "T'entraîner 7 jours consécutifs.", icon: "🌳", tier: "gold", xp: 120, target: 7 },
+  { id: "caro_expert", title: "Forteresse Caro-Kann", desc: "Maîtriser 5 études de la Défense Caro-Kann.", icon: "🏰", tier: "gold", xp: 120, target: 5 },
   { id: "london_expert", title: "Bâtisseur de Londres", desc: "Maîtriser 5 études du Système de Londres.", icon: "🏛️", tier: "gold", xp: 120, target: 5 },
   { id: "vienna_expert", title: "Stratège de Vienne", desc: "Maîtriser 4 études de la Partie Viennoise.", icon: "⚡", tier: "gold", xp: 120, target: 4 },
-  { id: "grand_collector", title: "Couronne du Répertoire", desc: "Terminer 100% d'une ouverture complète.", icon: "👑", tier: "legend", xp: 200, target: 1 },
+  { id: "grand_collector", title: "Couronne du Chêne Puissant", desc: "Terminer 100% d'une ouverture complète.", icon: "👑", tier: "legend", xp: 200, target: 1 },
 ];
 
 let toastTimer = null;
@@ -462,8 +466,48 @@ function renderTrophiesView() {
     saveHistory(history);
     showAchievementToast(gam.newlyUnlocked[0]);
   }
-  if ($("trophies-badge")) $("trophies-badge").textContent = String(gam.unlockedCount);
+
+  const shopState = JSON.parse(localStorage.getItem("chessnuts-shop") || '{"owned":["glasses_classic"],"equipped":"glasses_classic","spent":0}');
+  const ownedSet = new Set(shopState.owned || ["glasses_classic"]);
+  const totalNutsEarned = Math.floor(gam.xp / 5) + gam.streakCurrent * 10;
+  const nutsBalance = Math.max(0, totalNutsEarned - Number(shopState.spent || 0));
+  const eqItem = CHESSNUTS_SHOP.find((x) => x.id === shopState.equipped) || CHESSNUTS_SHOP[0];
+  const weekSaved = (history.sessions || []).filter((s) => s.mastered).length + Object.values(history.mistakes || {}).filter((m) => m?.mastered).length;
+
+  if ($("trophies-badge")) $("trophies-badge").textContent = String(nutsBalance);
   if (!root) return;
+
+  const stagesHtml = RANKS.map((stg) => {
+    const isCur = stg.level === gam.rank.level;
+    const isDone = stg.level < gam.rank.level;
+    const tag = isCur ? "✨ Actuel" : isDone ? "✅ Atteint" : `🔒 ${stg.minXp} XP`;
+    return `
+      <div class="cn-stage-card ${isCur ? "is-cur" : ""}">
+        <img src="${stg.img}" alt="${escHtml(stg.title)}">
+        <strong>${stg.icon} ${escHtml(stg.title)}</strong>
+        <span class="cn-elo">${escHtml(stg.eloRange)} · ${tag}</span>
+        <small>${escHtml(stg.goal)}</small>
+      </div>
+    `;
+  }).join("");
+
+  const shopHtml = CHESSNUTS_SHOP.map((item) => {
+    const isEq = eqItem.id === item.id;
+    const isOwned = ownedSet.has(item.id);
+    const canBuy = nutsBalance >= item.cost;
+    const btn = isEq
+      ? `<span class="cn-eq-tag">Équipé ✓</span>`
+      : isOwned
+        ? `<button type="button" class="secondary cn-shop-btn" data-shop-id="${item.id}">Équiper</button>`
+        : `<button type="button" class="primary cn-shop-btn" data-shop-id="${item.id}" ${canBuy ? "" : "disabled"}>${item.cost} 🌰</button>`;
+    return `
+      <div class="cn-shop-item">
+        <div class="cn-shop-ico">${item.icon}</div>
+        <strong>${escHtml(item.name)}</strong>
+        ${btn}
+      </div>
+    `;
+  }).join("");
 
   const tierMap = { bronze: "Bronze", silver: "Argent", gold: "Or", legend: "Légende" };
   const ordered = [...gam.achievements.filter((a) => a.unlocked), ...gam.achievements.filter((a) => !a.unlocked)];
@@ -482,18 +526,52 @@ function renderTrophiesView() {
 
   root.innerHTML = `
     <div class="rank-card">
-      <div class="rank-card-top">
-        <h3 class="rank-title">${gam.rank.icon} ${escHtml(gam.rank.title)} · Niv. ${gam.rank.level}</h3>
-        <span class="rank-xp">${gam.xp} XP</span>
-      </div>
-      <div class="rank-bar"><div class="rank-bar-fill" style="width:${gam.rankPercent}%"></div></div>
-      <div class="rank-meta">
-        <span>${gam.nextRank ? `Prochain : ${gam.nextRank.icon} ${escHtml(gam.nextRank.title)} (-${gam.xpToNext} XP)` : "Rang maximal atteint !"}</span>
-        <span>🔥 ${gam.streakCurrent} j (record ${gam.streakBest} j) · 🏆 ${gam.unlockedCount}/${gam.totalCount}</span>
+      <div class="cn-hero-row">
+        <img src="${gam.rank.img}" alt="${escHtml(gam.rank.title)}" class="cn-hero-ava">
+        <div class="cn-hero-txt">
+          <div class="rank-card-top">
+            <h3 class="rank-title">${gam.rank.icon} ${escHtml(gam.rank.title)}</h3>
+            <span class="rank-xp">🌰 ${nutsBalance}</span>
+          </div>
+          <p class="small-note">${escHtml(gam.rank.eloRange)} · Look : ${escHtml(eqItem.badge)}</p>
+          <div class="rank-bar"><div class="rank-bar-fill" style="width:${gam.rankPercent}%"></div></div>
+          <div class="rank-meta">
+            <span>${gam.nextRank ? `Prochain : ${gam.nextRank.icon} ${escHtml(gam.nextRank.title)} (-${gam.xpToNext} XP)` : "👑 Chêne Puissant atteint !"}</span>
+            <span>🔥 ${gam.streakCurrent} j · 🫙 ${weekSaved}</span>
+          </div>
+        </div>
       </div>
     </div>
+    <div class="cn-jar-card">
+      <img src="coach_nutty.png" alt="Maître Noisette">
+      <div>
+        <strong>🫙 Le Bocal à Gaffes · ${weekSaved} pièce${weekSaved > 1 ? "s" : ""} sauvée${weekSaved > 1 ? "s" : ""}</strong>
+        <small>Maître Noisette : « Chaque drill sans erreur remplit ton bocal de noisettes ! »</small>
+      </div>
+    </div>
+    <h4 class="cn-sec-title">🌱 Du Gland au Chêne Puissant</h4>
+    <div class="cn-stages-grid">${stagesHtml}</div>
+    <h4 class="cn-sec-title">🛍️ Boutique de Gland Pion (🌰 ${nutsBalance})</h4>
+    <div class="cn-shop-grid">${shopHtml}</div>
+    <h4 class="cn-sec-title">🏆 Trophées (${gam.unlockedCount}/${gam.totalCount})</h4>
     <div class="ach-grid">${cardsHtml}</div>
   `;
+
+  root.querySelectorAll("[data-shop-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.shopId;
+      const item = CHESSNUTS_SHOP.find((x) => x.id === id);
+      if (!item) return;
+      if (!ownedSet.has(id)) {
+        if (nutsBalance < item.cost) return;
+        shopState.owned = [...ownedSet, id];
+        shopState.spent = Number(shopState.spent || 0) + item.cost;
+      }
+      shopState.equipped = id;
+      localStorage.setItem("chessnuts-shop", JSON.stringify(shopState));
+      renderTrophiesView();
+    });
+  });
 }
 
 function escHtml(v) {
@@ -743,7 +821,7 @@ function renderCourseView() {
   root.innerHTML = `
     <div class="c-head">
       <div class="c-head-left">
-        <div class="c-avatar"><img src="icon-192.png" alt="ChessAnal"></div>
+        <div class="c-avatar"><img src="icon-192.png" alt="ChessNuts"></div>
         <div>
           <h3 class="c-title">${escHtml(opening.name)}</h3>
           <p class="c-sub">${opProg.masteredStudies}/${opProg.totalStudies} études · ${opProg.quizzesDone}/${opProg.totalChapters} quiz</p>
@@ -2598,7 +2676,7 @@ async function init() {
     saveVoiceState();
   });
   $("voice-test-btn").addEventListener("click", () => {
-    speakText("Bonjour ! Je suis ton coach vocal ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !", true);
+    speakText("Bonjour ! Ici Maître Noisette, ton coach ChessNuts ! Sur 1.e4 c6 2.d4 d5 3.e5, Gland Pion sort le fou en f5 avant de jouer e6 !", true);
   });
   $("speak-now-btn").addEventListener("click", () => {
     const txt = $("status")?.textContent || "";

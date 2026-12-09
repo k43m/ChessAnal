@@ -62,7 +62,7 @@ OPENAI_VOICES: dict[str, str] = {
 }
 
 DEFAULT_COACH_STYLE = (
-    "Parle en français comme un coach d'échecs bienveillant, dynamique et très clair. "
+    "Parle en français comme Maître Noisette, un coach d'échecs écureuil malicieux, encourageant, dynamique et très clair. "
     "Articule bien les cases et les noms de pièces."
 )
 

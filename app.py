@@ -24,7 +24,12 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from academy_ui import render_academy_ui
-from achievements import evaluate_gamification
+from achievements import (
+    CHESSNUTS_SHOP,
+    buy_or_equip_shop_item,
+    evaluate_gamification,
+    record_chessnuts_event,
+)
 from blunder_radar import fetch_lichess_games, run_blunder_radar
 from chessly_course_ui import chessly_course_navigator
 from gist_sync import (
@@ -73,7 +78,7 @@ from opening_trainer import (
 )
 
 API_ROOT = "https://api.chess.com/pub/player"
-HEADERS = {"User-Agent": "ChessAnal-local/1.0 (personal chess analysis)"}
+HEADERS = {"User-Agent": "ChessNuts-local/1.0 (personal chess analysis)"}
 DEFAULT_STOCKFISH = Path(__file__).parent / "stockfish-windows-x86-64-universal" / "stockfish" / "stockfish-windows-x86-64-universal.exe"
 DEFAULT_USERNAME = "HK43M"
 LOGO_PATH = Path(__file__).parent / "mobile" / "logo.png"
@@ -646,10 +651,10 @@ def _start_rework_session(items: list[dict]) -> None:
 
 @st.fragment
 def _render_blunder_radar_review(radar: dict) -> None:
-    """Chess.com Game Review style interactive Blunder Radar replay (zero text input, zero spoiler)."""
+    """Chess.com Game Review style interactive Blunder Nutcracker replay (zero text input, zero spoiler)."""
     blunders = radar.get("blunders") or []
     if not blunders:
-        st.success("🧠 Cerveau galaxie ! Zéro grosse bêtise repérée par Professeur Âne dans ces parties !")
+        st.success("🌰 Gland d'Or ! Zéro grosse bêtise repérée par Maître Noisette dans ces parties !")
         return
 
     radar_sig = f"{radar.get('reviewed', 0)}_{len(blunders)}_{blunders[0].get('fen', '')}"
@@ -662,7 +667,7 @@ def _render_blunder_radar_review(radar: dict) -> None:
     states: dict[int, dict] = st.session_state.setdefault("_radar_states", {})
     solved_count = sum(1 for s in states.values() if s.get("status") == "solved")
 
-    st.markdown(f"**Rejoue tes bêtises — Professeur Âne te donne une seconde chance ({solved_count}/{len(blunders)} corrigée{'s' if solved_count > 1 else ''})**")
+    st.markdown(f"**Rejoue tes bêtises — Maître Noisette donne une seconde chance à Gland Pion ({solved_count}/{len(blunders)} corrigée{'s' if solved_count > 1 else ''})**")
 
     # Compact selector + prev/next bar
     nav_prev, nav_sel, nav_next = st.columns([1, 3.2, 1])
@@ -756,11 +761,11 @@ def _render_blunder_radar_review(radar: dict) -> None:
             )
 
             if is_solved:
-                st.success(f"🧠 **Cerveau galaxie !** Tu as trouvé **{best_san}** sur l'échiquier !")
-                st.info(f"🐴 {mistake['explanation']}")
+                st.success(f"🌰 **Gland d'Or !** Maître Noisette fait un high-five à Gland Pion : tu as trouvé **{best_san}** !")
+                st.info(f"🐿️ {mistake['explanation']}")
             elif is_revealed:
-                st.warning(f"👀 **Solution de Professeur Âne : {best_san}** (flèche verte)")
-                st.info(f"🐴 {mistake['explanation']}")
+                st.warning(f"👀 **Solution de Maître Noisette : {best_san}** (flèche verte)")
+                st.info(f"🐿️ {mistake['explanation']}")
             else:
                 if st_entry.get("attempt_san"):
                     st.error(
@@ -1843,12 +1848,12 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
     weak_summary = get_weak_openings_summary(history)
 
     tab_course, tab_academy, tab_trophies, tab_train, tab_rework, tab_history = st.tabs([
-        "Parcours (Bibliothèque)",
-        "Académie <1400",
-        f"Trophées ({gam['unlocked_count']}/{gam['total_count']})",
-        "Entraînement libre",
-        f"À retravailler ({len(unmastered)})",
-        f"Historique ({len(history.get('sessions', []))})",
+        "🌳 Parcours",
+        "🐿️ Académie <1400",
+        f"🌰 Gland Pion ({gam['chessnuts_balance']} 🌰)",
+        "⚔️ Libre",
+        f"🔁 À retravailler ({len(unmastered)})",
+        f"📜 Historique ({len(history.get('sessions', []))})",
     ])
 
     with tab_course:
@@ -1961,25 +1966,107 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
                     _start_chapter_quiz_session(course_opening, ch_obj, elo=course_elo)
                     st.rerun(scope="fragment")
 
+    def _on_academy_event(event_type: str, count: int = 1) -> None:
+        h = load_history()
+        record_chessnuts_event(h, event_type, count)
+        save_history(h)
+
     with tab_academy:
-        render_academy_ui(interactive_chessboard)
+        render_academy_ui(interactive_chessboard, on_event_fn=_on_academy_event)
 
     with tab_trophies:
         rank = gam["rank"]
         next_rank = gam["next_rank"]
-        with st.container(border=True):
-            r1, r2, r3, r4 = st.columns([2, 1, 1, 1])
-            with r1:
-                st.markdown(f"### {rank['icon']} {rank['title']} · Niveau {rank['level']}")
-                if next_rank:
-                    st.caption(f"Prochain rang : **{next_rank['icon']} {next_rank['title']}** (encore **{gam['xp_to_next']} XP**)")
-                else:
-                    st.caption("Rang maximal atteint ! Tu es Grand Maître de l'Atelier.")
-                st.progress(gam["rank_percent"] / 100)
-            r2.metric("XP total", f"{gam['xp']} XP")
-            r3.metric("Série quotidienne", f"🔥 {gam['streak_current']} j", delta=f"Record : {gam['streak_best']} j", delta_color="off")
-            r4.metric("Trophées", f"🏆 {gam['unlocked_count']}/{gam['total_count']}")
+        eq_item = gam.get("equipped_item") or CHESSNUTS_SHOP[0]
+        jar = gam.get("blunder_jar") or {"week_saved": 0, "total_saved": 0, "quip": ""}
+        mobile_dir = Path(__file__).parent / "mobile"
+        stage_img = mobile_dir / rank.get("img", "stage_1_acorn.png")
+        coach_img = mobile_dir / "coach_nutty.png"
 
+        # 1. Duo Story Header + Key Metrics
+        with st.container(border=True):
+            c_ava, c_mid, c_m1, c_m2, c_m3 = st.columns([0.65, 1.9, 0.85, 0.85, 0.85])
+            with c_ava:
+                if stage_img.is_file():
+                    st.image(str(stage_img), width=92)
+            with c_mid:
+                st.markdown(f"### {rank['icon']} {rank['title']} · `{rank.get('elo_range', '')}`")
+                st.caption(f"Look équipé : **{eq_item['badge']}** · Objectif : {rank.get('goal', '')}")
+                if next_rank:
+                    st.caption(f"Prochaine évolution : **{next_rank['icon']} {next_rank['title']}** (encore **{gam['xp_to_next']} XP**)")
+                else:
+                    st.caption("👑 Gland Pion est devenu le **Chêne Puissant** du Club 1400+ !")
+                st.progress(gam["rank_percent"] / 100)
+            c_m1.metric("ChessNuts", f"🌰 {gam['chessnuts_balance']}")
+            c_m2.metric("Série", f"🔥 {gam['streak_current']} j", delta=f"Record : {gam['streak_best']} j", delta_color="off")
+            c_m3.metric("Bocal à Gaffes", f"🫙 {jar['week_saved']}", delta="cette semaine", delta_color="off")
+
+        # 2. 4-Stage Growth Roadmap: From Tiny Acorn to Mighty Oak
+        st.markdown("#### 🌱 L'Évolution de Gland Pion — Du Gland au Chêne Puissant")
+        stage_cols = st.columns(4)
+        for s_col, stg in zip(stage_cols, gam.get("growth_stages", [])):
+            is_cur = stg["level"] == rank["level"]
+            is_done = stg["level"] < rank["level"]
+            with s_col:
+                with st.container(border=True):
+                    p_img = mobile_dir / stg["img"]
+                    if p_img.is_file():
+                        st.image(str(p_img), width="stretch")
+                    badge = "✨ ACTUEL" if is_cur else "✅ ATTEINT" if is_done else f"🔒 {stg['min_xp']} XP"
+                    st.markdown(f"**{stg['icon']} {stg['title']}**  \n`{stg['elo_range']}` · {badge}")
+                    st.caption(stg["goal"])
+
+        # 3. Daily Nut-Quests + The Blunder Jar side-by-side
+        q_col, jar_col = st.columns([1.3, 1])
+        with q_col:
+            with st.container(border=True):
+                st.markdown("#### 🌰 Quêtes Noisette du jour")
+                for q in gam.get("daily_quests", []):
+                    status_tag = ":green[Terminée ✓]" if q["done"] else f"**{q['current']}/{q['target']}**"
+                    st.markdown(f"{q['icon']} **{q['title']}** — {status_tag} · `+{q['reward_nuts']} 🌰`")
+                    st.progress(q["percent"] / 100)
+        with jar_col:
+            with st.container(border=True):
+                j_img, j_txt = st.columns([0.35, 0.65])
+                with j_img:
+                    if coach_img.is_file():
+                        st.image(str(coach_img), width=82)
+                with j_txt:
+                    st.markdown("#### 🫙 Le Bocal à Gaffes")
+                    st.metric("Pièces NON données (7 j)", f"🫙 {jar['week_saved']}", delta=f"Total : {jar['total_saved']}", delta_color="off")
+                st.info(jar["quip"])
+
+        # 4. Boutique de Gland Pion (Spend ChessNuts!)
+        with st.expander(f"🛍️ Boutique de Gland Pion — Dépenser mes {gam['chessnuts_balance']} 🌰 ChessNuts", expanded=False):
+            owned_set = set(gam.get("shop_owned") or ["glasses_classic"])
+            shop_cols = st.columns(len(CHESSNUTS_SHOP))
+            for sc, item in zip(shop_cols, CHESSNUTS_SHOP):
+                with sc:
+                    with st.container(border=True):
+                        st.markdown(f"### {item['icon']}")
+                        st.markdown(f"**{item['name']}**")
+                        st.caption(item["desc"])
+                        if eq_item["id"] == item["id"]:
+                            st.success("Équipé ✓")
+                        elif item["id"] in owned_set:
+                            if st.button("Équiper", key=f"shop_eq_{item['id']}", width="stretch"):
+                                h = load_history()
+                                ok, msg = buy_or_equip_shop_item(h, item["id"], library)
+                                save_history(h)
+                                st.toast(msg)
+                                st.rerun(scope="fragment")
+                        else:
+                            can_buy = gam["chessnuts_balance"] >= item["cost"]
+                            if st.button(f"Acheter · {item['cost']} 🌰", key=f"shop_buy_{item['id']}", disabled=not can_buy, type="primary", width="stretch"):
+                                h = load_history()
+                                ok, msg = buy_or_equip_shop_item(h, item["id"], library)
+                                if ok:
+                                    save_history(h)
+                                    st.toast(msg)
+                                    st.rerun(scope="fragment")
+
+        # 5. Achievements Grid
+        st.markdown(f"#### 🏆 Trophées ({gam['unlocked_count']}/{gam['total_count']})")
         tier_labels = {"bronze": "Bronze", "silver": "Argent", "gold": "Or", "legend": "Légende"}
         unlocked_list = [a for a in gam["achievements"] if a["unlocked"]]
         locked_list = [a for a in gam["achievements"] if not a["unlocked"]]
@@ -2162,8 +2249,8 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
 
 
 st.set_page_config(
-    page_title="ChessAnal",
-    page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else "♟️",
+    page_title="ChessNuts · L'Histoire de Gland Pion",
+    page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else "🌰",
     layout="wide",
 )
 if LOGO_PATH.is_file():
@@ -2186,9 +2273,9 @@ if not st.session_state.get("_gist_startup_synced"):
 
 with st.container(horizontal=True, vertical_alignment="center"):
     if LOGO_PATH.is_file():
-        st.image(str(LOGO_PATH), width=64)
-    st.title("ChessAnal")
-st.caption("Comprends tes parties et transforme les tendances en axes de travail. Les données restent sur ton ordinateur.")
+        st.image(str(LOGO_PATH), width=72)
+    st.title("🌰 ChessNuts · Gland Pion")
+st.caption("L'appli d'échecs < 1400 ELO pour arrêter les gaffes et pousser du Gland au Chêne Puissant avec Maître Noisette 🐿️. Tes données restent sur ton ordinateur.")
 
 with st.sidebar:
     st.header("Tes parties")
@@ -2282,7 +2369,7 @@ with st.sidebar:
                     key="voice_coach_style",
                 )
             if st.button("Tester la voix", icon=":material/play_arrow:", key="test_voice_btn", width="stretch"):
-                sample = "Bonjour ! Je suis ton coach ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !"
+                sample = "Bonjour ! Ici Maître Noisette, ton coach ChessNuts ! Sur 1.e4 c6 2.d4 d5 3.e5, Gland Pion sort le fou en f5 avant de jouer e6 !"
                 cfg = _get_voice_settings()
                 audio_test, mime_test, err_test = synthesize_speech(
                     sample,
@@ -2449,11 +2536,11 @@ if games:
         st.markdown(f"- {idea}")
 
     if engine_path:
-        st.subheader("🔍 Détecteur de bêtises du Professeur Âne (Blunder Radar)")
-        st.caption("Professeur Âne passe tes parties à la loupe et distribue ses médailles sans jargon de moteur !")
-        if st.button("Lancer le Détecteur de bêtises", type="primary", icon=":material/search:"):
+        st.subheader("🔍 Le Casse-Noix à Gaffes · Maître Noisette (Blunder Nutcracker)")
+        st.caption("CRACK ! Maître Noisette et Gland Pion passent tes parties à la loupe sans jargon moteur (+2,45 interdit !).")
+        if st.button("Lancer le Casse-Noix à Gaffes", type="primary", icon=":material/search:"):
             try:
-                with st.spinner("Professeur Âne sort sa loupe et examine tes coups…"):
+                with st.spinner("Maître Noisette sort son casse-noix et examine tes coups…"):
                     radar = run_blunder_radar(games, username, engine_path, depth, engine_count)
                 st.session_state.blunder_radar_result = radar
             except (OSError, RuntimeError, chess.engine.EngineError) as exc:
@@ -2462,19 +2549,19 @@ if games:
             radar = st.session_state.blunder_radar_result
             r1, r2, r3, r4 = st.columns(4)
             r1.metric("Coups examinés", radar["reviewed"])
-            r2.metric("Bêtises repérées", len(radar["blunders"]))
-            r3.metric("Coups Cerveau galaxie", len(radar["galaxy_moves"]))
-            r4.metric("Parties sans bêtise", f"{radar['clean_games']}/{radar['games_analyzed']}")
+            r2.metric("Noisettes cassées", len(radar["blunders"]))
+            r3.metric("Glands d'Or", len(radar["galaxy_moves"]))
+            r4.metric("Parties propres", f"{radar['clean_games']}/{radar['games_analyzed']}")
 
             if radar["galaxy_moves"]:
                 with st.container(border=True):
-                    st.markdown("**🧠 Médailles Cerveau galaxie**")
+                    st.markdown("**🌰 Coups Gland d'Or (High-Five de Maître Noisette !)**")
                     for gm in radar["galaxy_moves"]:
                         st.markdown(f"- **{gm['move_label']}** (vs {gm['opponent']}) — {gm['explanation']}")
 
             _render_blunder_radar_review(radar)
     else:
-        st.caption("Pour lancer le Détecteur de bêtises, renseigne le chemin d’un exécutable Stockfish dans la barre latérale.")
+        st.caption("Pour lancer le Casse-Noix à Gaffes, renseigne le chemin d’un exécutable Stockfish dans la barre latérale.")
 
     st.subheader("Parties récentes")
     st.dataframe(df.head(50), width="stretch", hide_index=True)

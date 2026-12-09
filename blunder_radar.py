@@ -1,4 +1,5 @@
-"""Professeur Âne's Blunder Radar (plain-French sarcastic medals, zero engine jargon) + Lichess importer."""
+"""The Blunder Nutcracker (Coach Squirrel / Maître Noisette & Acorn Pawn / Gland Pion)
+— plain-French sarcastic post-game analysis with ZERO engine eval jargon + Lichess importer."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ import chess.pgn
 import requests
 
 LICHESS_API = "https://lichess.org/api/games/user"
-HEADERS = {"User-Agent": "ChessAnal-local/1.0 (personal chess analysis)", "Accept": "application/x-chess-pgn"}
+HEADERS = {"User-Agent": "ChessNuts-local/1.0 (personal chess analysis)", "Accept": "application/x-chess-pgn"}
 
 PIECE_NAMES_FR = {
     chess.PAWN: "un pion",
@@ -61,7 +62,6 @@ def fetch_lichess_games(username: str, max_games: int = 20) -> list[chess.pgn.Ga
 def _find_newly_hung_piece(board_after: chess.Board, user_color: chess.Color, moved_to: chess.Square) -> tuple[int, chess.Square] | None:
     """Detect if the user just put a valuable piece en prise on `moved_to` or left one hanging."""
     opp = not user_color
-    # 1. Check the piece that just moved first
     moved_piece = board_after.piece_at(moved_to)
     if moved_piece and moved_piece.color == user_color and moved_piece.piece_type in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT):
         attackers = board_after.attackers(opp, moved_to)
@@ -71,7 +71,6 @@ def _find_newly_hung_piece(board_after: chess.Board, user_color: chess.Color, mo
             if not defenders or cheapest_att < PIECE_VALUES[moved_piece.piece_type]:
                 return moved_piece.piece_type, moved_to
 
-    # 2. Otherwise check highest-value undefended piece under attack
     best_hung: tuple[int, chess.Square] | None = None
     best_val = 0
     for sq in chess.SQUARES:
@@ -98,35 +97,36 @@ def diagnose_blunder_plain_french(
     mate_after: int | None,
     user_color: chess.Color,
 ) -> dict[str, str]:
-    """Generate a sarcastic Professor Donkey medal + 1-sentence plain-French explanation (NO +2.45 jargon)."""
+    """Generate a cheeky Coach Squirrel ('Maître Noisette') Blunder Nutcracker alert + 1-sentence plain-French explanation (ZERO +2.45 jargon)."""
     san = before.san(move)
     best_san = before.san(best_move) if best_move else "un meilleur coup"
     loss = max(0, score_before - score_after)
+    move_num = before.fullmove_number
 
     # 1. Allowed forced checkmate
     if mate_after is not None and mate_after < 0:
         n = abs(mate_after)
         return {
-            "medal": "🚪 Portes ouvertes sur le Roi",
+            "medal": "💥 CRACK ! Portes ouvertes sur le Roi",
             "severity": "critical",
             "explanation": (
-                f"Avec {san}, tu viens d'offrir un échec et mat en {n} coup{'s' if n > 1 else ''} à ton adversaire ! "
-                f"Il fallait jouer {best_san} pour fermer la porte."
+                f"CRACK ! Avec {san}, tu viens d'offrir un échec et mat en {n} coup{'s' if n > 1 else ''} ! "
+                f"Maître Noisette te conseillait {best_san} pour fermer la porte du chêne."
             ),
         }
 
     # 2. Missed forced checkmate
     if mate_before is not None and mate_before > 0 and (mate_after is None or mate_after <= 0):
         return {
-            "medal": "🕶️ Aveugle au mat !",
+            "medal": "🔍 Loupe embuée ! Mat manqué",
             "severity": "critical",
             "explanation": (
-                f"Professeur Âne a avalé ses lunettes : tu avais un échec et mat imparable avec {best_san}, "
-                f"et tu as choisi {san} !"
+                f"Gland Pion a laissé tomber sa loupe : tu avais un échec et mat imparable avec {best_san}, "
+                f"et tu as joué {san} !"
             ),
         }
 
-    # 3. Hung a piece directly
+    # 3. Hung a piece directly -> Classic Nutcracker CRACK!
     hung = _find_newly_hung_piece(after, user_color, move.to_square)
     if hung is not None:
         ptype, sq = hung
@@ -134,14 +134,20 @@ def diagnose_blunder_plain_french(
         sq_name = chess.square_name(sq)
         if sq == move.to_square:
             return {
-                "medal": "🎁 Cadeau de Noël avant l'heure",
+                "medal": "💥 CRACK ! Le Casse-Noix",
                 "severity": "blunder",
-                "explanation": f"Tu as donné {pname} gratuitement sur {sq_name} ! Avec {best_san}, tout restait bien protégé.",
+                "explanation": (
+                    f"CRACK ! Donner {pname} gratuitement sur {sq_name} au {move_num}e coup ? "
+                    f"Une noisette bien dure à avaler ! Avec {best_san}, tout restait bien protégé."
+                ),
             }
         return {
-            "medal": "🎁 Cadeau de Noël avant l'heure",
+            "medal": "💥 CRACK ! Pièce oubliée",
             "severity": "blunder",
-            "explanation": f"Oups : tu as oublié {pname} sans défense sur {sq_name}. Il fallait jouer {best_san}.",
+            "explanation": (
+                f"CRACK ! Gland Pion a oublié {pname} sans défense sur {sq_name}. "
+                f"Il fallait jouer {best_san} !"
+            ),
         }
 
     # 4. Missed free capture of opponent piece
@@ -151,24 +157,33 @@ def diagnose_blunder_plain_french(
             cname = OPP_PIECE_NAMES_FR[captured.piece_type]
             sq_name = chess.square_name(best_move.to_square)
             return {
-                "medal": "🕶️ Aveugle au cadeau",
+                "medal": "🥜 Noisette laissée sur la table",
                 "severity": "blunder",
-                "explanation": f"L'adversaire te tendait {cname} sur un plateau en {sq_name} ! {best_san} la croquait tranquillement.",
+                "explanation": (
+                    f"Ton adversaire t'offrait {cname} gratuitement en {sq_name} ! "
+                    f"Avec {best_san}, Maître Noisette l'aurait croquée tout cru."
+                ),
             }
 
     # 5. Heavy tactical blunder
     if loss >= 350:
         return {
-            "medal": "🦾 Tu as cliqué avec le coude ?",
+            "medal": "🐿️ Tu as cliqué et prié ?",
             "severity": "blunder",
-            "explanation": f"{san} coûte un gros morceau tactique à ta position. Le coup malin était {best_san}.",
+            "explanation": (
+                f"Tu as calculé {san}, ou tu as juste cliqué en priant ? "
+                f"Le vrai coup malin était {best_san}."
+            ),
         }
 
     # 6. Standard mistake
     return {
-        "medal": "🐴 Oreilles d'âne !",
+        "medal": "🌰 Coquille fissurée",
         "severity": "mistake",
-        "explanation": f"{san} complique inutilement ta partie. {best_san} gardait le contrôle beaucoup plus simplement.",
+        "explanation": (
+            f"{san} complique la vie de Gland Pion. "
+            f"{best_san} gardait une position solide comme un chêne."
+        ),
     }
 
 
@@ -179,7 +194,7 @@ def run_blunder_radar(
     depth: int = 12,
     count: int = 5,
 ) -> dict[str, Any]:
-    """Scan recent games with Stockfish and return Professor Donkey's jargon-free Blunder Radar report."""
+    """Scan recent games with Stockfish and return Coach Squirrel's jargon-free Blunder Nutcracker report."""
     engine = chess.engine.SimpleEngine.popen_uci(engine_path)
     reviewed = 0
     blunders: list[dict[str, Any]] = []
@@ -256,10 +271,11 @@ def run_blunder_radar(
                         "date": game_date,
                         "opponent": opponent,
                         "move_label": f"{before.fullmove_number}{'.' if is_white else '...'} {before.san(move)}",
-                        "medal": "🧠 Cerveau galaxie",
-                        "explanation": f"Superbe coup tactique ({before.san(move)}) trouvé tout seul ! Professeur Âne applaudit des deux sabots.",
+                        "medal": "🌰 Gland d'Or !",
+                        "explanation": (
+                            f"Génie absolu ! Maître Noisette fait un high-five à Gland Pion pour ce superbe {before.san(move)} !"
+                        ),
                     })
-
             if game_blunders == 0:
                 clean_games += 1
     finally:
@@ -267,8 +283,8 @@ def run_blunder_radar(
 
     return {
         "reviewed": reviewed,
-        "games_analyzed": min(len(games), count),
+        "games_analyzed": min(count, len(games)),
         "clean_games": clean_games,
-        "blunders": blunders,
+        "blunders": blunders[:15],
         "galaxy_moves": galaxy_moves,
     }

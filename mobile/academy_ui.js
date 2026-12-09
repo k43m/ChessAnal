@@ -2,9 +2,10 @@ import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 
 const MODULES = [
   { id: "blunder_check", label: "⚡ Réflexe 5s" },
+  { id: "nut_lessons", label: "🌰 Leçons" },
+  { id: "schoolyard_traps", label: "🐿️ Survie" },
   { id: "save_furniture", label: "🛟 Sauve" },
   { id: "blind_eval", label: "🙈 Aveugle" },
-  { id: "schoolyard_traps", label: "🎒 Pièges" },
   { id: "endgames", label: "🏁 Finales" },
   { id: "tactical_puzzles", label: "🧩 Puzzles" },
 ];
@@ -134,7 +135,7 @@ export function createAcademyController(rootEl) {
       btnHtml = `<button type="button" class="primary ac-btn" id="ac-bc-next">${bcIdx + 1 < items.length ? "Défi suivant →" : "Recommencer ↻"}</button>`;
     } else if (bcState === "miss" || bcState === "timeout") {
       statusCls += " is-bad";
-      const head = bcState === "timeout" ? "⏱️ Temps écoulé !" : `🐴 Raté (${esc(bcClicked)}) !`;
+      const head = bcState === "timeout" ? "⏱️ Temps écoulé !" : `🐿️ CRACK ! Raté (${esc(bcClicked)}) !`;
       statusHtml = `<strong>${head}</strong> Cible : <strong>${esc(item.target_squares.join(" / "))}</strong> (en doré).<br>${esc(item.explanation)}`;
       btnHtml = `<button type="button" class="primary ac-btn" id="ac-bc-next">${bcIdx + 1 < items.length ? "Défi suivant →" : "Recommencer ↻"}</button>`;
     }
@@ -173,7 +174,7 @@ export function createAcademyController(rootEl) {
       const okW = beWinner === item.winner;
       const okR = beReason === item.reason;
       const cls = okW && okR ? "ac-box is-ok" : okW ? "ac-box" : "ac-box is-bad";
-      const lead = okW && okR ? "🧠 Cerveau galaxie !" : okW ? "👍 Bon camp !" : "🐴 Professeur Âne :";
+      const lead = okW && okR ? "🌰 Gland d'Or !" : okW ? "👍 Bon camp !" : "🐿️ Maître Noisette :";
       verdictHtml = `<div class="${cls}"><strong>${lead}</strong> ${esc(item.explanation)}</div>`;
     }
     return `
@@ -193,6 +194,26 @@ export function createAcademyController(rootEl) {
         <button type="button" class="secondary ac-btn" id="ac-be-next">Suivante →</button>
       </div>
     `;
+  }
+
+  function renderNutLessons() {
+    const lessons = content.nut_lessons || [];
+    return lessons
+      .map((les) => `
+        <div class="cn-lesson-card">
+          <div class="cn-lesson-head">
+            <strong>${les.icon} Leçon ${les.number} · ${esc(les.title)}</strong>
+            <span class="c-hud-chip">${esc(les.duration)}</span>
+          </div>
+          <p class="small-note">${esc(les.subtitle)}</p>
+          <div class="ac-box">${esc(les.coach_quote)}</div>
+          <ul class="cn-lesson-list">${(les.takeaways || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+          ${les.cta_module === "tactics" || les.cta_module === "endgames"
+            ? `<button type="button" class="primary ac-btn" data-nut-jump="${les.cta_module === "tactics" ? "tactical_puzzles" : "endgames"}">${esc(les.cta_label)}</button>`
+            : ""}
+        </div>
+      `)
+      .join("");
   }
 
   function renderTraps() {
@@ -245,7 +266,7 @@ export function createAcademyController(rootEl) {
       : "";
 
     const cctBar = !solved
-      ? `<div class="ac-cct"><span>🩺 Check-up CCT :</span>${["Échecs", "Captures", "Menaces"].map((lbl, i) => `<label><input type="checkbox" data-cct="${i}" ${st.cct[i] ? "checked" : ""}> ${lbl}</label>`).join("")}</div>`
+      ? `<div class="ac-cct"><span>🔍 Zéro Paresse (C.C.T.) :</span>${["Échecs", "Prises", "Menaces"].map((lbl, i) => `<label><input type="checkbox" data-cct="${i}" ${st.cct[i] ? "checked" : ""}> ${lbl}</label>`).join("")}</div>`
       : "";
 
     return `
@@ -290,7 +311,7 @@ export function createAcademyController(rootEl) {
           st.kind = "is-ok";
         } else {
           st.hint = expected; st.wrong = uci;
-          st.msg = `Professeur Âne : « ${chosen.san} n'est pas le coup gagnant ! Essaie ${p.solution_san[st.ply]} (${expected.slice(0, 2)} → ${expected.slice(2, 4)}). »`;
+          st.msg = `🐿️ Maître Noisette : « ${chosen.san} n'est pas le coup gagnant ! Essaie ${p.solution_san[st.ply]} (${expected.slice(0, 2)} → ${expected.slice(2, 4)}). »`;
           st.kind = "is-bad";
         }
         render();
@@ -339,16 +360,17 @@ export function createAcademyController(rootEl) {
     const navHtml = MODULES.map((m) => `<button type="button" class="ac-mod-btn ${activeModule === m.id ? "is-active" : ""}" data-ac-mod="${m.id}">${m.label}</button>`).join("");
     let body = "";
     if (activeModule === "blunder_check") body = renderBlunderCheck();
+    else if (activeModule === "nut_lessons") body = renderNutLessons();
     else if (activeModule === "blind_eval") body = renderBlindEval();
     else if (activeModule === "schoolyard_traps") body = renderTraps();
     else body = renderPuzzleMode(activeModule);
 
     rootEl.innerHTML = `
       <div class="ac-banner">
-        <img src="logo.png" alt="Professeur Âne">
+        <img src="coach_nutty.png" alt="Maître Noisette">
         <div>
-          <strong>Académie du Professeur Âne (&lt; 1400 ELO)</strong>
-          <small>Réflexe 5s, survie, pièges de cour de récré, finales vitales et puzzles CCT hors ligne.</small>
+          <strong>🐿️ Académie de Maître Noisette (&lt; 1400 ELO)</strong>
+          <small>« Tu as calculé ça, ou tu as juste cliqué en priant ? » — Leçons &lt;3 min, Survie Écureuil, Réflexe 5s &amp; C.C.T.</small>
         </div>
       </div>
       <div class="ac-mod-bar">${navHtml}</div>
@@ -364,7 +386,14 @@ export function createAcademyController(rootEl) {
       });
     });
 
-    if (activeModule === "blunder_check") {
+    if (activeModule === "nut_lessons") {
+      rootEl.querySelectorAll("[data-nut-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeModule = btn.dataset.nutJump;
+          render();
+        });
+      });
+    } else if (activeModule === "blunder_check") {
       rootEl.querySelector("#ac-bc-start")?.addEventListener("click", startBcRound);
       rootEl.querySelector("#ac-bc-next")?.addEventListener("click", () => {
         if (bcIdx + 1 < content.blunder_check.length) bcIdx += 1;

@@ -14,6 +14,7 @@ import streamlit as st
 ACADEMY_PATH = Path(__file__).parent / "mobile" / "academy_content.json"
 PIECES_DIR = Path(__file__).parent / "mobile" / "pieces" / "wood"
 LOGO_PATH = Path(__file__).parent / "mobile" / "logo.png"
+COACH_PATH = Path(__file__).parent / "mobile" / "coach_nutty.png"
 
 
 @st.cache_data(show_spinner=False)
@@ -32,10 +33,11 @@ def _load_piece_uris() -> dict[str, str]:
 
 
 @st.cache_data(show_spinner=False)
-def _load_donkey_uri() -> str:
-    if not LOGO_PATH.is_file():
+def _load_coach_uri() -> str:
+    target = COACH_PATH if COACH_PATH.is_file() else LOGO_PATH
+    if not target.is_file():
         return ""
-    return "data:image/png;base64," + base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
+    return "data:image/png;base64," + base64.b64encode(target.read_bytes()).decode("ascii")
 
 
 # ---------------------------------------------------------------------------
@@ -196,7 +198,7 @@ export default function (component) {
       btnHtml = `<button type="button" class="bc-btn" id="bc-next">${idx + 1 < items.length ? "Défi suivant →" : "Recommencer la série ↻"}</button>`;
     } else if (state === "miss") {
       promptCls += " is-bad";
-      promptText = `🐴 <strong>Raté (${clickedSq}) !</strong> La cible était <strong>${item.target_squares.join(" / ")}</strong> (en doré).<br>${item.explanation}`;
+      promptText = `🐿️ <strong>CRACK ! Raté (${clickedSq}) !</strong> La cible était <strong>${item.target_squares.join(" / ")}</strong> (en doré).<br>${item.explanation}`;
       btnHtml = `<button type="button" class="bc-btn" id="bc-next">${idx + 1 < items.length ? "Défi suivant →" : "Recommencer la série ↻"}</button>`;
     } else if (state === "timeout") {
       promptCls += " is-bad";
@@ -210,10 +212,10 @@ export default function (component) {
     root.innerHTML = `
       <div class="bc-top">
         <div class="bc-mascot">
-          ${logoUri ? `<img src="${logoUri}" alt="Professeur Âne">` : ""}
+          ${logoUri ? `<img src="${logoUri}" alt="Maître Noisette">` : ""}
           <div>
-            <h4 class="bc-title">⚡ Réflexe Anti-Gaffe (5 secondes)</h4>
-            <p class="bc-sub">Repère en un clin d'œil la pièce en prise ou la case de mat menacée !</p>
+            <h4 class="bc-title">⚡ Réflexe Anti-Gaffe · Maître Noisette (5s)</h4>
+            <p class="bc-sub">Gland Pion sort sa loupe : repère la pièce en prise ou le mat en moins de 5 secondes !</p>
           </div>
         </div>
         <div class="bc-stats">
@@ -262,13 +264,14 @@ _BLUNDER_CHECK_COMPONENT = st.components.v2.component(
 
 
 def _render_cct_checklist(prefix: str) -> None:
-    """Interactive CCT (Checks, Captures, Threats) pre-move check-up widget."""
+    """Interactive 'Don't Be a Slacker' C.C.T. (Checks, Captures, Threats) pre-move habit widget."""
     with st.container(border=True):
-        st.markdown("**🩺 Check-up CCT avant de jouer**")
+        st.markdown("**🔍 Check-up « Zéro Paresse » de Gland Pion (C.C.T.)**")
+        st.caption("🥜 Gland Pion tapote sa loupe : « Attends ! Avant de bouger, as-tu vérifié ce que son Cavalier ou son Fou peut atteindre ? »")
         c1, c2, c3 = st.columns(3)
-        c1.checkbox("1. Échecs", key=f"cct_c_{prefix}")
-        c2.checkbox("2. Captures", key=f"cct_cap_{prefix}")
-        c3.checkbox("3. Menaces", key=f"cct_t_{prefix}")
+        c1.checkbox("C · Échecs", key=f"cct_c_{prefix}")
+        c2.checkbox("C · Prises", key=f"cct_cap_{prefix}")
+        c3.checkbox("T · Menaces", key=f"cct_t_{prefix}")
 
 
 def _render_puzzle_runner(
@@ -277,6 +280,7 @@ def _render_puzzle_runner(
     state_prefix: str,
     interactive_chessboard_fn: Any,
     show_cct: bool = True,
+    on_solved_fn: Any = None,
 ) -> None:
     if not puzzles:
         st.info("Aucun exercice dans cette catégorie.")
@@ -384,7 +388,13 @@ def _render_puzzle_runner(
             st.session_state[wrong_key] = None
             st.session_state[anim_key] = anim_moves
             st.session_state[anim_id_key] = int(st.session_state.get(anim_id_key, 0)) + 1
-            st.session_state[fb_key] = None if next_ply >= len(puzzle["solution"]) else {"type": "info", "message": "Bien vu ! Continue la séquence…"}
+            if next_ply >= len(puzzle["solution"]):
+                st.session_state[fb_key] = None
+                if on_solved_fn and not st.session_state.get(f"{state_prefix}_credited_{puzzle['id']}"):
+                    st.session_state[f"{state_prefix}_credited_{puzzle['id']}"] = True
+                    on_solved_fn("puzzle_solved", 1)
+            else:
+                st.session_state[fb_key] = {"type": "info", "message": "Bien vu ! Continue la séquence…"}
             st.rerun(scope="fragment")
         else:
             st.session_state[hint_key] = expected_uci
@@ -392,36 +402,38 @@ def _render_puzzle_runner(
             st.session_state[fb_key] = {
                 "type": "error",
                 "message": (
-                    f"Professeur Âne : « **{board.san(user_move)}** n'est pas le coup gagnant ! "
+                    f"🐿️ Maître Noisette : « **{board.san(user_move)}** n'est pas le coup gagnant ! "
                     f"Essaie **{puzzle['solution_san'][ply]}** (`{expected_uci[:2]} → {expected_uci[2:4]}`). »"
                 ),
             }
             st.rerun(scope="fragment")
 
 
-def render_academy_ui(interactive_chessboard_fn: Any) -> None:
-    """Render the complete < 1400 ELO Academy tab in Streamlit."""
+def render_academy_ui(interactive_chessboard_fn: Any, *, on_event_fn: Any = None) -> None:
+    """Render the complete ChessNuts < 1400 ELO Academy tab in Streamlit."""
     content = load_academy_content()
 
-    # Mascot banner
+    # Duo banner (Coach Squirrel + Acorn Pawn)
     col_img, col_txt = st.columns([0.14, 0.86])
     with col_img:
-        if LOGO_PATH.is_file():
-            st.image(str(LOGO_PATH), width=76)
+        avatar = COACH_PATH if COACH_PATH.is_file() else LOGO_PATH
+        if avatar.is_file():
+            st.image(str(avatar), width=76)
     with col_txt:
-        st.markdown("### Académie du Professeur Âne (< 1400 ELO)")
+        st.markdown("### 🐿️ Académie de Maître Noisette & Gland Pion (< 1400 ELO)")
         st.caption(
-            "Tout ce qu'il faut pour franchir les 1400 ELO sans prise de tête : réflexe anti-gaffe 5s, "
-            "sauve les meubles, évaluation à l'aveugle, pièges de cour de récré, finales de survie et puzzles thématiques avec check-up CCT."
+            "« Tu as calculé ça, ou tu as juste cliqué en priant ? On va voir ! » — "
+            "Leçons Format Noisette (< 3 min), Réflexe 5s, Survie Écureuil anti-pièges, Sauve les meubles, Éval à l'aveugle, Finales & Puzzles C.C.T."
         )
 
     module = st.segmented_control(
         "Module d'entraînement",
         options=[
             "⚡ Réflexe 5s",
+            "🌰 Leçons <3 min",
+            "🐿️ Survie Écureuil",
             "🛟 Sauve les meubles",
             "🙈 Éval à l'aveugle",
-            "🎒 Pièges de récré",
             "🏁 Finales de survie",
             "🧩 Puzzles par thème",
         ],
@@ -435,10 +447,26 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
             data={
                 "items": content["blunder_check"],
                 "pieceUris": _load_piece_uris(),
-                "logoUri": _load_donkey_uri(),
+                "logoUri": _load_coach_uri(),
             },
             key="academy_blunder_check_widget",
         )
+
+    elif module == "🌰 Leçons <3 min":
+        st.caption("Zéro variante de 20 coups à apprendre par cœur : 3 cartes ultra-courtes (< 3 min) pour franchir le cap des 1400 ELO.")
+        lessons = content.get("nut_lessons") or []
+        for les in lessons:
+            with st.container(border=True):
+                st.markdown(f"#### {les['icon']} Leçon {les['number']} · {les['title']}  ·  `{les['duration']}`")
+                st.caption(les["subtitle"])
+                st.info(les["coach_quote"])
+                for bullet in les.get("takeaways", []):
+                    st.markdown(f"- {bullet}")
+                if les.get("cta_module") in ("tactics", "endgames"):
+                    target_mod = "🧩 Puzzles par thème" if les["cta_module"] == "tactics" else "🏁 Finales de survie"
+                    if st.button(les["cta_label"], key=f"nut_les_cta_{les['id']}", type="primary"):
+                        st.session_state["academy_module_choice"] = target_mod
+                        st.rerun(scope="fragment")
 
     elif module == "🛟 Sauve les meubles":
         st.caption("Position désespérée ? Ne clique JAMAIS sur Abandonner avant d'avoir cherché le pat, l'échec du couloir ou la contre-menace !")
@@ -447,6 +475,7 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
             state_prefix="acad_sf",
             interactive_chessboard_fn=interactive_chessboard_fn,
             show_cct=True,
+            on_solved_fn=on_event_fn,
         )
 
     elif module == "🙈 Éval à l'aveugle":
@@ -463,7 +492,7 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
             )
         with col_q:
             st.markdown(f"### {idx + 1}/{len(items)} · {item['title']}")
-            st.caption("Pas de barre d'évaluation ! Devine qui gagne et pourquoi avant de révéler le verdict du Professeur Âne.")
+            st.caption("Pas de barre d'évaluation ! Devine qui gagne et pourquoi avant le verdict de Maître Noisette.")
             winner_map = {"Les Blancs gagnent": "white", "Position équilibrée": "equal", "Les Noirs gagnent": "black"}
             reason_map = {
                 "Avantage matériel": "material",
@@ -489,13 +518,17 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
                 w_ok = winner_map[guess_w] == item["winner"]
                 r_ok = reason_map[guess_r] == item["reason"]
                 if w_ok and r_ok:
-                    st.success(f"🧠 **Cerveau galaxie !** {item['explanation']}")
+                    if on_event_fn and not st.session_state.get(f"be_credited_{item['id']}"):
+                        st.session_state[f"be_credited_{item['id']}"] = True
+                        on_event_fn("piece_saved", 1)
+                    st.success(f"🌰 **Gland d'Or !** {item['explanation']}")
                 elif w_ok:
                     st.info(f"Bon camp ! Pour la raison exacte : {item['explanation']}")
                 else:
-                    st.warning(f"🐴 Professeur Âne : « Pas tout à fait ! {item['explanation']} »")
+                    st.warning(f"🐿️ Maître Noisette : « Pas tout à fait ! {item['explanation']} »")
 
-    elif module == "🎒 Pièges de récré":
+    elif module == "🐿️ Survie Écureuil":
+        st.caption("Maître Noisette te lance les pièges les plus vicieux sous 1400 ELO (Coup du Berger, Fried Liver, Gambit Stafford, 2.Dh5…). Ta mission : survivre !")
         traps = content["schoolyard_traps"]
         trap_names = {f"{t['title']} ({t['badge']})": t for t in traps}
         chosen_label = st.selectbox("Choisis un piège à démonter", list(trap_names), key="acad_trap_select")
@@ -572,6 +605,9 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
                 st.session_state[hint_key] = None
                 st.session_state[wrong_key] = None
                 st.session_state[fb_key] = {"type": "success", "message": f"Parfait (**{trap['moves_san'][ply]}**) ! {note}"}
+                if next_ply >= len(trap["moves"]) and on_event_fn and not st.session_state.get(f"trap_credited_{trap['id']}"):
+                    st.session_state[f"trap_credited_{trap['id']}"] = True
+                    on_event_fn("opening_or_trap", 1)
                 st.rerun(scope="fragment")
             else:
                 st.session_state[hint_key] = exp
@@ -589,6 +625,7 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
             state_prefix="acad_eg",
             interactive_chessboard_fn=interactive_chessboard_fn,
             show_cct=True,
+            on_solved_fn=on_event_fn,
         )
 
     elif module == "🧩 Puzzles par thème":
@@ -608,4 +645,5 @@ def render_academy_ui(interactive_chessboard_fn: Any) -> None:
             state_prefix=f"acad_tac_{theme_obj['id']}",
             interactive_chessboard_fn=interactive_chessboard_fn,
             show_cct=True,
+            on_solved_fn=on_event_fn,
         )

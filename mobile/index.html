@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151210">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="description" content="Entraîne tes ouvertures d'échecs hors ligne face aux réponses classiques (< 1400 ELO).">
+  <meta name="description" content="ChessNuts : l'appli d'échecs < 1400 ELO pour arrêter les gaffes et pousser du Gland au Chêne Puissant.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
-  <title>ChessAnal</title>
+  <title>ChessNuts · Gland Pion</title>
 </head>
 <body>
-  <header class="topbar"><div><img src="icon-192.png" alt="ChessAnal" class="brand-logo"><strong>ChessAnal</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="install" class="quiet" hidden>Installer</button></div></header>
+  <header class="topbar"><div><img src="icon-192.png" alt="ChessNuts" class="brand-logo"><strong>🌰 ChessNuts</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="install" class="quiet" hidden>Installer</button></div></header>
   <main>
     <section id="sync-panel" class="panel sync-panel" hidden>
       <div class="trainer-head"><div><p class="eyebrow">SYNCHRONISATION CLOUD</p><h2>PC ↔ Android</h2></div><button id="sync-close" class="quiet" type="button">Fermer</button></div>
@@ -31,13 +31,13 @@
       </div>
     </section>
     <section id="setup" class="panel">
-      <p class="eyebrow" id="setup-eyebrow">TON ENTRAÎNEMENT</p><h1 id="setup-title">Travaille tes ouvertures.</h1>
-      <p class="muted" id="intro-copy">Joue uniquement les meilleurs coups face aux réponses classiques (&lt; 1400 ELO). Chaque erreur indique le coup manqué et s'enregistre pour être retravaillée.</p>
+      <p class="eyebrow" id="setup-eyebrow">L'HISTOIRE DE GLAND PION</p><h1 id="setup-title">Du Gland au Chêne Puissant.</h1>
+      <p class="muted" id="intro-copy">Arrête les gaffes sous 1400 ELO avec Maître Noisette 🐿️ : ouvertures anti-prise de tête, réflexe 5s et Mode Survie Écureuil hors ligne.</p>
       <div id="opening-setup">
         <div class="tabs tabs-5" id="setup-tabs">
           <button type="button" class="tab active" data-tab="course">Parcours</button>
-          <button type="button" class="tab" data-tab="academy">🎓 &lt;1400</button>
-          <button type="button" class="tab" data-tab="trophies">🏆 <span id="trophies-badge" class="badge">0</span></button>
+          <button type="button" class="tab" data-tab="academy">🐿️ &lt;1400</button>
+          <button type="button" class="tab" data-tab="trophies">🌰 <span id="trophies-badge" class="badge">0</span></button>
           <button type="button" class="tab" data-tab="train">Libre</button>
           <button type="button" class="tab" data-tab="rework">Erreurs <span id="rework-badge" class="badge">0</span></button>
         </div>
@@ -102,7 +102,7 @@
                 <label for="voice-gemini-key">Clé API Gemini (stockée sur cet appareil)</label>
                 <input id="voice-gemini-key" type="password" placeholder="AIza..." autocomplete="off">
                 <label for="voice-gemini-style">Style / personnalité du coach</label>
-                <input id="voice-gemini-style" type="text" value="Parle en français comme un coach d'échecs bienveillant, dynamique et très clair.">
+                <input id="voice-gemini-style" type="text" value="Parle en français comme Maître Noisette, un coach d'échecs écureuil malicieux, encourageant, dynamique et très clair.">
               </div>
               <button id="voice-test-btn" class="secondary" type="button">Tester la voix</button>
               <p id="voice-error" class="small-note" hidden></p>
@@ -151,7 +151,7 @@
       <div id="move-log" class="move-log"></div>
       <button id="continue" class="secondary" hidden>Continuer la partie</button>
     </section>
-    <footer>ChessAnal · Entraînement privé sur cet appareil</footer>
+    <footer>🌰 ChessNuts · L'Histoire de Gland Pion · Entraînement hors ligne</footer>
   </main>
   <div id="ach-toast" class="ach-toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="app.js"></script>

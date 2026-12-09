@@ -742,7 +742,7 @@ export default function (component) {
     const opProg = data.openingProgress || { mastered_studies: 0, total_studies: 0, quizzes_done: 0, total_chapters: 0, percent: 0 };
     const gam = data.gamification || null;
     const colorIcon = data.color === "w" ? "♔" : "♚";
-    const avatarHtml = data.logoUri ? `<img src="${esc(data.logoUri)}" alt="ChessAnal">` : colorIcon;
+    const avatarHtml = data.logoUri ? `<img src="${esc(data.logoUri)}" alt="ChessNuts">` : colorIcon;
     const colorLabel = data.color === "w" ? "Répertoire Blancs" : "Répertoire Noirs";
 
     const circum = 2 * Math.PI * 22;
@@ -750,18 +750,21 @@ export default function (component) {
 
     const hudGamHtml = gam
       ? `
-        <div class="hud-rank" title="${esc(gam.xp)} XP au total">
+        <div class="hud-rank" title="${esc(gam.xp)} XP · ${esc(gam.rank.elo_range || '')}">
           <div class="hud-rank-top">
             <span>${esc(gam.rank.icon)} ${esc(gam.rank.title)}</span>
-            <span>Niv. ${gam.rank.level}</span>
+            <span>${esc(gam.rank.elo_range || ('Stade ' + gam.rank.level))}</span>
           </div>
           <div class="hud-rank-bar"><div class="hud-rank-fill" style="width:${gam.rank_percent}%"></div></div>
+        </div>
+        <div class="hud-pill" title="Tes ChessNuts gagnées (monnaie de Gland Pion)">
+          🌰 <strong>${gam.chessnuts_balance ?? 0}</strong>
         </div>
         <div class="hud-pill is-streak" title="Série quotidienne (record : ${gam.streak_best} j)">
           🔥 <strong>${gam.streak_current} j</strong>
         </div>
-        <div class="hud-pill" title="Trophées débloqués">
-          🏆 <strong>${gam.unlocked_count}/${gam.total_count}</strong>
+        <div class="hud-pill" title="Bocal à Gaffes : pièces sauvées cette semaine">
+          🫙 <strong>${gam.blunder_jar?.week_saved ?? 0}</strong>
         </div>
       `
       : "";
