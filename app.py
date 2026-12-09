@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import io
+import random
 import re
+import threading
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlparse
 from uuid import uuid4
 
@@ -19,7 +23,16 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
+from chessly_course_ui import chessly_course_navigator
+from voice_coach import (
+    DEFAULT_COACH_STYLE,
+    EDGE_VOICES,
+    OPENAI_VOICES,
+    synthesize_speech,
+)
 from opening_trainer import (
+    LIBRARY_PATH,
+    build_course_view_data,
     choose_opponent_reply,
     clear_history,
     delete_mistake,
@@ -27,12 +40,19 @@ from opening_trainer import (
     elo_mode_description,
     evaluate_user_move,
     fen_key,
+    get_chapter_by_id,
+    get_chapter_progress,
+    get_chapters,
     get_opening_by_id,
+    get_study_by_id,
     get_unmastered_mistakes,
     get_weak_openings_summary,
     load_history,
     load_opening_library,
+    mark_chapter_quiz,
     mark_mistake_mastered,
+    mark_study_step,
+    pick_stockfish_elo_move,
     record_mistake,
     record_rework_success,
     record_session,
@@ -152,8 +172,39 @@ def engine_review(games: list[chess.pgn.Game], username: str, engine_path: str, 
 
 
 @st.cache_data(show_spinner=False)
-def cached_opening_library() -> dict:
+def _load_cached_library(_mtime_ns: int) -> dict:
     return load_opening_library()
+
+
+def cached_opening_library() -> dict:
+    mtime = LIBRARY_PATH.stat().st_mtime_ns if LIBRARY_PATH.exists() else 0
+    return _load_cached_library(mtime)
+
+
+def _pick_fallback_move(board: chess.Board) -> chess.Move | None:
+    """Lightweight heuristic move picker when Stockfish is not configured."""
+    legal = list(board.legal_moves)
+    if not legal:
+        return None
+    piece_val = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 0}
+    center = {chess.D4, chess.E4, chess.D5, chess.E5}
+    scored: list[tuple[int, chess.Move]] = []
+    for mv in legal:
+        score = 0
+        captured = board.piece_at(mv.to_square)
+        if captured:
+            attacker = board.piece_at(mv.from_square)
+            score += 10 * piece_val.get(captured.piece_type, 0) - piece_val.get(attacker.piece_type if attacker else chess.PAWN, 0)
+        if mv.to_square in center:
+            score += 3
+        if board.gives_check(mv):
+            score += 4
+        if board.is_castling(mv):
+            score += 6
+        scored.append((score, mv))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    top = [mv for _, mv in scored[:3]]
+    return random.choice(top)
 
 
 def _format_move_san(board: chess.Board, move: chess.Move) -> str:
@@ -161,13 +212,106 @@ def _format_move_san(board: chess.Board, move: chess.Move) -> str:
     return f"{prefix}{board.san(move)}"
 
 
-def _open_engine(engine_path: str) -> chess.engine.SimpleEngine | None:
+@st.cache_resource(show_spinner=False)
+def _cached_engine_pool(engine_path: str) -> dict[str, Any]:
+    return {"engine": None, "lock": threading.Lock(), "path": engine_path}
+
+
+@contextmanager
+def _use_engine(engine_path: str):
+    """Reuse a warm Stockfish process across moves instead of spawning per move."""
     if not engine_path or not Path(engine_path).is_file():
-        return None
-    try:
-        return chess.engine.SimpleEngine.popen_uci(engine_path)
-    except (OSError, chess.engine.EngineError):
-        return None
+        yield None
+        return
+    pool = _cached_engine_pool(engine_path)
+    with pool["lock"]:
+        eng = pool["engine"]
+        if eng is not None:
+            try:
+                eng.ping()
+            except Exception:
+                try:
+                    eng.quit()
+                except Exception:
+                    pass
+                eng = None
+                pool["engine"] = None
+        if eng is None:
+            try:
+                eng = chess.engine.SimpleEngine.popen_uci(engine_path)
+                pool["engine"] = eng
+            except (OSError, chess.engine.EngineError):
+                eng = None
+        yield eng
+
+
+def _has_engine_file(engine_path: str) -> bool:
+    return bool(engine_path and Path(engine_path).is_file())
+
+
+def _get_voice_settings() -> dict[str, Any]:
+    provider = st.session_state.get("voice_provider", "edge")
+    if provider == "openai":
+        voice = st.session_state.get("voice_openai_id", "coral")
+    else:
+        custom_id = st.session_state.get("voice_edge_custom", "").strip()
+        voice = custom_id or st.session_state.get("voice_edge_id", "fr-FR-VivienneMultilingualNeural")
+    return {
+        "enabled": bool(st.session_state.get("voice_enabled", True)),
+        "autoplay": bool(st.session_state.get("voice_autoplay", True)),
+        "provider": provider,
+        "voice": voice,
+        "rate_pct": int(st.session_state.get("voice_rate_pct", 5)),
+        "pitch_hz": int(st.session_state.get("voice_pitch_hz", 0)),
+        "openai_api_key": st.session_state.get("voice_openai_key", ""),
+        "coach_style": st.session_state.get("voice_coach_style", DEFAULT_COACH_STYLE),
+    }
+
+
+def _render_voice_player(text: str, *, slot_id: str) -> None:
+    """Render native Streamlit audio playback for the current chess instruction."""
+    cfg = _get_voice_settings()
+    if not cfg["enabled"] or not text or not text.strip():
+        return
+
+    signature = f"{cfg['provider']}|{cfg['voice']}|{cfg['rate_pct']}|{cfg['pitch_hz']}|{text.strip()}"
+    last_key = f"_voice_last_sig_{slot_id}"
+    manual_key = f"_voice_manual_sig_{slot_id}"
+    is_new = st.session_state.get(last_key) != signature
+
+    if cfg["autoplay"]:
+        audio_bytes, err = synthesize_speech(
+            text,
+            provider=cfg["provider"],
+            voice=cfg["voice"],
+            rate_pct=cfg["rate_pct"],
+            pitch_hz=cfg["pitch_hz"],
+            openai_api_key=cfg["openai_api_key"],
+            coach_style=cfg["coach_style"],
+        )
+        if err:
+            st.caption(f"Audio : {err}")
+            return
+        if audio_bytes:
+            st.session_state[last_key] = signature
+            st.audio(audio_bytes, format="audio/mpeg", autoplay=is_new)
+    else:
+        if st.button("Écouter la consigne", icon=":material/volume_up:", key=f"play_voice_{slot_id}"):
+            st.session_state[manual_key] = signature
+        if st.session_state.get(manual_key) == signature:
+            audio_bytes, err = synthesize_speech(
+                text,
+                provider=cfg["provider"],
+                voice=cfg["voice"],
+                rate_pct=cfg["rate_pct"],
+                pitch_hz=cfg["pitch_hz"],
+                openai_api_key=cfg["openai_api_key"],
+                coach_style=cfg["coach_style"],
+            )
+            if err:
+                st.caption(f"Audio : {err}")
+            elif audio_bytes:
+                st.audio(audio_bytes, format="audio/mpeg", autoplay=True)
 
 
 def _start_drill_session(
@@ -178,6 +322,8 @@ def _start_drill_session(
     engine_path: str,
     target_variation_id: str | None = None,
     forced_moves: list[str] | None = None,
+    study_id: str | None = None,
+    chapter_id: str | None = None,
 ) -> None:
     user_color = chess.WHITE if opening["color"] == "w" else chess.BLACK
     board = chess.Board()
@@ -192,19 +338,25 @@ def _start_drill_session(
     )
 
     if user_color == chess.BLACK:
-        engine = _open_engine(engine_path) if elo >= 1400 and not forced_moves else None
-        try:
+        if elo >= 1400 and not forced_moves:
+            with _use_engine(engine_path) as engine:
+                reply, source, var_id, var_label = choose_opponent_reply(
+                    opening,
+                    board,
+                    elo,
+                    target_variation_id=target_variation_id,
+                    forced_moves=forced_moves,
+                    engine=engine,
+                )
+        else:
             reply, source, var_id, var_label = choose_opponent_reply(
                 opening,
                 board,
                 elo,
                 target_variation_id=target_variation_id,
                 forced_moves=forced_moves,
-                engine=engine,
+                engine=None,
             )
-        finally:
-            if engine is not None:
-                engine.quit()
         if reply:
             moves_san.append(_format_move_san(board, reply))
             moves_uci.append(reply.uci())
@@ -220,6 +372,8 @@ def _start_drill_session(
         "mode": "drill",
         "opening_id": opening["id"],
         "name": opening["name"],
+        "study_id": study_id,
+        "chapter_id": chapter_id,
         "user_color": user_color,
         "elo": elo,
         "move_limit": move_limit,
@@ -247,6 +401,199 @@ def _start_drill_session(
         "opening_complete": False,
         "session_saved": False,
         "continued": False,
+    }
+
+
+def _study_note_for_ply(opening: dict, study: dict, board: chess.Board, ply: int) -> str:
+    note = study.get("notes", {}).get(str(ply), "")
+    if note:
+        return note
+    node = opening.get("nodes", {}).get(fen_key(board), {})
+    return node.get("note", "")
+
+
+def _start_learn_session(opening: dict, chapter: dict, study: dict) -> None:
+    """Guided walkthrough of a study: shows the green arrow and explanation for every user move."""
+    user_color = chess.WHITE if opening["color"] == "w" else chess.BLACK
+    board = chess.Board()
+    study_moves = list(study.get("moves", []))
+    moves_san: list[str] = []
+    moves_uci: list[str] = []
+    last_move: str | None = None
+
+    if user_color == chess.BLACK and study_moves:
+        first_mv = chess.Move.from_uci(study_moves[0])
+        moves_san.append(_format_move_san(board, first_mv))
+        moves_uci.append(first_mv.uci())
+        last_move = first_mv.uci()
+        board.push(first_mv)
+
+    expected_uci = study_moves[board.ply()] if board.ply() < len(study_moves) else None
+    expected_san = board.san(chess.Move.from_uci(expected_uci)) if expected_uci else ""
+    note = _study_note_for_ply(opening, study, board, board.ply()) if expected_uci else ""
+
+    st.session_state.opening_training = {
+        "mode": "learn",
+        "opening_id": opening["id"],
+        "name": opening["name"],
+        "chapter_id": chapter["id"],
+        "chapter_title": chapter["title"],
+        "study_id": study["id"],
+        "study_title": study["title"],
+        "study_summary": study.get("summary", ""),
+        "study_moves": study_moves,
+        "user_color": user_color,
+        "user_moves": 0,
+        "total_user_moves": study.get("user_moves_count", len(study_moves) // 2),
+        "fen": board.fen(),
+        "last_move": last_move,
+        "hint_move": expected_uci,
+        "wrong_move": None,
+        "expected_san": expected_san,
+        "current_note": note,
+        "feedback": None,
+        "animation_moves": [],
+        "animation_id": 0,
+        "last_seq": None,
+        "component_key": f"learnboard_{uuid4().hex}",
+        "moves_san": moves_san,
+        "moves_uci": moves_uci,
+        "complete": expected_uci is None,
+        "progress_saved": False,
+    }
+
+
+def _start_sparring_session(
+    opening: dict,
+    chapter: dict,
+    study: dict,
+    *,
+    elo: int,
+    engine_path: str,
+) -> None:
+    """Start a sparring game directly from the end position of a study."""
+    user_color = chess.WHITE if opening["color"] == "w" else chess.BLACK
+    board = chess.Board()
+    moves_san: list[str] = []
+    moves_uci: list[str] = []
+    last_move: str | None = None
+
+    for uci in study.get("moves", []):
+        mv = chess.Move.from_uci(uci)
+        if mv not in board.legal_moves:
+            break
+        moves_san.append(_format_move_san(board, mv))
+        moves_uci.append(uci)
+        last_move = uci
+        board.push(mv)
+
+    source_desc = f"Stockfish ~{elo} ELO" if _has_engine_file(engine_path) else "Bot local"
+    if not board.is_game_over() and board.turn != user_color:
+        reply = None
+        if _has_engine_file(engine_path):
+            with _use_engine(engine_path) as engine:
+                if engine is not None:
+                    reply = pick_stockfish_elo_move(engine, board, elo)
+        if reply is None:
+            reply = _pick_fallback_move(board)
+        if reply and reply in board.legal_moves:
+            moves_san.append(_format_move_san(board, reply))
+            moves_uci.append(reply.uci())
+            last_move = reply.uci()
+            board.push(reply)
+
+    st.session_state.opening_training = {
+        "mode": "sparring",
+        "opening_id": opening["id"],
+        "name": opening["name"],
+        "chapter_id": chapter["id"],
+        "chapter_title": chapter["title"],
+        "study_id": study["id"],
+        "study_title": study["title"],
+        "user_color": user_color,
+        "elo": elo,
+        "source_desc": source_desc,
+        "target_sparring_moves": 6,
+        "sparring_moves": 0,
+        "fen": board.fen(),
+        "last_move": last_move,
+        "animation_moves": [],
+        "animation_id": 0,
+        "last_seq": None,
+        "component_key": f"sparboard_{uuid4().hex}",
+        "moves_san": moves_san,
+        "moves_uci": moves_uci,
+        "feedback": {
+            "type": "info",
+            "message": f"Position issue de **{study['title']}**. Joue **6 coups** de milieu de jeu contre **{source_desc}** pour valider le Sparring !",
+        },
+        "sparring_validated": False,
+    }
+
+
+def _init_quiz_round(opening: dict, study: dict) -> dict[str, Any]:
+    user_color = chess.WHITE if opening["color"] == "w" else chess.BLACK
+    board = chess.Board()
+    study_moves = list(study.get("moves", []))
+    moves_san: list[str] = []
+    moves_uci: list[str] = []
+    last_move: str | None = None
+    if user_color == chess.BLACK and study_moves:
+        first_mv = chess.Move.from_uci(study_moves[0])
+        moves_san.append(_format_move_san(board, first_mv))
+        moves_uci.append(first_mv.uci())
+        last_move = first_mv.uci()
+        board.push(first_mv)
+    return {
+        "study_id": study["id"],
+        "study_title": study["title"],
+        "study_moves": study_moves,
+        "total_user_moves": study.get("user_moves_count", len(study_moves) // 2),
+        "user_moves": 0,
+        "fen": board.fen(),
+        "moves_san": moves_san,
+        "moves_uci": moves_uci,
+        "last_move": last_move,
+    }
+
+
+def _start_chapter_quiz_session(opening: dict, chapter: dict, *, elo: int) -> None:
+    """Mixed test across every study in a chapter in randomized order."""
+    studies = list(chapter.get("studies", []))
+    if not studies:
+        return
+    random.shuffle(studies)
+    first_round = _init_quiz_round(opening, studies[0])
+    user_color = chess.WHITE if opening["color"] == "w" else chess.BLACK
+
+    st.session_state.opening_training = {
+        "mode": "quiz",
+        "opening_id": opening["id"],
+        "name": opening["name"],
+        "chapter_id": chapter["id"],
+        "chapter_title": chapter["title"],
+        "chapter_number": chapter["number"],
+        "user_color": user_color,
+        "elo": elo,
+        "queue": studies,
+        "round_index": 0,
+        "rounds_clean": 0,
+        "round_failed": False,
+        "current_position_failed": False,
+        "total_mistakes": 0,
+        "round": first_round,
+        "hint_move": None,
+        "wrong_move": None,
+        "feedback": {
+            "type": "info",
+            "message": f"Ligne **1/{len(studies)}** : identifie la réponse adverse et joue ton répertoire sans erreur !",
+        },
+        "animation_moves": [],
+        "animation_id": 0,
+        "last_seq": None,
+        "component_key": f"quizboard_{uuid4().hex}",
+        "quiz_complete": False,
+        "progress_saved": False,
     }
 
 
@@ -315,7 +662,7 @@ def _render_rework_session(current: dict, library: dict, engine_path: str, depth
         )
         if st.button("Retour aux ouvertures", type="primary", key="finish_rework"):
             del st.session_state.opening_training
-            st.rerun()
+            st.rerun(scope="fragment")
         return
 
     item = queue[current["index"]]
@@ -355,8 +702,11 @@ def _render_rework_session(current: dict, library: dict, engine_path: str, depth
                 st.success(feedback["message"])
             else:
                 st.info(feedback["message"])
+            _render_voice_player(feedback["message"], slot_id="rework")
         else:
-            st.info("Retrouve le meilleur coup sans erreur pour valider cette position.")
+            prompt_txt = "Retrouve le meilleur coup sans erreur pour valider cette position."
+            st.info(prompt_txt)
+            _render_voice_player(prompt_txt, slot_id="rework")
 
         c_hint, c_skip = st.columns(2)
         with c_hint:
@@ -367,28 +717,36 @@ def _render_rework_session(current: dict, library: dict, engine_path: str, depth
                     "type": "info",
                     "message": f"Meilleur coup : **{item['best_san']}** ({item['best_uci'][:2]} → {item['best_uci'][2:4]}). {item.get('note', '')}",
                 }
-                st.rerun()
+                st.rerun(scope="fragment")
         with c_skip:
             if st.button("Quitter la révision", key="exit_rework_btn", width="stretch"):
                 del st.session_state.opening_training
-                st.rerun()
+                st.rerun(scope="fragment")
 
     if move_uci and seq != current.get("last_seq") and move_uci in {m.uci() for m in board.legal_moves}:
         current["last_seq"] = seq
         user_move = chess.Move.from_uci(move_uci)
-        engine = _open_engine(engine_path)
-        try:
+        node = (opening or {}).get("nodes", {}).get(fen_key(board))
+        has_book_or_override = bool(item.get("best_uci") or (node and node.get("best")))
+        if has_book_or_override:
             verdict = evaluate_user_move(
                 opening or {},
                 board,
                 user_move,
-                engine=engine,
+                engine=None,
                 depth=depth,
                 expected_override_uci=item.get("best_uci"),
             )
-        finally:
-            if engine is not None:
-                engine.quit()
+        else:
+            with _use_engine(engine_path) as engine:
+                verdict = evaluate_user_move(
+                    opening or {},
+                    board,
+                    user_move,
+                    engine=engine,
+                    depth=depth,
+                    expected_override_uci=item.get("best_uci"),
+                )
 
         if verdict["accepted"]:
             history = load_history()
@@ -402,7 +760,7 @@ def _render_rework_session(current: dict, library: dict, engine_path: str, depth
                 current["rework_complete"] = True
                 current["hint_move"] = None
                 current["wrong_move"] = None
-                st.rerun()
+                st.rerun(scope="fragment")
             else:
                 next_item = queue[next_index]
                 current["index"] = next_index
@@ -420,7 +778,7 @@ def _render_rework_session(current: dict, library: dict, engine_path: str, depth
                     )
                     + "Position suivante !",
                 }
-                st.rerun()
+                st.rerun(scope="fragment")
         else:
             current["current_position_failed"] = True
             current["hint_move"] = verdict["best_uci"]
@@ -455,9 +813,452 @@ def _render_rework_session(current: dict, library: dict, engine_path: str, depth
                 elo=item.get("elo", 1100),
                 loss_cp=verdict.get("loss_cp"),
             )
-            st.rerun()
+            st.rerun(scope="fragment")
 
 
+def _render_learn_session(current: dict, library: dict, engine_path: str) -> None:
+    opening = get_opening_by_id(library, current["opening_id"])
+    chapter, study = get_study_by_id(opening or {}, current["study_id"])
+    board = chess.Board(current["fen"])
+    user_color = current["user_color"]
+
+    col_board, col_info = st.columns([1.15, 1])
+    with col_board:
+        move_uci, seq = interactive_chessboard(
+            board,
+            flipped=(user_color == chess.BLACK),
+            key=current["component_key"],
+            last_move=current.get("last_move"),
+            hint_move=current.get("hint_move"),
+            wrong_move=current.get("wrong_move"),
+            animation_moves=current.get("animation_moves", []),
+            animation_id=current.get("animation_id", 0),
+        )
+
+    with col_info:
+        st.caption(f"DÉCOUVRIR · {current['name']} · {current['chapter_title']}")
+        st.markdown(f"### {current['study_title']}")
+        if current.get("study_summary"):
+            st.caption(current["study_summary"])
+
+        progress_ratio = min(current["user_moves"] / max(current["total_user_moves"], 1), 1.0)
+        st.progress(progress_ratio, text=f"Progression : {current['user_moves']}/{current['total_user_moves']} coups")
+
+        if current["complete"]:
+            if not current.get("progress_saved"):
+                history = load_history()
+                mark_study_step(history, current["study_id"], "learn")
+                current["progress_saved"] = True
+
+            done_msg = "Ligne découverte ! Le **Drill mémoire** est maintenant déverrouillé pour cette étude."
+            st.success(done_msg)
+            _render_voice_player(done_msg, slot_id="learn")
+            b1, b2 = st.columns(2)
+            with b1:
+                if opening and chapter and study and st.button(
+                    "Passer au Drill mémoire →",
+                    type="primary",
+                    key="learn_to_drill",
+                    width="stretch",
+                ):
+                    _start_drill_session(
+                        opening,
+                        elo=st.session_state.get("course_sparring_elo", 1100),
+                        move_limit=study.get("user_moves_count", 7),
+                        engine_path=engine_path,
+                        target_variation_id=study["id"],
+                        forced_moves=study["moves"],
+                        study_id=study["id"],
+                        chapter_id=chapter["id"],
+                    )
+                    st.rerun(scope="fragment")
+            with b2:
+                if opening and chapter and study and st.button(
+                    "Revoir cette ligne",
+                    key="learn_replay_btn",
+                    width="stretch",
+                ):
+                    _start_learn_session(opening, chapter, study)
+                    st.rerun(scope="fragment")
+        else:
+            if current.get("feedback") and current["feedback"]["type"] == "warning":
+                st.warning(current["feedback"]["message"])
+            exp_san = current.get("expected_san", "")
+            exp_uci = current.get("hint_move", "")
+            note = current.get("current_note", "")
+            learn_msg = (
+                f"Coup recommandé : **{exp_san}** (`{exp_uci[:2]} → {exp_uci[2:4]}`)\n\n"
+                + (f"{note}" if note else "Suis la flèche verte sur l'échiquier pour mémoriser l'idée.")
+            )
+            st.info(learn_msg)
+            spoken_learn = (
+                current["feedback"]["message"]
+                if current.get("feedback") and current["feedback"]["type"] == "warning"
+                else f"Joue {exp_san}. {note or 'Suis la flèche verte sur l échiquier.'}"
+            )
+            _render_voice_player(spoken_learn, slot_id="learn")
+
+        st.markdown("**Ligne jouée**")
+        st.code(" ".join(current["moves_san"]) or "La ligne commence", language=None)
+
+        if st.button("Retour au parcours", key="exit_learn_btn", width="stretch"):
+            del st.session_state.opening_training
+            st.rerun(scope="fragment")
+
+    if (
+        move_uci
+        and seq != current.get("last_seq")
+        and not current["complete"]
+        and board.turn == user_color
+        and move_uci in {m.uci() for m in board.legal_moves}
+    ):
+        current["last_seq"] = seq
+        expected_uci = current.get("hint_move")
+        if move_uci != expected_uci:
+            played_san = board.san(chess.Move.from_uci(move_uci))
+            current["wrong_move"] = move_uci
+            current["feedback"] = {
+                "type": "warning",
+                "message": f"Mode guidé : tu as essayé **{played_san}**, mais suis d'abord la flèche verte **{current['expected_san']}**.",
+            }
+            st.rerun(scope="fragment")
+
+        user_move = chess.Move.from_uci(move_uci)
+        current["moves_san"].append(_format_move_san(board, user_move))
+        current["moves_uci"].append(move_uci)
+        board.push(user_move)
+        current["user_moves"] += 1
+        current["wrong_move"] = None
+        current["feedback"] = None
+        anim = [move_uci]
+        current["last_move"] = move_uci
+
+        study_moves = current["study_moves"]
+        if board.ply() < len(study_moves) and board.turn != user_color:
+            opp_move = chess.Move.from_uci(study_moves[board.ply()])
+            if opp_move in board.legal_moves:
+                current["moves_san"].append(_format_move_san(board, opp_move))
+                current["moves_uci"].append(opp_move.uci())
+                board.push(opp_move)
+                anim.append(opp_move.uci())
+                current["last_move"] = opp_move.uci()
+
+        current["fen"] = board.fen()
+        current["animation_moves"] = anim
+        current["animation_id"] += 1
+
+        if board.ply() < len(study_moves) and board.turn == user_color:
+            next_uci = study_moves[board.ply()]
+            current["hint_move"] = next_uci
+            current["expected_san"] = board.san(chess.Move.from_uci(next_uci))
+            current["current_note"] = _study_note_for_ply(opening or {}, study or {}, board, board.ply())
+        else:
+            current["hint_move"] = None
+            current["expected_san"] = ""
+            current["complete"] = True
+        st.rerun(scope="fragment")
+
+
+def _render_sparring_session(current: dict, library: dict, engine_path: str) -> None:
+    opening = get_opening_by_id(library, current["opening_id"])
+    chapter, study = get_study_by_id(opening or {}, current["study_id"])
+    board = chess.Board(current["fen"])
+    user_color = current["user_color"]
+
+    col_board, col_info = st.columns([1.15, 1])
+    with col_board:
+        move_uci, seq = interactive_chessboard(
+            board,
+            flipped=(user_color == chess.BLACK),
+            key=current["component_key"],
+            last_move=current.get("last_move"),
+            animation_moves=current.get("animation_moves", []),
+            animation_id=current.get("animation_id", 0),
+        )
+
+    with col_info:
+        st.caption(f"SPARRING · {current['name']} · {current['chapter_title']}")
+        st.markdown(f"### {current['study_title']}")
+        st.caption(f"Adversaire : **{current['source_desc']}**")
+
+        target = current["target_sparring_moves"]
+        played_cnt = current["sparring_moves"]
+        st.progress(
+            min(played_cnt / max(target, 1), 1.0),
+            text=f"Coups de sparring : {played_cnt}/{target}" + (" · Validé !" if current["sparring_validated"] else ""),
+        )
+
+        if current["sparring_validated"]:
+            spar_ok = "Sparring validé pour cette étude ! Tu peux continuer la partie librement ou revenir au parcours."
+            st.success(spar_ok)
+            _render_voice_player(spar_ok, slot_id="sparring")
+        elif board.is_game_over():
+            st.info("Partie terminée !")
+            _render_voice_player("Partie terminée !", slot_id="sparring")
+        elif current.get("feedback"):
+            st.info(current["feedback"]["message"])
+            _render_voice_player(current["feedback"]["message"], slot_id="sparring")
+
+        st.markdown("**Coups joués**")
+        st.code(" ".join(current["moves_san"]), language=None)
+
+        b1, b2 = st.columns(2)
+        with b1:
+            if opening and chapter and study and st.button("Recommencer le sparring", key="restart_sparring", width="stretch"):
+                _start_sparring_session(opening, chapter, study, elo=current["elo"], engine_path=engine_path)
+                st.rerun(scope="fragment")
+        with b2:
+            if st.button("Retour au parcours", type="primary" if current["sparring_validated"] else "secondary", key="exit_sparring", width="stretch"):
+                del st.session_state.opening_training
+                st.rerun(scope="fragment")
+
+    if (
+        move_uci
+        and seq != current.get("last_seq")
+        and not board.is_game_over()
+        and board.turn == user_color
+        and move_uci in {m.uci() for m in board.legal_moves}
+    ):
+        current["last_seq"] = seq
+        user_move = chess.Move.from_uci(move_uci)
+        current["moves_san"].append(_format_move_san(board, user_move))
+        current["moves_uci"].append(move_uci)
+        board.push(user_move)
+        current["sparring_moves"] += 1
+        anim = [move_uci]
+        current["last_move"] = move_uci
+
+        reply_san = ""
+        if not board.is_game_over():
+            reply = None
+            if _has_engine_file(engine_path):
+                with _use_engine(engine_path) as engine:
+                    if engine is not None:
+                        reply = pick_stockfish_elo_move(engine, board, current["elo"])
+            if reply is None:
+                reply = _pick_fallback_move(board)
+            if reply and reply in board.legal_moves:
+                reply_san = board.san(reply)
+                current["moves_san"].append(_format_move_san(board, reply))
+                current["moves_uci"].append(reply.uci())
+                board.push(reply)
+                anim.append(reply.uci())
+                current["last_move"] = reply.uci()
+
+        current["fen"] = board.fen()
+        current["animation_moves"] = anim
+        current["animation_id"] += 1
+        current["feedback"] = {
+            "type": "info",
+            "message": f"Réponse adverse : **{reply_san}**. À toi de jouer !" if reply_san else "À toi de jouer !",
+        }
+
+        if not current["sparring_validated"] and (current["sparring_moves"] >= current["target_sparring_moves"] or board.is_game_over()):
+            history = load_history()
+            mark_study_step(history, current["study_id"], "sparring")
+            current["sparring_validated"] = True
+        st.rerun(scope="fragment")
+
+
+def _render_chapter_quiz_session(current: dict, library: dict, engine_path: str, depth: int) -> None:
+    opening = get_opening_by_id(library, current["opening_id"])
+    chapter = get_chapter_by_id(opening or {}, current["chapter_id"])
+    queue = current["queue"]
+
+    if current.get("quiz_complete"):
+        total_lines = len(queue)
+        clean_lines = current["rounds_clean"]
+        perfect = current["total_mistakes"] == 0 and clean_lines == total_lines
+        if perfect and not current.get("progress_saved"):
+            history = load_history()
+            mark_chapter_quiz(history, current["chapter_id"])
+            current["progress_saved"] = True
+
+        if perfect:
+            quiz_ok = (
+                f"🏆 **Quiz du chapitre {current['chapter_number']} validé sans aucune erreur !** "
+                f"Tu as reconnu et maîtrisé les **{total_lines}/{total_lines}** réponses de **{current['chapter_title']}**."
+            )
+            st.success(quiz_ok)
+            _render_voice_player(quiz_ok, slot_id="quiz")
+        else:
+            quiz_warn = (
+                f"Quiz terminé : **{clean_lines}/{total_lines}** ligne(s) sans faute "
+                f"({current['total_mistakes']} erreur(s) enregistrée(s) dans *À retravailler*). "
+                "Fais un sans-faute pour remporter le trophée du chapitre !"
+            )
+            st.warning(quiz_warn)
+            _render_voice_player(quiz_warn, slot_id="quiz")
+        b1, b2 = st.columns(2)
+        with b1:
+            if opening and chapter and st.button("Retenter le quiz du chapitre", type="primary", key="retry_chapter_quiz", width="stretch"):
+                _start_chapter_quiz_session(opening, chapter, elo=current["elo"])
+                st.rerun(scope="fragment")
+        with b2:
+            if st.button("Retour au parcours", key="exit_chapter_quiz_done", width="stretch"):
+                del st.session_state.opening_training
+                st.rerun(scope="fragment")
+        return
+
+    rnd = current["round"]
+    board = chess.Board(rnd["fen"])
+    user_color = current["user_color"]
+
+    col_board, col_info = st.columns([1.15, 1])
+    with col_board:
+        move_uci, seq = interactive_chessboard(
+            board,
+            flipped=(user_color == chess.BLACK),
+            key=current["component_key"],
+            last_move=rnd.get("last_move"),
+            hint_move=current.get("hint_move"),
+            wrong_move=current.get("wrong_move"),
+            animation_moves=current.get("animation_moves", []),
+            animation_id=current.get("animation_id", 0),
+        )
+
+    with col_info:
+        st.caption(f"QUIZ DU CHAPITRE {current['chapter_number']} · {current['name']}")
+        st.markdown(f"### {current['chapter_title']}")
+        st.progress(
+            current["round_index"] / max(len(queue), 1),
+            text=f"Ligne {current['round_index'] + 1}/{len(queue)} · Coup {rnd['user_moves']}/{rnd['total_user_moves']}",
+        )
+
+        m1, m2 = st.columns(2)
+        m1.metric("Lignes sans faute", f"{current['rounds_clean']}/{len(queue)}")
+        m2.metric("Erreurs", str(current["total_mistakes"]))
+
+        feedback = current.get("feedback")
+        if feedback:
+            if feedback["type"] == "error":
+                st.error(feedback["message"])
+            elif feedback["type"] == "success":
+                st.success(feedback["message"])
+            else:
+                st.info(feedback["message"])
+            _render_voice_player(feedback["message"], slot_id="quiz")
+
+        st.markdown("**Coups joués**")
+        st.code(" ".join(rnd["moves_san"]) or "La ligne commence", language=None)
+
+        if st.button("Quitter le quiz", key="exit_chapter_quiz", width="stretch"):
+            del st.session_state.opening_training
+            st.rerun(scope="fragment")
+
+    if (
+        move_uci
+        and seq != current.get("last_seq")
+        and board.turn == user_color
+        and move_uci in {m.uci() for m in board.legal_moves}
+    ):
+        current["last_seq"] = seq
+        study_moves = rnd["study_moves"]
+        expected_uci = study_moves[board.ply()] if board.ply() < len(study_moves) else None
+        user_move = chess.Move.from_uci(move_uci)
+        before = board.copy()
+        pos_key = fen_key(before)
+        verdict = evaluate_user_move(
+            opening or {},
+            before,
+            user_move,
+            engine=None,
+            depth=depth,
+            expected_override_uci=expected_uci,
+        )
+
+        if not verdict["accepted"]:
+            if not current["current_position_failed"]:
+                current["total_mistakes"] += 1
+            current["current_position_failed"] = True
+            current["round_failed"] = True
+            current["hint_move"] = verdict["best_uci"]
+            current["wrong_move"] = verdict["played_uci"]
+            note_txt = f"\n\n_{verdict['note']}_" if verdict.get("note") else ""
+            current["feedback"] = {
+                "type": "error",
+                "message": (
+                    f"**{verdict['played_san']}** n'est pas le coup du répertoire.\n\n"
+                    f"Joue **{verdict['best_san']}** (`{verdict['best_uci'][:2]} → {verdict['best_uci'][2:4]}`) pour continuer.{note_txt}"
+                ),
+            }
+            history = load_history()
+            record_mistake(
+                history,
+                opening_id=current["opening_id"],
+                opening_name=current["name"],
+                variation_id=rnd["study_id"],
+                variation_label=rnd["study_title"],
+                fen=before.fen(),
+                position_fen_key=pos_key,
+                user_color="w" if user_color == chess.WHITE else "b",
+                moves_san=rnd["moves_san"],
+                moves_uci=rnd["moves_uci"],
+                played_san=verdict["played_san"],
+                best_uci=verdict["best_uci"],
+                best_san=verdict["best_san"],
+                note=verdict.get("note", ""),
+                elo=current["elo"],
+                loss_cp=verdict.get("loss_cp"),
+            )
+            st.rerun(scope="fragment")
+
+        # Move accepted!
+        if not current["current_position_failed"]:
+            history = load_history()
+            record_rework_success(history, opening_id=current["opening_id"], position_fen_key=pos_key)
+        current["current_position_failed"] = False
+        current["hint_move"] = None
+        current["wrong_move"] = None
+        rnd["moves_san"].append(_format_move_san(before, user_move))
+        rnd["moves_uci"].append(move_uci)
+        board.push(user_move)
+        rnd["user_moves"] += 1
+        rnd["last_move"] = move_uci
+        anim = [move_uci]
+
+        reply_san = ""
+        if board.ply() < len(study_moves) and board.turn != user_color:
+            opp_move = chess.Move.from_uci(study_moves[board.ply()])
+            if opp_move in board.legal_moves:
+                reply_san = board.san(opp_move)
+                rnd["moves_san"].append(_format_move_san(board, opp_move))
+                rnd["moves_uci"].append(opp_move.uci())
+                board.push(opp_move)
+                rnd["last_move"] = opp_move.uci()
+                anim.append(opp_move.uci())
+
+        rnd["fen"] = board.fen()
+        current["animation_moves"] = anim
+        current["animation_id"] += 1
+
+        if board.ply() >= len(study_moves) or board.turn != user_color:
+            finished_title = rnd["study_title"]
+            if not current["round_failed"]:
+                current["rounds_clean"] += 1
+            next_idx = current["round_index"] + 1
+            if next_idx >= len(queue):
+                current["round_index"] = next_idx
+                current["quiz_complete"] = True
+            else:
+                current["round_index"] = next_idx
+                current["round_failed"] = False
+                current["current_position_failed"] = False
+                current["round"] = _init_quiz_round(opening or {}, queue[next_idx])
+                current["animation_moves"] = []
+                current["feedback"] = {
+                    "type": "success",
+                    "message": f"Ligne **{next_idx}/{len(queue)}** terminée (**{finished_title}**) ! Place à la ligne **{next_idx + 1}/{len(queue)}**.",
+                }
+        else:
+            current["feedback"] = {
+                "type": "success",
+                "message": f"Bien joué (**{verdict['played_san']}**) !" + (f" Réponse adverse : **{reply_san}**." if reply_san else ""),
+            }
+        st.rerun(scope="fragment")
+
+
+@st.fragment
 def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = False) -> None:
     library = cached_opening_library()
     openings_list = library.get("openings", [])
@@ -475,10 +1276,20 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
 
     current = st.session_state.get("opening_training")
 
-    # Active session (drill or rework)
+    # Active session (learn, drill, sparring, quiz, or rework)
     if current:
-        if current.get("mode") == "rework":
+        mode = current.get("mode")
+        if mode == "rework":
             _render_rework_session(current, library, engine_path, depth)
+            return
+        if mode == "learn":
+            _render_learn_session(current, library, engine_path)
+            return
+        if mode == "sparring":
+            _render_sparring_session(current, library, engine_path)
+            return
+        if mode == "quiz":
+            _render_chapter_quiz_session(current, library, engine_path, depth)
             return
 
         opening = get_opening_by_id(library, current["opening_id"])
@@ -532,18 +1343,46 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                         first_try_correct=current["first_try_correct"],
                         mistakes_count=current["mistakes_count"],
                     )
+                    # Also sync course study mastery when a known study is completed cleanly
+                    mastered_study_id = current.get("study_id") or current.get("variation_id")
+                    if current["mistakes_count"] == 0 and mastered_study_id and opening:
+                        _, matched_study = get_study_by_id(opening, mastered_study_id)
+                        if matched_study and current["user_moves"] >= min(5, matched_study.get("user_moves_count", 5)):
+                            mark_study_step(history, matched_study["id"], "drill")
                     current["session_saved"] = True
 
                 if current["mistakes_count"] == 0:
-                    st.success(
-                        f"Ouverture maîtrisée sans aucune erreur ({current['user_moves']}/{current['user_moves']} meilleurs coups du premier coup) !"
-                    )
+                    drill_ok = f"Ouverture maîtrisée sans aucune erreur ({current['user_moves']}/{current['user_moves']} meilleurs coups du premier coup) !"
+                    st.success(drill_ok)
+                    _render_voice_player(drill_ok, slot_id="drill")
                 else:
-                    st.warning(
+                    drill_warn = (
                         f"Ouverture terminée avec **{current['mistakes_count']} erreur(s)** "
                         f"({current['first_try_correct']}/{current['user_moves']} coups justes du premier coup). "
                         "Les positions ratées ont été ajoutées dans l'onglet **À retravailler**."
                     )
+                    st.warning(drill_warn)
+                    _render_voice_player(drill_warn, slot_id="drill")
+
+                active_study_id = current.get("study_id")
+                ch_obj, st_obj = get_study_by_id(opening or {}, active_study_id) if active_study_id else (None, None)
+                if current["mistakes_count"] == 0 and ch_obj and st_obj:
+                    ch_prog = get_chapter_progress(load_history(), ch_obj)
+                    c_next1, c_next2 = st.columns(2)
+                    with c_next1:
+                        if st.button("Passer au Sparring →", type="primary", key="drill_to_sparring", width="stretch"):
+                            _start_sparring_session(opening, ch_obj, st_obj, elo=elo, engine_path=engine_path)
+                            st.rerun(scope="fragment")
+                    with c_next2:
+                        if ch_prog["quiz_unlocked"] and not ch_prog["quiz"]:
+                            if st.button("Lancer le Quiz du chapitre 🏆", key="drill_to_quiz", width="stretch"):
+                                _start_chapter_quiz_session(opening, ch_obj, elo=elo)
+                                st.rerun(scope="fragment")
+                        else:
+                            if st.button("Retour au parcours", key="drill_back_course", width="stretch"):
+                                del st.session_state.opening_training
+                                st.rerun(scope="fragment")
+
                 b1, b2 = st.columns(2)
                 with b1:
                     if st.button(
@@ -558,17 +1397,20 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                             "type": "info",
                             "message": f"Partie libre contre un adversaire calibré ~{elo} ELO (mode libre, les erreurs ne bloquent plus).",
                         }
-                        st.rerun()
+                        st.rerun(scope="fragment")
                 with b2:
-                    if st.button("Rejouer cette ouverture", type="primary", key="replay_same_opening", width="stretch"):
+                    if st.button("Rejouer cette ouverture", type="primary" if not (current["mistakes_count"] == 0 and st_obj) else "secondary", key="replay_same_opening", width="stretch"):
                         _start_drill_session(
                             opening,
                             elo=elo,
                             move_limit=current["move_limit"],
                             engine_path=engine_path,
                             target_variation_id=current.get("target_variation_id"),
+                            forced_moves=current.get("forced_moves"),
+                            study_id=current.get("study_id"),
+                            chapter_id=current.get("chapter_id"),
                         )
-                        st.rerun()
+                        st.rerun(scope="fragment")
             elif board.is_game_over():
                 st.info("La partie est terminée.")
             else:
@@ -580,8 +1422,11 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                         st.success(feedback["message"])
                     else:
                         st.info(feedback["message"])
+                    _render_voice_player(feedback["message"], slot_id="drill")
                 else:
-                    st.info("À toi de jouer : trouve le meilleur coup.")
+                    intro_msg = "À toi de jouer : trouve le meilleur coup."
+                    st.info(intro_msg)
+                    _render_voice_player(intro_msg, slot_id="drill")
 
                 if not current["continued"] and board.turn == user_color:
                     if st.button("Afficher un indice", key="drill_hint_btn"):
@@ -589,15 +1434,12 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                         hint_uci = node["best"][0] if node and node.get("best") else None
                         hint_note = node.get("note", "") if node else ""
                         if not hint_uci:
-                            engine = _open_engine(engine_path)
-                            if engine is not None:
-                                try:
-                                    info = engine.analyse(board, chess.engine.Limit(depth=depth))
+                            with _use_engine(engine_path) as engine:
+                                if engine is not None:
+                                    info = engine.analyse(board, chess.engine.Limit(depth=depth, time=0.25))
                                     top_move = info.get("pv", [None])[0]
                                     if top_move:
                                         hint_uci = top_move.uci()
-                                finally:
-                                    engine.quit()
                         if hint_uci:
                             hint_san = board.san(chess.Move.from_uci(hint_uci))
                             current["hint_move"] = hint_uci
@@ -606,7 +1448,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                                 "type": "info",
                                 "message": f"Indice : le meilleur coup est **{hint_san}** (`{hint_uci[:2]} → {hint_uci[2:4]}`). {hint_note}",
                             }
-                            st.rerun()
+                            st.rerun(scope="fragment")
 
             st.markdown("**Coups joués**")
             st.code(" ".join(current["moves_san"]) or "La partie commence", language=None)
@@ -614,7 +1456,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
 
             if st.button("Terminer / retour au menu", key="reset_opening_training", width="stretch"):
                 del st.session_state.opening_training
-                st.rerun()
+                st.rerun(scope="fragment")
 
         # Process incoming user move
         if (
@@ -629,142 +1471,168 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
             user_move = chess.Move.from_uci(move_uci)
             before = board.copy()
             pos_key = fen_key(before)
-            engine = _open_engine(engine_path)
-            try:
-                if current["continued"]:
-                    verdict = {
-                        "accepted": True,
-                        "played_san": before.san(user_move),
-                        "played_uci": user_move.uci(),
-                        "best_uci": user_move.uci(),
-                        "best_san": before.san(user_move),
-                        "loss_cp": None,
-                        "note": "",
-                        "source": "free",
-                    }
-                else:
-                    if engine is None and not (opening and opening.get("nodes", {}).get(pos_key, {}).get("best")):
-                        st.error("Stockfish est nécessaire pour évaluer les coups hors de la bibliothèque. Vérifie son chemin dans la barre latérale.")
-                        return
+            node = (opening or {}).get("nodes", {}).get(pos_key)
+            book_best = [u for u in (node.get("best", []) if node else [])]
+            has_engine = _has_engine_file(engine_path)
+
+            # Fast path: only touch Stockfish if the move cannot be resolved purely in-book
+            needs_eval_engine = (
+                not current["continued"]
+                and (
+                    not book_best
+                    or (user_move.uci() not in book_best and before.ply() >= 6)
+                )
+            )
+            if current["continued"]:
+                verdict = {
+                    "accepted": True,
+                    "played_san": before.san(user_move),
+                    "played_uci": user_move.uci(),
+                    "best_uci": user_move.uci(),
+                    "best_san": before.san(user_move),
+                    "loss_cp": None,
+                    "note": "",
+                    "source": "free",
+                }
+            elif needs_eval_engine:
+                if not has_engine and not book_best:
+                    st.error("Stockfish est nécessaire pour évaluer les coups hors de la bibliothèque. Vérifie son chemin dans la barre latérale.")
+                    return
+                with _use_engine(engine_path) as engine:
                     verdict = evaluate_user_move(opening or {}, before, user_move, engine=engine, depth=depth)
+            else:
+                verdict = evaluate_user_move(opening or {}, before, user_move, engine=None, depth=depth)
 
-                if not verdict["accepted"]:
-                    # Strict best-move mode: do NOT push the wrong move; indicate the missed best move!
-                    if not current["current_position_failed"]:
-                        current["mistakes_count"] += 1
-                    current["current_position_failed"] = True
-                    current["hint_move"] = verdict["best_uci"]
-                    current["wrong_move"] = verdict["played_uci"]
-                    loss_txt = (
-                        f" (perte estimée : {verdict['loss_cp'] / 100:.2f} pion)"
-                        if verdict["loss_cp"] is not None
-                        else ""
-                    )
-                    note_txt = f"\n\n_{verdict['note']}_" if verdict.get("note") else ""
-                    current["feedback"] = {
-                        "type": "error",
-                        "message": (
-                            f"**{verdict['played_san']}** n'est pas le meilleur coup{loss_txt}.\n\n"
-                            f"Le coup non joué à trouver était **{verdict['best_san']}** "
-                            f"(`{verdict['best_uci'][:2]} → {verdict['best_uci'][2:4]}`). "
-                            f"Joue **{verdict['best_san']}** sur l'échiquier pour continuer.{note_txt}"
-                        ),
-                    }
-                    det_var_id, det_var_label = detect_variation(opening, current["moves_uci"])
-                    var_id = current.get("variation_id") or det_var_id
-                    var_label = current.get("variation_label") or det_var_label
+            if not verdict["accepted"]:
+                # Strict best-move mode: do NOT push the wrong move; indicate the missed best move!
+                if not current["current_position_failed"]:
+                    current["mistakes_count"] += 1
+                current["current_position_failed"] = True
+                current["hint_move"] = verdict["best_uci"]
+                current["wrong_move"] = verdict["played_uci"]
+                loss_txt = (
+                    f" (perte estimée : {verdict['loss_cp'] / 100:.2f} pion)"
+                    if verdict["loss_cp"] is not None
+                    else ""
+                )
+                note_txt = f"\n\n_{verdict['note']}_" if verdict.get("note") else ""
+                current["feedback"] = {
+                    "type": "error",
+                    "message": (
+                        f"**{verdict['played_san']}** n'est pas le meilleur coup{loss_txt}.\n\n"
+                        f"Le coup non joué à trouver était **{verdict['best_san']}** "
+                        f"(`{verdict['best_uci'][:2]} → {verdict['best_uci'][2:4]}`). "
+                        f"Joue **{verdict['best_san']}** sur l'échiquier pour continuer.{note_txt}"
+                    ),
+                }
+                det_var_id, det_var_label = detect_variation(opening, current["moves_uci"])
+                var_id = current.get("variation_id") or det_var_id
+                var_label = current.get("variation_label") or det_var_label
+                history = load_history()
+                record_mistake(
+                    history,
+                    opening_id=current["opening_id"],
+                    opening_name=current["name"],
+                    variation_id=var_id,
+                    variation_label=var_label,
+                    fen=before.fen(),
+                    position_fen_key=pos_key,
+                    user_color="w" if user_color == chess.WHITE else "b",
+                    moves_san=current["moves_san"],
+                    moves_uci=current["moves_uci"],
+                    played_san=verdict["played_san"],
+                    best_uci=verdict["best_uci"],
+                    best_san=verdict["best_san"],
+                    note=verdict.get("note", ""),
+                    elo=elo,
+                    loss_cp=verdict.get("loss_cp"),
+                )
+                st.rerun(scope="fragment")
+
+            # Accepted best move!
+            san = verdict["played_san"]
+            was_first_try = not current["current_position_failed"]
+            if not current["continued"]:
+                current["user_moves"] += 1
+                if was_first_try:
+                    current["first_try_correct"] += 1
+                    if child_mode:
+                        st.session_state.junior_stars = st.session_state.get("junior_stars", 0) + 1
                     history = load_history()
-                    record_mistake(
-                        history,
-                        opening_id=current["opening_id"],
-                        opening_name=current["name"],
-                        variation_id=var_id,
-                        variation_label=var_label,
-                        fen=before.fen(),
-                        position_fen_key=pos_key,
-                        user_color="w" if user_color == chess.WHITE else "b",
-                        moves_san=current["moves_san"],
-                        moves_uci=current["moves_uci"],
-                        played_san=verdict["played_san"],
-                        best_uci=verdict["best_uci"],
-                        best_san=verdict["best_san"],
-                        note=verdict.get("note", ""),
-                        elo=elo,
-                        loss_cp=verdict.get("loss_cp"),
-                    )
-                    st.rerun()
+                    record_rework_success(history, opening_id=current["opening_id"], position_fen_key=pos_key)
 
-                # Accepted best move!
-                san = verdict["played_san"]
-                was_first_try = not current["current_position_failed"]
-                if not current["continued"]:
-                    current["user_moves"] += 1
-                    if was_first_try:
-                        current["first_try_correct"] += 1
-                        if child_mode:
-                            st.session_state.junior_stars = st.session_state.get("junior_stars", 0) + 1
-                        # Also mark any previously logged mistake at this position as mastered!
-                        history = load_history()
-                        record_rework_success(history, opening_id=current["opening_id"], position_fen_key=pos_key)
+            current["current_position_failed"] = False
+            current["hint_move"] = None
+            current["wrong_move"] = None
+            current["moves_san"].append(_format_move_san(before, user_move))
+            current["moves_uci"].append(user_move.uci())
+            board.push(user_move)
+            current["animation_moves"] = [user_move.uci()]
+            current["animation_id"] += 1
+            current["last_move"] = user_move.uci()
 
-                current["current_position_failed"] = False
-                current["hint_move"] = None
-                current["wrong_move"] = None
-                current["moves_san"].append(_format_move_san(before, user_move))
-                current["moves_uci"].append(user_move.uci())
-                board.push(user_move)
-                current["animation_moves"] = [user_move.uci()]
-                current["animation_id"] += 1
-                current["last_move"] = user_move.uci()
-
-                reply_note = ""
-                if not board.is_game_over() and (current["continued"] or current["user_moves"] < current["move_limit"]):
+            reply_note = ""
+            if not board.is_game_over() and (current["continued"] or current["user_moves"] < current["move_limit"]):
+                after_node = (opening or {}).get("nodes", {}).get(fen_key(board))
+                has_forced = bool(current.get("forced_moves") and board.ply() < len(current["forced_moves"]))
+                can_reply_from_book = bool(
+                    has_forced
+                    or (after_node and after_node.get("opponent") and (elo < 1400 or board.ply() <= 1 or current.get("target_variation_id")))
+                )
+                if can_reply_from_book:
                     reply, source, var_id, var_label = choose_opponent_reply(
                         opening or {},
                         board,
                         elo,
                         target_variation_id=current.get("target_variation_id"),
                         forced_moves=current.get("forced_moves"),
-                        engine=engine,
+                        engine=None,
                     )
-                    if reply:
-                        reply_san = board.san(reply)
-                        current["moves_san"].append(_format_move_san(board, reply))
-                        current["moves_uci"].append(reply.uci())
-                        current["animation_moves"].append(reply.uci())
-                        current["last_move"] = reply.uci()
-                        current["last_opponent_source"] = source
-                        if var_id:
-                            current["variation_id"] = var_id
-                        if var_label:
-                            current["variation_label"] = var_label
-                        board.push(reply)
-                        reply_note = f" Réponse adverse : **{reply_san}** ({source})."
+                else:
+                    with _use_engine(engine_path) as engine:
+                        reply, source, var_id, var_label = choose_opponent_reply(
+                            opening or {},
+                            board,
+                            elo,
+                            target_variation_id=current.get("target_variation_id"),
+                            forced_moves=current.get("forced_moves"),
+                            engine=engine,
+                        )
+                if reply:
+                    reply_san = board.san(reply)
+                    current["moves_san"].append(_format_move_san(board, reply))
+                    current["moves_uci"].append(reply.uci())
+                    current["animation_moves"].append(reply.uci())
+                    current["last_move"] = reply.uci()
+                    current["last_opponent_source"] = source
+                    if var_id:
+                        current["variation_id"] = var_id
+                    if var_label:
+                        current["variation_label"] = var_label
+                    board.push(reply)
+                    reply_note = f" Réponse adverse : **{reply_san}** ({source})."
 
-                det_var_id, det_var_label = detect_variation(opening, current["moves_uci"])
-                if det_var_id and not current.get("variation_id"):
-                    current["variation_id"] = det_var_id
-                    current["variation_label"] = det_var_label
+            det_var_id, det_var_label = detect_variation(opening, current["moves_uci"])
+            if det_var_id and not current.get("variation_id"):
+                current["variation_id"] = det_var_id
+                current["variation_label"] = det_var_label
 
-                current["fen"] = board.fen()
-                note_suffix = f" — _{verdict['note']}_" if verdict.get("note") else ""
-                if not current["continued"]:
-                    current["feedback"] = {
-                        "type": "success",
-                        "message": f"Meilleur coup : **{san}** !{note_suffix}{reply_note}",
-                    }
-                next_in_book = bool(opening and opening.get("nodes", {}).get(fen_key(board), {}).get("best"))
-                if not current["continued"] and (
-                    current["user_moves"] >= current["move_limit"]
-                    or (engine is None and not next_in_book)
-                    or board.turn != user_color
-                ):
-                    current["opening_complete"] = True
-                st.session_state.opening_training = current
-            finally:
-                if engine is not None:
-                    engine.quit()
-            st.rerun()
+            current["fen"] = board.fen()
+            note_suffix = f" — _{verdict['note']}_" if verdict.get("note") else ""
+            if not current["continued"]:
+                current["feedback"] = {
+                    "type": "success",
+                    "message": f"Meilleur coup : **{san}** !{note_suffix}{reply_note}",
+                }
+            next_in_book = bool(opening and opening.get("nodes", {}).get(fen_key(board), {}).get("best"))
+            if not current["continued"] and (
+                current["user_moves"] >= current["move_limit"]
+                or (not has_engine and not next_in_book)
+                or board.turn != user_color
+            ):
+                current["opening_complete"] = True
+            st.session_state.opening_training = current
+            st.rerun(scope="fragment")
         return
 
     # Menu / Setup / Unmastered Openings History
@@ -772,11 +1640,98 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
     unmastered = get_unmastered_mistakes(history)
     weak_summary = get_weak_openings_summary(history)
 
-    tab_train, tab_rework, tab_history = st.tabs([
-        "S’entraîner",
+    tab_course, tab_train, tab_rework, tab_history = st.tabs([
+        "Parcours (Bibliothèque)",
+        "Entraînement libre",
         f"À retravailler ({len(unmastered)})",
         f"Historique ({len(history.get('sessions', []))})",
     ])
+
+    with tab_course:
+        c_open, c_elo, c_unlock = st.columns([2.1, 1.3, 1.1])
+        with c_open:
+            course_opening_name = st.selectbox(
+                "Ouverture à maîtriser",
+                list(openings_by_name),
+                key="course_opening_choice",
+            )
+            course_opening = openings_by_name[course_opening_name]
+        with c_elo:
+            course_elo = st.slider(
+                "ELO pour le Sparring",
+                min_value=600,
+                max_value=2200,
+                value=1100,
+                step=100,
+                key="course_sparring_elo",
+            )
+        with c_unlock:
+            st.write("")
+            unlock_all = st.toggle(
+                "Tout déverrouiller",
+                value=False,
+                key="course_unlock_all",
+                help="Accède directement au Drill, Sparring ou Quiz sans valider les étapes précédentes.",
+            )
+
+        chapter_state_key = f"course_chapter_idx_{course_opening['id']}"
+        chapter_idx = int(st.session_state.get(chapter_state_key, 0))
+        expanded_state_key = f"course_expanded_{course_opening['id']}"
+        expanded_study_id = st.session_state.get(expanded_state_key)
+
+        course_data = build_course_view_data(
+            course_opening,
+            history,
+            chapter_index=chapter_idx,
+            expanded_study_id=expanded_study_id,
+            unlock_all=unlock_all,
+        )
+        action = chessly_course_navigator(
+            course_data,
+            key=f"chessly_nav_{course_opening['id']}",
+        )
+
+        if isinstance(action, dict) and action.get("ts") != st.session_state.get("last_course_action_ts"):
+            st.session_state["last_course_action_ts"] = action.get("ts")
+            act_type = action.get("type")
+            if act_type == "chapter":
+                st.session_state[chapter_state_key] = int(action.get("chapterIndex", 0))
+                st.session_state[expanded_state_key] = None
+                st.rerun(scope="fragment")
+            elif act_type == "launch":
+                step = action.get("step")
+                sid = action.get("studyId")
+                cid = action.get("chapterId")
+                st.session_state[expanded_state_key] = sid
+                ch_obj = get_chapter_by_id(course_opening, cid)
+                _, st_obj = get_study_by_id(course_opening, sid)
+                if step == "learn" and ch_obj and st_obj:
+                    _start_learn_session(course_opening, ch_obj, st_obj)
+                    st.rerun(scope="fragment")
+                elif step == "drill" and ch_obj and st_obj:
+                    _start_drill_session(
+                        course_opening,
+                        elo=course_elo,
+                        move_limit=st_obj.get("user_moves_count", 7),
+                        engine_path=engine_path,
+                        target_variation_id=st_obj["id"],
+                        forced_moves=st_obj["moves"],
+                        study_id=st_obj["id"],
+                        chapter_id=ch_obj["id"],
+                    )
+                    st.rerun(scope="fragment")
+                elif step == "sparring" and ch_obj and st_obj:
+                    _start_sparring_session(
+                        course_opening,
+                        ch_obj,
+                        st_obj,
+                        elo=course_elo,
+                        engine_path=engine_path,
+                    )
+                    st.rerun(scope="fragment")
+                elif step == "quiz" and ch_obj:
+                    _start_chapter_quiz_session(course_opening, ch_obj, elo=course_elo)
+                    st.rerun(scope="fragment")
 
     with tab_train:
         col1, col2 = st.columns(2)
@@ -836,7 +1791,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                     engine_path=engine_path,
                     target_variation_id=target_var_id,
                 )
-                st.rerun()
+                st.rerun(scope="fragment")
 
     with tab_rework:
         if not unmastered:
@@ -848,7 +1803,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                 key="start_all_rework",
             ):
                 _start_rework_session(unmastered)
-                st.rerun()
+                st.rerun(scope="fragment")
 
             st.markdown("#### Ouvertures & variantes non maîtrisées")
             for idx, row in enumerate(weak_summary):
@@ -874,7 +1829,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                                 engine_path=engine_path,
                                 target_variation_id=row.get("variation_id"),
                             )
-                            st.rerun()
+                            st.rerun(scope="fragment")
 
             st.markdown("#### Positions exactes à rejouer")
             for idx, item in enumerate(unmastered):
@@ -893,7 +1848,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                     with b1:
                         if st.button("Rejouer cette position", key=f"rework_pos_{idx}", type="primary", width="stretch"):
                             _start_rework_session([item])
-                            st.rerun()
+                            st.rerun(scope="fragment")
                     with b2:
                         op = get_opening_by_id(library, item["opening_id"])
                         if op and item.get("moves_uci") and st.button(
@@ -909,11 +1864,11 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                                 target_variation_id=item.get("variation_id"),
                                 forced_moves=item["moves_uci"],
                             )
-                            st.rerun()
+                            st.rerun(scope="fragment")
                     with b3:
                         if st.button("Marquer acquise", key=f"mark_ok_{idx}", width="stretch"):
                             mark_mistake_mastered(history, item["key"])
-                            st.rerun()
+                            st.rerun(scope="fragment")
 
     with tab_history:
         sessions = history.get("sessions", [])
@@ -937,7 +1892,7 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
         if sessions or history.get("mistakes"):
             if st.button("Effacer tout l'historique d'ouvertures", key="clear_opening_history"):
                 clear_history()
-                st.rerun()
+                st.rerun(scope="fragment")
 
 
 st.set_page_config(page_title="ChessAnal", page_icon="♟️", layout="wide")
@@ -965,6 +1920,71 @@ with st.sidebar:
         st.caption("Utilisé pour l’analyse et l’entraînement des ouvertures.")
         st.subheader("Analyse de tes parties")
         engine_count = st.slider("Parties à analyser", 1, 30, 5)
+        st.divider()
+        st.subheader("Coach vocal IA")
+        st.toggle("Lecture audio des consignes", value=True, key="voice_enabled")
+        if st.session_state.get("voice_enabled", True):
+            st.toggle("Lecture automatique", value=True, key="voice_autoplay")
+            with st.expander("Personnaliser la voix IA", icon=":material/record_voice_over:", expanded=False):
+                provider_label = st.segmented_control(
+                    "Moteur vocal",
+                    options=["Voix IA gratuite", "OpenAI TTS"],
+                    default="Voix IA gratuite",
+                    key="voice_provider_ui",
+                )
+                st.session_state["voice_provider"] = "openai" if provider_label == "OpenAI TTS" else "edge"
+                if st.session_state["voice_provider"] == "edge":
+                    edge_ids = list(EDGE_VOICES.keys())
+                    st.selectbox(
+                        "Voix neuronale",
+                        options=edge_ids,
+                        format_func=lambda vid: EDGE_VOICES.get(vid, vid),
+                        key="voice_edge_id",
+                    )
+                    st.text_input(
+                        "Autre ID de voix Edge (optionnel)",
+                        placeholder="ex. fr-FR-AlainNeural ou en-US-GuyNeural",
+                        key="voice_edge_custom",
+                    )
+                    st.slider("Vitesse (%)", -25, 30, 5, step=5, key="voice_rate_pct")
+                    st.slider("Tonalité (Hz)", -8, 8, 0, step=1, key="voice_pitch_hz")
+                else:
+                    openai_ids = list(OPENAI_VOICES.keys())
+                    st.selectbox(
+                        "Voix OpenAI",
+                        options=openai_ids,
+                        format_func=lambda vid: OPENAI_VOICES.get(vid, vid),
+                        key="voice_openai_id",
+                    )
+                    st.text_input(
+                        "Clé API OpenAI",
+                        type="password",
+                        placeholder="sk-...",
+                        key="voice_openai_key",
+                    )
+                    st.slider("Vitesse (%)", -25, 30, 0, step=5, key="voice_rate_pct")
+                    st.text_area(
+                        "Style / personnalité du coach",
+                        value=DEFAULT_COACH_STYLE,
+                        height=90,
+                        key="voice_coach_style",
+                    )
+                if st.button("Tester la voix", icon=":material/play_arrow:", key="test_voice_btn", width="stretch"):
+                    sample = "Bonjour ! Je suis ton coach ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !"
+                    cfg = _get_voice_settings()
+                    audio_test, err_test = synthesize_speech(
+                        sample,
+                        provider=cfg["provider"],
+                        voice=cfg["voice"],
+                        rate_pct=cfg["rate_pct"],
+                        pitch_hz=cfg["pitch_hz"],
+                        openai_api_key=cfg["openai_api_key"],
+                        coach_style=cfg["coach_style"],
+                    )
+                    if err_test:
+                        st.error(err_test)
+                    elif audio_test:
+                        st.audio(audio_test, format="audio/mpeg", autoplay=True)
 
 if child_mode:
     st.subheader("Choisis ton mini-jeu")

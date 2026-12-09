@@ -43,6 +43,7 @@
       let targets = [];
       let lastSent = "";
       let moveSeq = 0;
+      let optimistic = null;
       let pointerDrag = null;
       let suppressClick = false;
 
@@ -51,6 +52,66 @@
         lastSent = move;
         moveSeq += 1;
         window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:setComponentValue", value: { move, seq: `${Date.now()}-${moveSeq}` }, dataType: "json" }, "*");
+      }
+
+      function animateElementBetweenSquares(piece, fromSq, toSq, delayMs = 0, durationMs = 170) {
+        if (!piece || !fromSq || !toSq) return;
+        const start = fromSq.getBoundingClientRect();
+        const end = toSq.getBoundingClientRect();
+        const dx = start.left - end.left;
+        const dy = start.top - end.top;
+        if (!dx && !dy) return;
+        piece.classList.add("animating");
+        piece.style.transition = "none";
+        piece.style.transform = `translate(${dx}px, ${dy}px)`;
+        // Force layout so the initial transform is committed before transitioning
+        piece.getBoundingClientRect();
+        const run = () => {
+          piece.style.transition = `transform ${durationMs}ms cubic-bezier(.2,.8,.25,1)`;
+          piece.style.transform = "translate(0, 0)";
+        };
+        if (delayMs > 0) window.setTimeout(() => requestAnimationFrame(run), delayMs);
+        else requestAnimationFrame(run);
+        window.setTimeout(() => {
+          piece.classList.remove("animating");
+          piece.style.transition = "";
+          piece.style.transform = "";
+        }, delayMs + durationMs + 40);
+      }
+
+      function applyOptimisticMove(from, to, moveUci, isDrag) {
+        const fromSq = document.querySelector(`[data-square="${from}"]`);
+        const toSq = document.querySelector(`[data-square="${to}"]`);
+        const piece = fromSq && fromSq.querySelector(".piece");
+        if (!fromSq || !toSq || !piece) return;
+
+        selected = null;
+        targets = [];
+        document.querySelectorAll(".sq").forEach(sq => sq.classList.remove("selected", "target", "capture", "last"));
+        fromSq.classList.add("last");
+        toSq.classList.add("last");
+
+        const captured = toSq.querySelector(".piece");
+        if (captured) captured.remove();
+        toSq.appendChild(piece);
+
+        // Handle castling rook optimistically too
+        const castleRooks = { e1g1: ["h1", "f1"], e1c1: ["a1", "d1"], e8g8: ["h8", "f8"], e8c8: ["a8", "d8"] };
+        const rookMove = castleRooks[moveUci];
+        if (rookMove && piece.src.endsWith("k.png")) {
+          const rFrom = document.querySelector(`[data-square="${rookMove[0]}"]`);
+          const rTo = document.querySelector(`[data-square="${rookMove[1]}"]`);
+          const rook = rFrom && rFrom.querySelector(".piece");
+          if (rFrom && rTo && rook) {
+            rTo.appendChild(rook);
+            animateElementBetweenSquares(rook, rFrom, rTo, 0, 160);
+          }
+        }
+
+        if (!isDrag) {
+          animateElementBetweenSquares(piece, fromSq, toSq, 0, 150);
+        }
+        optimistic = { uci: moveUci, from, to, baseFen: config ? config.fen : "" };
       }
 
       function squareCenter(sq, orientation) {
@@ -183,31 +244,34 @@
             board.appendChild(button);
           }
         }
-        if (shouldAnimate && previousConfig) animateMoves(previousConfig.fen, config.animation_moves || []);
+        const prevOptimistic = optimistic;
+        optimistic = null;
+        if (prevOptimistic && config.fen === prevOptimistic.baseFen) {
+          // Move was rejected by strict best-move check: bounce piece back smoothly
+          const fromSq = document.querySelector(`[data-square="${prevOptimistic.from}"]`);
+          const toSq = document.querySelector(`[data-square="${prevOptimistic.to}"]`);
+          const piece = fromSq && fromSq.querySelector(".piece");
+          animateElementBetweenSquares(piece, toSq, fromSq, 0, 160);
+        } else if (shouldAnimate && previousConfig) {
+          let movesToAnimate = config.animation_moves || [];
+          if (prevOptimistic && movesToAnimate.length && movesToAnimate[0] === prevOptimistic.uci) {
+            movesToAnimate = movesToAnimate.slice(1);
+          }
+          animateMoves(previousConfig.fen, movesToAnimate, Boolean(prevOptimistic));
+        }
         renderOverlay();
       }
 
-      function animateMoves(previousFen, moves) {
+      function animateMoves(previousFen, moves, afterOptimistic = false) {
         if (!moves.length) return;
-        const oldPieces = parseFen(previousFen);
         moves.forEach((moveUci, index) => {
           const from = moveUci.slice(0, 2), to = moveUci.slice(2, 4);
-          if (!oldPieces[from]) return;
           const fromSquare = document.querySelector(`[data-square="${from}"]`);
           const toSquare = document.querySelector(`[data-square="${to}"]`);
           const piece = toSquare && toSquare.querySelector(".piece");
           if (!fromSquare || !toSquare || !piece) return;
-          const start = fromSquare.getBoundingClientRect(), end = toSquare.getBoundingClientRect();
-          piece.classList.add("animating");
-          piece.style.transition = "none";
-          piece.style.transform = `translate(${start.left - end.left}px, ${start.top - end.top}px)`;
-          window.setTimeout(() => {
-            requestAnimationFrame(() => {
-              piece.style.transition = "transform 220ms cubic-bezier(.2,.75,.25,1)";
-              piece.style.transform = "translate(0, 0)";
-            });
-          }, index * 250 + 30);
-          window.setTimeout(() => piece.classList.remove("animating"), index * 250 + 290);
+          const delay = afterOptimistic ? 60 + index * 180 : index * 180;
+          animateElementBetweenSquares(piece, fromSquare, toSquare, delay, 180);
         });
       }
 
@@ -226,12 +290,13 @@
         renderHighlights(pieces);
       }
 
-      function submit(from, to, legal) {
+      function submit(from, to, legal, isDrag = false) {
         if (!from || !to || from === to) return false;
         const candidates = legal.filter(move => move.slice(0, 2) === from && move.slice(2, 4) === to);
         if (!candidates.length) return false;
         // Promote to a queen by default; the engine will assess that legal move.
         const move = candidates.find(candidate => candidate.endsWith("q")) || candidates[0];
+        applyOptimisticMove(from, to, move, isDrag);
         sendMove(move);
         return true;
       }
@@ -266,7 +331,7 @@
         drag.ghost.remove();
         suppressClick = true;
         const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".sq");
-        if (target && target.dataset.square !== drag.from) submit(drag.from, target.dataset.square, drag.legal);
+        if (target && target.dataset.square !== drag.from) submit(drag.from, target.dataset.square, drag.legal, true);
         window.setTimeout(() => { suppressClick = false; }, 0);
       });
 

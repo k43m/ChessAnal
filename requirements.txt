@@ -2,3 +2,4 @@ streamlit>=1.40
 python-chess>=1.999
 pandas>=2.2
 requests>=2.32
+edge-tts>=7.0

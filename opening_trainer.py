@@ -32,6 +32,31 @@ def get_opening_by_id(library: dict[str, Any], opening_id: str) -> dict[str, Any
     return None
 
 
+def get_chapters(opening: dict[str, Any]) -> list[dict[str, Any]]:
+    return list(opening.get("chapters", []))
+
+
+def get_chapter_by_id(opening: dict[str, Any], chapter_id: str | None) -> dict[str, Any] | None:
+    if not chapter_id:
+        return None
+    for ch in opening.get("chapters", []):
+        if ch["id"] == chapter_id:
+            return ch
+    return None
+
+
+def get_study_by_id(
+    opening: dict[str, Any], study_id: str | None
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    if not study_id:
+        return None, None
+    for ch in opening.get("chapters", []):
+        for study in ch.get("studies", []):
+            if study["id"] == study_id:
+                return ch, study
+    return None, None
+
+
 def elo_band(elo: int) -> str:
     if elo < 1000:
         return "low"
@@ -234,25 +259,7 @@ def evaluate_user_move(
         if expected_override_uci not in book_best:
             book_best = [expected_override_uci, *book_best]
 
-    engine_best_move: chess.Move | None = None
-    loss_cp: int | None = None
-
-    if engine is not None:
-        try:
-            engine.configure({"UCI_LimitStrength": False, "Skill Level": 20})
-        except chess.engine.EngineError:
-            pass
-        info_before = engine.analyse(board, chess.engine.Limit(depth=depth))
-        engine_best_move = info_before.get("pv", [None])[0]
-        score_before = info_before["score"].pov(user_color).score(mate_score=10000)
-
-        after = board.copy()
-        after.push(user_move)
-        info_after = engine.analyse(after, chess.engine.Limit(depth=depth))
-        score_after = info_after["score"].pov(user_color).score(mate_score=10000)
-        loss_cp = max(0, score_before - score_after)
-
-    # Case 1: Position has curated opening best move(s)
+    # Fast path: position is in the curated opening library
     if book_best:
         primary_uci = book_best[0]
         primary_san = board.san(chess.Move.from_uci(primary_uci))
@@ -263,12 +270,46 @@ def evaluate_user_move(
                 "played_uci": played_uci,
                 "best_uci": played_uci,
                 "best_san": played_san,
-                "loss_cp": loss_cp,
+                "loss_cp": 0,
                 "note": book_note,
                 "source": "book",
             }
-        # After the opening identity is established (ply >= 6), also accept moves tied for #1 by Stockfish
-        if board.ply() >= 6 and expected_override_uci is None and loss_cp is not None and loss_cp <= 15:
+        # Early opening moves (ply < 6) or explicit rework targets strictly follow the repertoire
+        if board.ply() < 6 or expected_override_uci is not None or engine is None:
+            return {
+                "accepted": False,
+                "played_san": played_san,
+                "played_uci": played_uci,
+                "best_uci": primary_uci,
+                "best_san": primary_san,
+                "loss_cp": None,
+                "note": book_note,
+                "source": "book",
+            }
+
+    # Engine check (only when outside the library or checking a ply >= 6 transposition)
+    engine_best_move: chess.Move | None = None
+    loss_cp: int | None = None
+    if engine is not None:
+        try:
+            engine.configure({"UCI_LimitStrength": False, "Skill Level": 20})
+        except chess.engine.EngineError:
+            pass
+        limit = chess.engine.Limit(depth=depth, time=0.25)
+        info_before = engine.analyse(board, limit)
+        engine_best_move = info_before.get("pv", [None])[0]
+        score_before = info_before["score"].pov(user_color).score(mate_score=10000)
+
+        after = board.copy()
+        after.push(user_move)
+        info_after = engine.analyse(after, limit)
+        score_after = info_after["score"].pov(user_color).score(mate_score=10000)
+        loss_cp = max(0, score_before - score_after)
+
+    if book_best:
+        primary_uci = book_best[0]
+        primary_san = board.san(chess.Move.from_uci(primary_uci))
+        if loss_cp is not None and loss_cp <= 15:
             return {
                 "accepted": True,
                 "played_san": played_san,
@@ -331,7 +372,12 @@ def _is_legal(board: chess.Board, uci: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def _empty_history() -> dict[str, Any]:
-    return {"version": 1, "mistakes": {}, "sessions": []}
+    return {
+        "version": 2,
+        "mistakes": {},
+        "sessions": [],
+        "course_progress": {"studies": {}, "chapters": {}},
+    }
 
 
 def load_history(path: Path = HISTORY_PATH) -> dict[str, Any]:
@@ -341,9 +387,15 @@ def load_history(path: Path = HISTORY_PATH) -> dict[str, Any]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return _empty_history()
-        data.setdefault("version", 1)
+        data.setdefault("version", 2)
         data.setdefault("mistakes", {})
         data.setdefault("sessions", [])
+        cp = data.setdefault("course_progress", {})
+        if not isinstance(cp, dict):
+            cp = {}
+            data["course_progress"] = cp
+        cp.setdefault("studies", {})
+        cp.setdefault("chapters", {})
         return data
     except (OSError, json.JSONDecodeError):
         return _empty_history()
@@ -527,3 +579,231 @@ def clear_history(path: Path = HISTORY_PATH) -> dict[str, Any]:
     fresh = _empty_history()
     save_history(fresh, path)
     return fresh
+
+
+# ---------------------------------------------------------------------------
+# Course progression (Chessly-style Chapters -> Studies -> Steps)
+# ---------------------------------------------------------------------------
+
+def get_study_progress(history: dict[str, Any], study_id: str) -> dict[str, bool]:
+    raw = history.get("course_progress", {}).get("studies", {}).get(study_id, {})
+    return {
+        "learn": bool(raw.get("learn", False)),
+        "drill": bool(raw.get("drill", False)),
+        "sparring": bool(raw.get("sparring", False)),
+    }
+
+
+def get_chapter_progress(history: dict[str, Any], chapter: dict[str, Any]) -> dict[str, Any]:
+    studies = chapter.get("studies", [])
+    total = len(studies)
+    drilled = 0
+    learned = 0
+    sparring_done = 0
+    for st_item in studies:
+        prog = get_study_progress(history, st_item["id"])
+        if prog["learn"]:
+            learned += 1
+        if prog["drill"]:
+            drilled += 1
+        if prog["sparring"]:
+            sparring_done += 1
+    ch_raw = history.get("course_progress", {}).get("chapters", {}).get(chapter["id"], {})
+    quiz_done = bool(ch_raw.get("quiz", False))
+    return {
+        "total_studies": total,
+        "learned_studies": learned,
+        "drilled_studies": drilled,
+        "sparring_studies": sparring_done,
+        "quiz": quiz_done,
+        "quiz_unlocked": total > 0 and drilled >= total,
+        "percent": round(((drilled + (1 if quiz_done else 0)) / max(total + 1, 1)) * 100),
+    }
+
+
+def get_opening_progress(history: dict[str, Any], opening: dict[str, Any]) -> dict[str, Any]:
+    chapters = opening.get("chapters", [])
+    total_studies = sum(len(ch.get("studies", [])) for ch in chapters)
+    mastered_studies = 0
+    quizzes_done = 0
+    for ch in chapters:
+        ch_prog = get_chapter_progress(history, ch)
+        mastered_studies += ch_prog["drilled_studies"]
+        if ch_prog["quiz"]:
+            quizzes_done += 1
+    total_units = total_studies + len(chapters)
+    done_units = mastered_studies + quizzes_done
+    return {
+        "total_studies": total_studies,
+        "mastered_studies": mastered_studies,
+        "total_chapters": len(chapters),
+        "quizzes_done": quizzes_done,
+        "percent": round((done_units / max(total_units, 1)) * 100) if total_units else 0,
+    }
+
+
+def mark_study_step(
+    history: dict[str, Any],
+    study_id: str,
+    step: str,
+    path: Path = HISTORY_PATH,
+) -> dict[str, Any]:
+    if step not in {"learn", "drill", "sparring"}:
+        raise ValueError(f"Unknown study step: {step}")
+    cp = history.setdefault("course_progress", {"studies": {}, "chapters": {}})
+    studies_map = cp.setdefault("studies", {})
+    entry = studies_map.setdefault(study_id, {"learn": False, "drill": False, "sparring": False})
+    entry[step] = True
+    if step == "drill":
+        entry["learn"] = True
+    entry["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    save_history(history, path)
+    return entry
+
+
+def mark_chapter_quiz(
+    history: dict[str, Any],
+    chapter_id: str,
+    path: Path = HISTORY_PATH,
+) -> dict[str, Any]:
+    cp = history.setdefault("course_progress", {"studies": {}, "chapters": {}})
+    chapters_map = cp.setdefault("chapters", {})
+    entry = chapters_map.setdefault(chapter_id, {"quiz": False})
+    entry["quiz"] = True
+    entry["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    save_history(history, path)
+    return entry
+
+
+def build_course_view_data(
+    opening: dict[str, Any],
+    history: dict[str, Any],
+    *,
+    chapter_index: int = 0,
+    expanded_study_id: str | None = None,
+    unlock_all: bool = False,
+) -> dict[str, Any]:
+    """Build structured view payload for the Chessly-style course path UI."""
+    chapters = opening.get("chapters", [])
+    if not chapters:
+        return {"opening": opening["name"], "chapters": [], "chapterIndex": 0}
+
+    safe_idx = max(0, min(chapter_index, len(chapters) - 1))
+    chapter = chapters[safe_idx]
+    ch_prog = get_chapter_progress(history, chapter)
+    op_prog = get_opening_progress(history, opening)
+
+    # Default expanded study: first unmastered study in this chapter, or first study
+    study_ids = [s["id"] for s in chapter.get("studies", [])]
+    if expanded_study_id not in study_ids:
+        first_incomplete = next(
+            (s["id"] for s in chapter["studies"] if not get_study_progress(history, s["id"])["drill"]),
+            study_ids[0] if study_ids else None,
+        )
+        expanded_study_id = first_incomplete
+
+    studies_payload = []
+    for s in chapter.get("studies", []):
+        sp = get_study_progress(history, s["id"])
+        learn_done = sp["learn"]
+        drill_done = sp["drill"]
+        sparring_done = sp["sparring"]
+        quiz_done = ch_prog["quiz"]
+
+        learn_unlocked = True
+        drill_unlocked = unlock_all or learn_done
+        sparring_unlocked = unlock_all or drill_done
+        quiz_unlocked = unlock_all or ch_prog["quiz_unlocked"]
+
+        # Determine "VOUS ÊTES ICI" active node for this study
+        if not learn_done:
+            current_step = "learn"
+        elif not drill_done:
+            current_step = "drill"
+        elif not sparring_done:
+            current_step = "sparring"
+        elif quiz_unlocked and not quiz_done:
+            current_step = "quiz"
+        else:
+            current_step = "done"
+
+        studies_payload.append(
+            {
+                "id": s["id"],
+                "number": s["number"],
+                "title": s["title"],
+                "summary": s["summary"],
+                "movesCount": s.get("user_moves_count", len(s.get("moves", [])) // 2),
+                "mastered": drill_done,
+                "expanded": s["id"] == expanded_study_id,
+                "currentStep": current_step,
+                "steps": [
+                    {
+                        "id": "learn",
+                        "label": "Découvrir",
+                        "subtitle": "Ligne guidée avec flèches",
+                        "done": learn_done,
+                        "unlocked": learn_unlocked,
+                        "isCurrent": current_step == "learn",
+                    },
+                    {
+                        "id": "drill",
+                        "label": "Drill mémoire",
+                        "subtitle": "Meilleurs coups sans erreur",
+                        "done": drill_done,
+                        "unlocked": drill_unlocked,
+                        "isCurrent": current_step == "drill",
+                    },
+                    {
+                        "id": "sparring",
+                        "label": "Sparring",
+                        "subtitle": "Continuer la partie",
+                        "done": sparring_done,
+                        "unlocked": sparring_unlocked,
+                        "isCurrent": current_step == "sparring",
+                    },
+                    {
+                        "id": "quiz",
+                        "label": "Quiz du chapitre",
+                        "subtitle": (
+                            f"Mélange des {ch_prog['total_studies']} études"
+                            if quiz_unlocked
+                            else f"Maîtrise {ch_prog['drilled_studies']}/{ch_prog['total_studies']} études"
+                        ),
+                        "done": quiz_done,
+                        "unlocked": quiz_unlocked,
+                        "isCurrent": current_step == "quiz",
+                    },
+                ],
+            }
+        )
+
+    return {
+        "openingId": opening["id"],
+        "openingName": opening["name"],
+        "badge": opening.get("badge", opening["name"]),
+        "color": opening["color"],
+        "openingProgress": op_prog,
+        "chapterIndex": safe_idx,
+        "chapterCount": len(chapters),
+        "chapter": {
+            "id": chapter["id"],
+            "number": chapter["number"],
+            "title": chapter["title"],
+            "subtitle": chapter["subtitle"],
+            "progress": ch_prog,
+            "studies": studies_payload,
+        },
+        "chaptersNav": [
+            {
+                "index": idx,
+                "id": ch["id"],
+                "number": ch["number"],
+                "title": ch["title"],
+                "done": get_chapter_progress(history, ch)["quiz"],
+                "drilled": get_chapter_progress(history, ch)["drilled_studies"],
+                "total": len(ch.get("studies", [])),
+            }
+            for idx, ch in enumerate(chapters)
+        ],
+    }

@@ -14,7 +14,128 @@ let pointerDrag = null;
 let suppressClick = false;
 let childMode = localStorage.getItem("chessanal-child-mode") === "true" || new URLSearchParams(location.search).get("junior") === "1";
 let totalStars = Number(localStorage.getItem("chessanal-stars") || 0);
-let activeSetupTab = "train";
+let activeSetupTab = "course";
+const courseUiState = { chapterByOpening: {}, expandedByChapter: {}, unlockAll: false };
+let nextStepAction = null;
+const VOICE_KEY = "chessanal-voice-settings";
+const voiceState = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(VOICE_KEY) || "{}");
+    return {
+      enabled: saved.enabled !== false,
+      voiceURI: saved.voiceURI || "",
+      rate: Number(saved.rate || 1.05),
+      pitch: Number(saved.pitch || 1.0),
+      lastSpoken: "",
+    };
+  } catch {
+    return { enabled: true, voiceURI: "", rate: 1.05, pitch: 1.0, lastSpoken: "" };
+  }
+})();
+
+function saveVoiceState() {
+  localStorage.setItem(
+    VOICE_KEY,
+    JSON.stringify({ enabled: voiceState.enabled, voiceURI: voiceState.voiceURI, rate: voiceState.rate, pitch: voiceState.pitch })
+  );
+}
+
+function formatChessForSpeech(text) {
+  if (!text) return "";
+  const pieceNames = { N: "Cavalier", C: "Cavalier", B: "Fou", F: "Fou", R: "Tour", T: "Tour", Q: "Dame", D: "Dame", K: "Roi" };
+  const suffix = (ch) => (ch === "+" ? " échec" : ch === "#" ? " échec et mat" : "");
+  return text
+    .replace(/\s*\([a-h][1-8]\s*(?:→|->)\s*[a-h][1-8]\)/g, "")
+    .replace(/[*_`#🏆⭐🎯🏋️📖♟️♔♚]+/g, "")
+    .replace(/[—·]/g, ", ")
+    .replace(/→/g, " vers ")
+    .replace(/\b\d+\.\.\.\s*/g, "")
+    .replace(/\b\d+\.(?=[A-Za-z])/g, "")
+    .replace(/\bO-O-O([+#]?)\b/g, (_, c) => `grand roque${suffix(c)}`)
+    .replace(/\bO-O([+#]?)\b/g, (_, c) => `petit roque${suffix(c)}`)
+    .replace(/(?<![A-Za-zÀ-ÿ])([NBRQKCFDT])([a-h]?[1-8]?)(x?)([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, p, d, x, f, r, c) => {
+      const parts = [pieceNames[p] || p];
+      if (d) parts.push(d.split("").join(" "));
+      if (x) parts.push("prend");
+      parts.push(`${f} ${r}`);
+      return `${parts.join(" ")}${suffix(c)}`;
+    })
+    .replace(/(?<![A-Za-zÀ-ÿ])([a-h])x([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, sf, df, dr, c) => `${sf} prend ${df} ${dr}${suffix(c)}`)
+    .replace(/(?<![A-Za-zÀ-ÿ0-9])([a-h])([1-8])([+#]?)(?![A-Za-zÀ-ÿ0-9])/g, (_, f, r, c) => `${f} ${r}${suffix(c)}`)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function populateVoices() {
+  const select = $("voice-select");
+  if (!select || !("speechSynthesis" in window)) return;
+  const all = window.speechSynthesis.getVoices() || [];
+  const sorted = [...all].sort((a, b) => {
+    const aFr = a.lang.toLowerCase().startsWith("fr") ? 0 : 1;
+    const bFr = b.lang.toLowerCase().startsWith("fr") ? 0 : 1;
+    const aNat = /natural|neural|google|online|premium|enhanced/i.test(a.name) ? 0 : 1;
+    const bNat = /natural|neural|google|online|premium|enhanced/i.test(b.name) ? 0 : 1;
+    return aFr - bFr || aNat - bNat || a.name.localeCompare(b.name);
+  });
+  select.innerHTML = "";
+  if (!sorted.length) {
+    select.add(new Option("Voix française par défaut", ""));
+    return;
+  }
+  for (const v of sorted) {
+    select.add(new Option(`${v.name} (${v.lang})`, v.voiceURI));
+  }
+  if (voiceState.voiceURI && sorted.some((v) => v.voiceURI === voiceState.voiceURI)) {
+    select.value = voiceState.voiceURI;
+  } else {
+    const preferred = sorted.find((v) => v.lang.toLowerCase().startsWith("fr")) || sorted[0];
+    if (preferred) {
+      voiceState.voiceURI = preferred.voiceURI;
+      select.value = preferred.voiceURI;
+    }
+  }
+}
+
+function speakText(text, force = false) {
+  if (!("speechSynthesis" in window) || !text) return;
+  if (!force && !voiceState.enabled) return;
+  const spoken = formatChessForSpeech(text);
+  if (!spoken) return;
+  if (!force && spoken === voiceState.lastSpoken) return;
+  voiceState.lastSpoken = spoken;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.lang = "fr-FR";
+    utter.rate = Math.max(0.6, Math.min(1.6, voiceState.rate));
+    utter.pitch = Math.max(0.6, Math.min(1.5, voiceState.pitch));
+    const voices = window.speechSynthesis.getVoices() || [];
+    const chosen = voices.find((v) => v.voiceURI === voiceState.voiceURI) || voices.find((v) => v.lang.toLowerCase().startsWith("fr"));
+    if (chosen) utter.voice = chosen;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Ignore speech synthesis errors on unsupported browsers
+  }
+}
+
+function updateVoiceToggleUI() {
+  const btn = $("voice-toggle");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", String(voiceState.enabled));
+  btn.textContent = voiceState.enabled ? "🔊 Voix" : "🔇 Muet";
+}
+
+const COURSE_ICONS = {
+  learn: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>',
+  drill: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/><path d="M18 22l4-4"/><path d="M2 6l4-4"/><path d="M3 10l7-7"/><path d="M14 21l7-7"/></svg>',
+  sparring: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>',
+  quiz: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+  lock: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2Zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2Z"/></svg>',
+};
+
+function escHtml(v) {
+  return String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
 
 function fenKey(fen) {
   return fen.split(" ").slice(0, 3).join(" ");
@@ -35,16 +156,272 @@ function eloDescription(elo) {
 function loadHistory() {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
-    if (!raw) return { version: 1, mistakes: {}, sessions: [] };
+    if (!raw) return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} } };
     const parsed = JSON.parse(raw);
     return {
-      version: 1,
+      version: 2,
       mistakes: parsed.mistakes || {},
       sessions: parsed.sessions || [],
+      courseProgress: {
+        studies: parsed.courseProgress?.studies || {},
+        chapters: parsed.courseProgress?.chapters || {},
+      },
     };
   } catch {
-    return { version: 1, mistakes: {}, sessions: [] };
+    return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} } };
   }
+}
+
+function getStudyProgress(history, studyId) {
+  const raw = history.courseProgress?.studies?.[studyId] || {};
+  return { learn: Boolean(raw.learn), drill: Boolean(raw.drill), sparring: Boolean(raw.sparring) };
+}
+
+function getChapterProgress(history, chapter) {
+  const studies = chapter.studies || [];
+  let drilled = 0;
+  for (const st of studies) {
+    if (getStudyProgress(history, st.id).drill) drilled++;
+  }
+  const quiz = Boolean(history.courseProgress?.chapters?.[chapter.id]?.quiz);
+  return {
+    total: studies.length,
+    drilled,
+    quiz,
+    quizUnlocked: studies.length > 0 && drilled >= studies.length,
+  };
+}
+
+function getOpeningProgress(history, opening) {
+  const chapters = opening.chapters || [];
+  let totalStudies = 0;
+  let masteredStudies = 0;
+  let quizzesDone = 0;
+  for (const ch of chapters) {
+    const cp = getChapterProgress(history, ch);
+    totalStudies += cp.total;
+    masteredStudies += cp.drilled;
+    if (cp.quiz) quizzesDone++;
+  }
+  const totalUnits = totalStudies + chapters.length;
+  const doneUnits = masteredStudies + quizzesDone;
+  return {
+    totalStudies,
+    masteredStudies,
+    totalChapters: chapters.length,
+    quizzesDone,
+    percent: totalUnits ? Math.round((doneUnits / totalUnits) * 100) : 0,
+  };
+}
+
+function markStudyStep(studyId, step) {
+  const history = loadHistory();
+  const entry = history.courseProgress.studies[studyId] || { learn: false, drill: false, sparring: false };
+  entry[step] = true;
+  if (step === "drill") entry.learn = true;
+  entry.updatedAt = new Date().toISOString();
+  history.courseProgress.studies[studyId] = entry;
+  saveHistory(history);
+}
+
+function markChapterQuiz(chapterId) {
+  const history = loadHistory();
+  history.courseProgress.chapters[chapterId] = { quiz: true, updatedAt: new Date().toISOString() };
+  saveHistory(history);
+}
+
+function findStudyById(opening, studyId) {
+  if (!opening?.chapters || !studyId) return null;
+  for (const ch of opening.chapters) {
+    const st = (ch.studies || []).find((s) => s.id === studyId);
+    if (st) return { chapter: ch, study: st };
+  }
+  return null;
+}
+
+function renderCourseView() {
+  const root = $("course-root");
+  if (!root || !library) return;
+  const openingId = $("course-opening")?.value || library.openings[0]?.id;
+  const opening = openingsById.get(openingId);
+  if (!opening || !opening.chapters?.length) return;
+
+  const history = loadHistory();
+  const chapters = opening.chapters;
+  const rawIdx = courseUiState.chapterByOpening[opening.id] ?? 0;
+  const chIdx = Math.max(0, Math.min(rawIdx, chapters.length - 1));
+  courseUiState.chapterByOpening[opening.id] = chIdx;
+
+  const ch = chapters[chIdx];
+  const chProg = getChapterProgress(history, ch);
+  const opProg = getOpeningProgress(history, opening);
+  const chKey = `${opening.id}:${ch.id}`;
+  if (!(chKey in courseUiState.expandedByChapter)) {
+    const firstTodo = ch.studies.find((s) => !getStudyProgress(history, s.id).drill) || ch.studies[0];
+    courseUiState.expandedByChapter[chKey] = firstTodo?.id || null;
+  }
+  const expandedId = courseUiState.expandedByChapter[chKey];
+  const unlockAll = courseUiState.unlockAll;
+
+  const studiesHtml = ch.studies
+    .map((study) => {
+      const sp = getStudyProgress(history, study.id);
+      const isExp = study.id === expandedId;
+      const statusCls = sp.drill ? "c-study-status is-mastered" : "c-study-status";
+      const statusSym = sp.drill ? "✓" : isExp ? "−" : "+";
+
+      let bodyHtml = "";
+      if (isExp) {
+        const steps = [
+          { id: "learn", label: "Découvrir", sub: "Ligne guidée + flèches", done: sp.learn, unlocked: true },
+          { id: "drill", label: "Drill mémoire", sub: "Sans erreur", done: sp.drill, unlocked: unlockAll || sp.learn },
+          { id: "sparring", label: "Sparring", sub: "Milieu de jeu (6 coups)", done: sp.sparring, unlocked: unlockAll || sp.drill },
+          {
+            id: "quiz",
+            label: "Quiz du chapitre",
+            sub: chProg.quizUnlocked || unlockAll ? `Mélange des ${chProg.total} études` : `Maîtrise ${chProg.drilled}/${chProg.total} études`,
+            done: chProg.quiz,
+            unlocked: unlockAll || chProg.quizUnlocked,
+          },
+        ];
+        const currentStep = !sp.learn
+          ? "learn"
+          : !sp.drill
+            ? "drill"
+            : !sp.sparring
+              ? "sparring"
+              : (chProg.quizUnlocked || unlockAll) && !chProg.quiz
+                ? "quiz"
+                : "done";
+
+        const rowsHtml = steps
+          .map((step, idx) => {
+            const isCur = step.id === currentStep && step.unlocked;
+            const tileCls = isCur ? "is-current" : step.done ? "is-done" : step.unlocked ? "is-open" : "is-locked";
+            const shift = idx % 2 === 0 ? "shift-left" : "shift-right";
+            const dir = idx % 2 === 0 ? "label-right" : "label-left";
+            const icon = step.unlocked ? COURSE_ICONS[step.id] : COURSE_ICONS.lock;
+            return `
+              <div class="c-iso-row ${shift}">
+                <div class="c-node-slot ${dir}">
+                  <button type="button" class="c-diamond ${tileCls}" data-launch="${step.id}" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}" ${step.unlocked ? "" : "disabled"}>
+                    ${isCur ? '<span class="c-here-pill">VOUS ÊTES ICI</span>' : ""}
+                    <span class="c-diamond-plate"><span class="c-diamond-shape"></span></span>
+                    <span class="c-diamond-icon">${icon}</span>
+                  </button>
+                  <div class="c-step-cap">
+                    <div class="c-step-title">${escHtml(step.label)}${step.done ? " ✓" : ""}</div>
+                    <div class="c-step-sub">${escHtml(step.sub)}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        const primaryStep = steps.find((s) => s.id === currentStep && s.unlocked) || steps.find((s) => s.unlocked) || steps[0];
+        bodyHtml = `
+          <div class="c-study-body">
+            <p class="c-study-summary">${escHtml(study.summary)} · <strong>${study.user_moves_count || Math.floor(study.moves.length / 2)} coups</strong></p>
+            <div class="c-iso-stage">${rowsHtml}</div>
+            <div class="c-cta-row">
+              <button type="button" class="c-cta-primary" data-launch="${primaryStep.id}" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}">Lancer : ${escHtml(primaryStep.label)} →</button>
+              ${primaryStep.id !== "learn" ? `<button type="button" class="c-cta-secondary" data-launch="learn" data-study="${escHtml(study.id)}" data-chapter="${escHtml(ch.id)}">Revoir la ligne</button>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div>
+          <button type="button" class="c-study-bar ${isExp ? "is-expanded" : ""}" data-toggle-study="${escHtml(study.id)}">
+            <span class="c-study-tag">ÉTUDE ${study.number}</span>
+            <span class="c-study-name">${escHtml(study.title)}</span>
+            <span class="${statusCls}">${statusSym}</span>
+          </button>
+          ${bodyHtml}
+        </div>
+      `;
+    })
+    .join("");
+
+  const pillsHtml = chapters
+    .map((item, idx) => {
+      const cp = getChapterProgress(history, item);
+      const tick = cp.quiz ? " 🏆" : ` (${cp.drilled}/${cp.total})`;
+      return `<button type="button" class="c-ch-pill ${idx === chIdx ? "is-active" : ""}" data-ch-idx="${idx}">Ch. ${item.number}${tick}</button>`;
+    })
+    .join("");
+
+  root.innerHTML = `
+    <div class="c-head">
+      <div class="c-avatar">${opening.color === "w" ? "♔" : "♚"}</div>
+      <div>
+        <h3 class="c-title">${escHtml(opening.name)}</h3>
+        <p class="c-sub">${opProg.masteredStudies}/${opProg.totalStudies} études maîtrisées · ${opProg.quizzesDone}/${opProg.totalChapters} quiz 🏆</p>
+      </div>
+    </div>
+    <div class="c-prog-wrap">
+      <div class="c-prog-meta"><span>Progression du cours</span><span>${opProg.percent}%</span></div>
+      <div class="c-prog-track"><div class="c-prog-fill" style="width:${opProg.percent}%"></div></div>
+    </div>
+    <div class="c-ch-nav">
+      <button type="button" class="c-arrow" data-ch-delta="-1" ${chIdx <= 0 ? "disabled" : ""} aria-label="Chapitre précédent">‹</button>
+      <div class="c-ch-card">
+        <div class="c-ch-banner">
+          <div class="c-ch-kicker">CHAPITRE ${ch.number} SUR ${chapters.length}</div>
+          <h4 class="c-ch-title">${escHtml(ch.title)}</h4>
+          <p class="c-ch-sub">${escHtml(ch.subtitle)}</p>
+        </div>
+        <div class="c-studies">${studiesHtml}</div>
+      </div>
+      <button type="button" class="c-arrow" data-ch-delta="1" ${chIdx >= chapters.length - 1 ? "disabled" : ""} aria-label="Chapitre suivant">›</button>
+    </div>
+    <div class="c-ch-pills">${pillsHtml}</div>
+  `;
+
+  root.querySelectorAll("[data-toggle-study]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sid = btn.dataset.toggleStudy;
+      courseUiState.expandedByChapter[chKey] = expandedId === sid ? null : sid;
+      renderCourseView();
+    });
+  });
+  root.querySelectorAll("[data-ch-delta]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      courseUiState.chapterByOpening[opening.id] = Math.max(0, Math.min(chapters.length - 1, chIdx + Number(btn.dataset.chDelta)));
+      renderCourseView();
+    });
+  });
+  root.querySelectorAll("[data-ch-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      courseUiState.chapterByOpening[opening.id] = Number(btn.dataset.chIdx);
+      renderCourseView();
+    });
+  });
+  root.querySelectorAll("[data-launch]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      const step = btn.dataset.launch;
+      const sid = btn.dataset.study;
+      const cid = btn.dataset.chapter;
+      const chapter = chapters.find((c) => c.id === cid);
+      const study = chapter?.studies?.find((s) => s.id === sid);
+      if (step === "learn" && chapter && study) startLearn(opening, chapter, study);
+      else if (step === "drill" && chapter && study) {
+        startDrill(opening, {
+          elo: Number($("elo").value || 1100),
+          targetMoves: study.user_moves_count || Math.floor(study.moves.length / 2),
+          targetVariationId: study.id,
+          forcedMoves: study.moves,
+          studyId: study.id,
+          chapterId: chapter.id,
+        });
+      } else if (step === "sparring" && chapter && study) startSparring(opening, chapter, study);
+      else if (step === "quiz" && chapter) startChapterQuiz(opening, chapter);
+    });
+  });
 }
 
 function saveHistory(history) {
@@ -234,8 +611,10 @@ function renderReworkList() {
 function setSetupTab(tab) {
   activeSetupTab = tab;
   document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+  $("tab-course").hidden = tab !== "course";
   $("tab-train").hidden = tab !== "train";
   $("tab-rework").hidden = tab !== "rework";
+  if (tab === "course") renderCourseView();
   if (tab === "rework") renderReworkList();
 }
 
@@ -263,6 +642,26 @@ function applyMode() {
   $("stars-total").hidden = !childMode;
   $("stars-total").textContent = `⭐ Tes étoiles : ${totalStars}`;
   if (childMode) setSetupTab("train");
+  else setSetupTab(activeSetupTab);
+}
+
+function pickSmartBotMove() {
+  const legal = game.moves({ verbose: true });
+  if (!legal.length) return null;
+  const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const center = new Set(["d4", "e4", "d5", "e5"]);
+  const scored = legal.map((mv) => {
+    let score = 0;
+    if (mv.captured) score += 10 * (val[mv.captured] || 1) - (val[mv.piece] || 1);
+    if (center.has(mv.to)) score += 3;
+    if (mv.san.includes("+")) score += 4;
+    if (mv.san === "O-O" || mv.san === "O-O-O") score += 6;
+    return { mv, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const pool = scored.slice(0, Math.min(3, scored.length));
+  const chosen = pool[Math.floor(Math.random() * pool.length)].mv;
+  return game.move(chosen.san);
 }
 
 function makeUciMove(uci) {
@@ -299,14 +698,197 @@ function pickOpponentMove() {
     }
   }
   if (session.phase === "game") {
-    const legal = game.moves({ verbose: true });
-    if (legal.length) {
-      const pick = legal[Math.floor(Math.random() * legal.length)];
-      const move = game.move(pick.san);
-      return { move, source: "Partie libre" };
-    }
+    const move = pickSmartBotMove();
+    if (move) return { move, source: "Bot local" };
   }
   return null;
+}
+
+function setNextStepButton(label, handler) {
+  const btn = $("next-step-btn");
+  nextStepAction = handler || null;
+  if (label && handler) {
+    btn.textContent = label;
+    btn.hidden = false;
+  } else {
+    btn.hidden = true;
+  }
+}
+
+function studyNoteForPly(opening, study, ply) {
+  const direct = study?.notes?.[String(ply)];
+  if (direct) return direct;
+  return opening?.nodes?.[fenKey(game.fen())]?.note || "";
+}
+
+function startLearn(opening, chapter, study) {
+  game = new Chess();
+  const studyMoves = [...(study.moves || [])];
+  const movesSan = [];
+  const movesUci = [];
+  let lastMove = null;
+
+  if (opening.color === "b" && studyMoves.length) {
+    const mv = makeUciMove(studyMoves[0]);
+    if (mv) {
+      movesSan.push(`1. ${mv.san}`);
+      movesUci.push(studyMoves[0]);
+      lastMove = studyMoves[0];
+    }
+  }
+
+  const ply = game.history().length;
+  const expectedUci = studyMoves[ply] || null;
+  const expectedSan = expectedUci ? uciToSan(expectedUci) : "";
+  const note = expectedUci ? studyNoteForPly(opening, study, ply) : "";
+
+  session = {
+    mode: "learn",
+    opening,
+    chapter,
+    study,
+    studyMoves,
+    userColor: opening.color,
+    userMoves: 0,
+    targetMoves: study.user_moves_count || Math.floor(studyMoves.length / 2),
+    movesSan,
+    movesUci,
+    lastMove,
+    hintMove: expectedUci,
+    wrongMove: null,
+    expectedSan,
+    phase: expectedUci ? "learn" : "complete",
+    statusKind: "",
+    statusText: expectedUci ? `Joue ${expectedSan} (${expectedUci.slice(0, 2)} → ${expectedUci.slice(2, 4)}). ${note}` : "Ligne complète.",
+  };
+
+  setNextStepButton(null, null);
+  $("setup").hidden = true;
+  $("trainer").hidden = false;
+  $("continue").hidden = true;
+  $("replay-btn").hidden = true;
+  $("hint-btn").hidden = true;
+  render();
+}
+
+function startSparring(opening, chapter, study) {
+  game = new Chess();
+  const movesSan = [];
+  const movesUci = [];
+  let lastMove = null;
+  for (const uci of study.moves || []) {
+    const turn = game.turn();
+    const num = Number(game.fen().split(" ")[5] || 1);
+    const mv = makeUciMove(uci);
+    if (!mv) break;
+    movesSan.push(formatMoveSan(turn, num, mv.san));
+    movesUci.push(uci);
+    lastMove = uci;
+  }
+
+  if (!game.isGameOver() && game.turn() !== opening.color) {
+    const turn = game.turn();
+    const num = Number(game.fen().split(" ")[5] || 1);
+    const mv = pickSmartBotMove();
+    if (mv) {
+      const u = `${mv.from}${mv.to}${mv.promotion || ""}`;
+      movesSan.push(formatMoveSan(turn, num, mv.san));
+      movesUci.push(u);
+      lastMove = u;
+    }
+  }
+
+  session = {
+    mode: "sparring",
+    opening,
+    chapter,
+    study,
+    userColor: opening.color,
+    sparringMoves: 0,
+    targetSparringMoves: 6,
+    sparringValidated: false,
+    movesSan,
+    movesUci,
+    lastMove,
+    hintMove: null,
+    wrongMove: null,
+    phase: "sparring",
+    statusKind: "",
+    statusText: `Position issue de ${study.title}. Joue 6 coups contre le bot pour valider le Sparring !`,
+  };
+
+  setNextStepButton(null, null);
+  $("setup").hidden = true;
+  $("trainer").hidden = false;
+  $("continue").hidden = true;
+  $("replay-btn").hidden = false;
+  $("hint-btn").hidden = true;
+  render();
+}
+
+function initQuizRound(opening, study) {
+  game = new Chess();
+  const studyMoves = [...(study.moves || [])];
+  const movesSan = [];
+  const movesUci = [];
+  let lastMove = null;
+  if (opening.color === "b" && studyMoves.length) {
+    const mv = makeUciMove(studyMoves[0]);
+    if (mv) {
+      movesSan.push(`1. ${mv.san}`);
+      movesUci.push(studyMoves[0]);
+      lastMove = studyMoves[0];
+    }
+  }
+  return {
+    study,
+    studyMoves,
+    totalUserMoves: study.user_moves_count || Math.floor(studyMoves.length / 2),
+    userMoves: 0,
+    movesSan,
+    movesUci,
+    lastMove,
+  };
+}
+
+function startChapterQuiz(opening, chapter) {
+  const queue = [...(chapter.studies || [])];
+  if (!queue.length) return;
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [queue[i], queue[j]] = [queue[j], queue[i]];
+  }
+  const firstRound = initQuizRound(opening, queue[0]);
+  session = {
+    mode: "quiz",
+    opening,
+    chapter,
+    userColor: opening.color,
+    elo: Number($("elo").value || 1100),
+    queue,
+    roundIndex: 0,
+    roundsClean: 0,
+    roundFailed: false,
+    currentFailed: false,
+    totalMistakes: 0,
+    round: firstRound,
+    movesSan: firstRound.movesSan,
+    movesUci: firstRound.movesUci,
+    lastMove: firstRound.lastMove,
+    hintMove: null,
+    wrongMove: null,
+    phase: "quiz",
+    statusKind: "",
+    statusText: `Ligne 1/${queue.length} : identifie la réponse adverse et joue ton répertoire sans erreur !`,
+  };
+
+  setNextStepButton(null, null);
+  $("setup").hidden = true;
+  $("trainer").hidden = false;
+  $("continue").hidden = true;
+  $("replay-btn").hidden = true;
+  $("hint-btn").hidden = true;
+  render();
 }
 
 function startDrill(opening, options = {}) {
@@ -314,11 +896,15 @@ function startDrill(opening, options = {}) {
   const targetMoves = options.targetMoves ?? Number($("limit").value);
   const targetVariationId = options.targetVariationId ?? ($("variation").value || null);
   const forcedMoves = options.forcedMoves || null;
+  const studyId = options.studyId || null;
+  const chapterId = options.chapterId || null;
 
   game = new Chess();
   session = {
     mode: "drill",
     opening,
+    studyId,
+    chapterId,
     userColor: opening.color,
     elo,
     targetMoves,
@@ -351,6 +937,7 @@ function startDrill(opening, options = {}) {
     }
   }
 
+  setNextStepButton(null, null);
   $("setup").hidden = true;
   $("trainer").hidden = false;
   $("continue").hidden = true;
@@ -382,6 +969,7 @@ function startRework(items) {
     statusKind: "",
     lastMove: first.movesUci?.at(-1) || null,
   };
+  setNextStepButton(null, null);
   $("setup").hidden = true;
   $("trainer").hidden = false;
   $("continue").hidden = true;
@@ -422,6 +1010,203 @@ function playMove(moveObj) {
   const moveNumBefore = Number(game.fen().split(" ")[5] || 1);
   const posKey = fenKey(game.fen());
   const posFen = game.fen();
+
+  if (session.mode === "learn" && session.phase === "learn") {
+    if (uci !== session.hintMove) {
+      session.wrongMove = uci;
+      session.statusKind = "is-error";
+      session.statusText = `Mode guidé : suis la flèche verte pour jouer ${session.expectedSan}.`;
+      render();
+      return;
+    }
+    const played = game.move(moveObj.san);
+    if (!played) return;
+    session.userMoves++;
+    session.wrongMove = null;
+    session.movesSan.push(formatMoveSan(turnBefore, moveNumBefore, played.san));
+    session.movesUci.push(uci);
+    session.lastMove = uci;
+    const anim = [uci];
+
+    const plyAfter = game.history().length;
+    if (plyAfter < session.studyMoves.length && game.turn() !== session.userColor) {
+      const oppTurn = game.turn();
+      const oppNum = Number(game.fen().split(" ")[5] || 1);
+      const oppUci = session.studyMoves[plyAfter];
+      const oppMv = makeUciMove(oppUci);
+      if (oppMv) {
+        session.movesSan.push(formatMoveSan(oppTurn, oppNum, oppMv.san));
+        session.movesUci.push(oppUci);
+        session.lastMove = oppUci;
+        anim.push(oppUci);
+      }
+    }
+
+    const nextPly = game.history().length;
+    if (nextPly < session.studyMoves.length && game.turn() === session.userColor) {
+      const nextUci = session.studyMoves[nextPly];
+      session.hintMove = nextUci;
+      session.expectedSan = uciToSan(nextUci);
+      const note = studyNoteForPly(session.opening, session.study, nextPly);
+      session.statusKind = "is-success";
+      session.statusText = `Bien ! Maintenant joue ${session.expectedSan} (${nextUci.slice(0, 2)} → ${nextUci.slice(2, 4)}). ${note}`;
+    } else {
+      session.hintMove = null;
+      session.phase = "complete";
+      markStudyStep(session.study.id, "learn");
+      session.statusKind = "is-success";
+      session.statusText = "Ligne découverte ! Le Drill mémoire est maintenant déverrouillé.";
+      setNextStepButton("Passer au Drill mémoire →", () => {
+        startDrill(session.opening, {
+          elo: Number($("elo").value || 1100),
+          targetMoves: session.study.user_moves_count || Math.floor(session.studyMoves.length / 2),
+          targetVariationId: session.study.id,
+          forcedMoves: session.study.moves,
+          studyId: session.study.id,
+          chapterId: session.chapter.id,
+        });
+      });
+      $("replay-btn").hidden = false;
+    }
+    render(anim);
+    return;
+  }
+
+  if (session.mode === "sparring" && session.phase === "sparring") {
+    const played = game.move(moveObj.san);
+    if (!played) return;
+    session.sparringMoves++;
+    session.movesSan.push(formatMoveSan(turnBefore, moveNumBefore, played.san));
+    session.movesUci.push(uci);
+    session.lastMove = uci;
+    const anim = [uci];
+    let replySan = "";
+    if (!game.isGameOver()) {
+      const oppTurn = game.turn();
+      const oppNum = Number(game.fen().split(" ")[5] || 1);
+      const oppMv = pickSmartBotMove();
+      if (oppMv) {
+        const oppUci = `${oppMv.from}${oppMv.to}${oppMv.promotion || ""}`;
+        replySan = oppMv.san;
+        session.movesSan.push(formatMoveSan(oppTurn, oppNum, oppMv.san));
+        session.movesUci.push(oppUci);
+        session.lastMove = oppUci;
+        anim.push(oppUci);
+      }
+    }
+    if (!session.sparringValidated && (session.sparringMoves >= session.targetSparringMoves || game.isGameOver())) {
+      session.sparringValidated = true;
+      markStudyStep(session.study.id, "sparring");
+      session.statusKind = "is-success";
+      session.statusText = "Sparring validé ! Tu peux continuer la partie librement ou revenir au parcours.";
+    } else {
+      session.statusKind = "";
+      session.statusText = replySan ? `Réponse du bot : ${replySan}. À toi de jouer !` : "À toi de jouer !";
+    }
+    render(anim);
+    return;
+  }
+
+  if (session.mode === "quiz" && session.phase === "quiz") {
+    const rnd = session.round;
+    const expectedUci = rnd.studyMoves[game.history().length];
+    const node = session.opening?.nodes?.[posKey];
+    const allowed = node?.best ? [...node.best] : [];
+    if (expectedUci && !allowed.includes(expectedUci)) allowed.unshift(expectedUci);
+    if (allowed.length && !allowed.includes(uci)) {
+      const bestUci = allowed[0];
+      const bestSan = uciToSan(bestUci);
+      if (!session.currentFailed) session.totalMistakes++;
+      session.currentFailed = true;
+      session.roundFailed = true;
+      session.hintMove = bestUci;
+      session.wrongMove = uci;
+      session.statusKind = "is-error";
+      session.statusText = `${moveObj.san} n'est pas le coup du répertoire. Joue ${bestSan} (${bestUci.slice(0, 2)} → ${bestUci.slice(2, 4)}). ${node?.note || ""}`;
+      recordMistake({
+        openingId: session.opening.id,
+        openingName: session.opening.name,
+        variationId: rnd.study.id,
+        variationLabel: rnd.study.title,
+        fen: posFen,
+        fenKey: posKey,
+        userColor: session.userColor,
+        movesSan: rnd.movesSan,
+        movesUci: rnd.movesUci,
+        playedSan: moveObj.san,
+        bestUci,
+        bestSan,
+        note: node?.note || "",
+        elo: session.elo,
+      });
+      render();
+      return;
+    }
+
+    if (!session.currentFailed) recordReworkSuccess(session.opening.id, posKey);
+    session.currentFailed = false;
+    session.hintMove = null;
+    session.wrongMove = null;
+    const played = game.move(moveObj.san);
+    if (!played) return;
+    rnd.userMoves++;
+    rnd.movesSan.push(formatMoveSan(turnBefore, moveNumBefore, played.san));
+    rnd.movesUci.push(uci);
+    rnd.lastMove = uci;
+    const anim = [uci];
+    let replySan = "";
+    const plyAfter = game.history().length;
+    if (plyAfter < rnd.studyMoves.length && game.turn() !== session.userColor) {
+      const oppTurn = game.turn();
+      const oppNum = Number(game.fen().split(" ")[5] || 1);
+      const oppUci = rnd.studyMoves[plyAfter];
+      const oppMv = makeUciMove(oppUci);
+      if (oppMv) {
+        replySan = oppMv.san;
+        rnd.movesSan.push(formatMoveSan(oppTurn, oppNum, oppMv.san));
+        rnd.movesUci.push(oppUci);
+        rnd.lastMove = oppUci;
+        anim.push(oppUci);
+      }
+    }
+
+    session.movesSan = rnd.movesSan;
+    session.movesUci = rnd.movesUci;
+    session.lastMove = rnd.lastMove;
+
+    if (game.history().length >= rnd.studyMoves.length || game.turn() !== session.userColor) {
+      const finishedTitle = rnd.study.title;
+      if (!session.roundFailed) session.roundsClean++;
+      session.roundIndex++;
+      if (session.roundIndex >= session.queue.length) {
+        session.phase = "complete";
+        const perfect = session.totalMistakes === 0 && session.roundsClean === session.queue.length;
+        if (perfect) markChapterQuiz(session.chapter.id);
+        session.statusKind = perfect ? "is-success" : "is-error";
+        session.statusText = perfect
+          ? `🏆 Quiz du chapitre validé sans erreur (${session.queue.length}/${session.queue.length}) !`
+          : `Quiz terminé : ${session.roundsClean}/${session.queue.length} ligne(s) sans faute (${session.totalMistakes} erreur(s)). Retente pour le trophée !`;
+        $("replay-btn").hidden = false;
+        render(anim);
+        return;
+      }
+      session.roundFailed = false;
+      session.currentFailed = false;
+      const nextRound = initQuizRound(session.opening, session.queue[session.roundIndex]);
+      session.round = nextRound;
+      session.movesSan = nextRound.movesSan;
+      session.movesUci = nextRound.movesUci;
+      session.lastMove = nextRound.lastMove;
+      session.statusKind = "is-success";
+      session.statusText = `Ligne validée (${finishedTitle}) ! Place à la ligne ${session.roundIndex + 1}/${session.queue.length}.`;
+      render();
+      return;
+    }
+    session.statusKind = "is-success";
+    session.statusText = `Bien joué (${played.san}) !${replySan ? ` Réponse : ${replySan}.` : ""}`;
+    render(anim);
+    return;
+  }
 
   if (session.mode === "rework" && session.phase === "rework") {
     const item = session.queue[session.index];
@@ -576,6 +1361,17 @@ function playMove(moveObj) {
       session.phase = "complete";
       if (!session.sessionSaved) {
         recordSessionSummary(session);
+        const sid = session.studyId || session.variationId;
+        const found = sid ? findStudyById(session.opening, sid) : null;
+        if (session.mistakesCount === 0 && found && session.userMoves >= Math.min(5, found.study.user_moves_count || 5)) {
+          markStudyStep(found.study.id, "drill");
+          const chProg = getChapterProgress(loadHistory(), found.chapter);
+          if (chProg.quizUnlocked && !chProg.quiz) {
+            setNextStepButton("Quiz du chapitre 🏆", () => startChapterQuiz(session.opening, found.chapter));
+          } else {
+            setNextStepButton("Passer au Sparring →", () => startSparring(session.opening, found.chapter, found.study));
+          }
+        }
         session.sessionSaved = true;
       }
       session.statusKind = session.mistakesCount === 0 ? "is-success" : "";
@@ -749,6 +1545,35 @@ function render(animationMoves = []) {
     $("progress-label").textContent = "Position";
     $("progress").textContent = `${idx}/${total}`;
     $("errors-count").textContent = session.currentFailed ? "1" : "0";
+  } else if (session.mode === "learn") {
+    $("opening-label").textContent = `DÉCOUVRIR · ${session.opening.name}`;
+    $("phase-title").textContent = session.study.title;
+    $("variation-meta").textContent = session.chapter.title;
+    $("score-label").textContent = "Mode";
+    $("score").textContent = "Guidé";
+    $("progress-label").textContent = "Coups";
+    $("progress").textContent = `${session.userMoves}/${session.targetMoves}`;
+    $("errors-count").textContent = "0";
+  } else if (session.mode === "sparring") {
+    $("opening-label").textContent = `SPARRING · ${session.opening.name}`;
+    $("phase-title").textContent = session.study.title;
+    $("variation-meta").textContent = `${session.chapter.title} · Bot local`;
+    $("score-label").textContent = "Statut";
+    $("score").textContent = session.sparringValidated ? "Validé ✓" : "En cours";
+    $("progress-label").textContent = "Coups";
+    $("progress").textContent = `${session.sparringMoves}/${session.targetSparringMoves}`;
+    $("errors-count").textContent = "—";
+  } else if (session.mode === "quiz") {
+    const total = session.queue.length;
+    const idx = Math.min(session.roundIndex + 1, total);
+    $("opening-label").textContent = `QUIZ · ${session.opening.name}`;
+    $("phase-title").textContent = session.phase === "complete" ? "Bilan du quiz" : session.chapter.title;
+    $("variation-meta").textContent = `Ligne ${idx}/${total} · Identifie la réponse adverse`;
+    $("score-label").textContent = "Sans faute";
+    $("score").textContent = `${session.roundsClean}/${total}`;
+    $("progress-label").textContent = "Ligne";
+    $("progress").textContent = `${idx}/${total}`;
+    $("errors-count").textContent = String(session.totalMistakes);
   } else {
     $("opening-label").textContent = session.opening.name;
     $("phase-title").textContent = session.phase === "complete" ? "Bilan de l'ouverture" : session.phase === "game" ? "Partie libre" : "Ouverture";
@@ -763,9 +1588,11 @@ function render(animationMoves = []) {
 
   const statusEl = $("status");
   statusEl.className = `status ${session.statusKind || ""}`.trim();
-  statusEl.textContent = game.isGameOver()
+  const displayStatus = game.isGameOver()
     ? `Partie terminée · ${game.isDraw() ? "Nulle" : "Échec et mat"}`
     : session.statusText;
+  statusEl.textContent = displayStatus;
+  speakText(displayStatus, false);
   $("move-log").innerHTML = `<strong>Coups :</strong> ${session.movesSan.join(" ") || "La partie commence"}`;
   animateMoves(previousRects, animationMoves);
 }
@@ -779,11 +1606,19 @@ function animateMoves(previousRects, moves) {
     piece.style.transition = "none";
     piece.style.transform = `translate(${start.left - end.left}px, ${start.top - end.top}px)`;
     piece.classList.add("animating");
-    window.setTimeout(() => requestAnimationFrame(() => {
-      piece.style.transition = "transform 220ms cubic-bezier(.2,.75,.25,1)";
+    piece.getBoundingClientRect();
+    const delay = index * 170;
+    const run = () => {
+      piece.style.transition = "transform 165ms cubic-bezier(.2,.8,.25,1)";
       piece.style.transform = "translate(0, 0)";
-    }), index * 250 + 30);
-    window.setTimeout(() => piece.classList.remove("animating"), index * 250 + 290);
+    };
+    if (delay > 0) window.setTimeout(() => requestAnimationFrame(run), delay);
+    else requestAnimationFrame(run);
+    window.setTimeout(() => {
+      piece.classList.remove("animating");
+      piece.style.transition = "";
+      piece.style.transform = "";
+    }, delay + 210);
   });
 }
 
@@ -850,10 +1685,14 @@ function updateSelection() {
 }
 
 function resetDrill() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  voiceState.lastSpoken = "";
   game = null;
   session = null;
+  setNextStepButton(null, null);
   $("trainer").hidden = true;
   $("setup").hidden = false;
+  renderCourseView();
   renderReworkList();
 }
 
@@ -1005,11 +1844,59 @@ async function init() {
   library = await response.json();
   openingsById = new Map(library.openings.map((op) => [op.id, op]));
 
-  for (const op of library.openings) $("opening").add(new Option(op.name, op.id));
+  for (const op of library.openings) {
+    $("opening").add(new Option(op.name, op.id));
+    $("course-opening").add(new Option(op.name, op.id));
+  }
   populateVariations();
+  renderCourseView();
   renderReworkList();
 
   $("opening").addEventListener("change", populateVariations);
+  $("course-opening").addEventListener("change", renderCourseView);
+  $("course-unlock-all").addEventListener("change", (event) => {
+    courseUiState.unlockAll = Boolean(event.target.checked);
+    renderCourseView();
+  });
+  $("next-step-btn").addEventListener("click", () => {
+    if (typeof nextStepAction === "function") nextStepAction();
+  });
+  updateVoiceToggleUI();
+  if ("speechSynthesis" in window) {
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+  $("voice-rate").value = String(voiceState.rate);
+  $("voice-rate-val").value = `${voiceState.rate.toFixed(2)}x`;
+  $("voice-pitch").value = String(voiceState.pitch);
+  $("voice-pitch-val").value = voiceState.pitch.toFixed(2);
+  $("voice-toggle").addEventListener("click", () => {
+    voiceState.enabled = !voiceState.enabled;
+    if (!voiceState.enabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    saveVoiceState();
+    updateVoiceToggleUI();
+  });
+  $("voice-select").addEventListener("change", (event) => {
+    voiceState.voiceURI = event.target.value;
+    saveVoiceState();
+  });
+  $("voice-rate").addEventListener("input", (event) => {
+    voiceState.rate = Number(event.target.value);
+    $("voice-rate-val").value = `${voiceState.rate.toFixed(2)}x`;
+    saveVoiceState();
+  });
+  $("voice-pitch").addEventListener("input", (event) => {
+    voiceState.pitch = Number(event.target.value);
+    $("voice-pitch-val").value = voiceState.pitch.toFixed(2);
+    saveVoiceState();
+  });
+  $("voice-test-btn").addEventListener("click", () => {
+    speakText("Bonjour ! Je suis ton coach vocal ChessAnal. Sur 1.e4 c6 2.d4 d5 3.e5, sors le fou en f5 avant de jouer e6 !", true);
+  });
+  $("speak-now-btn").addEventListener("click", () => {
+    const txt = $("status")?.textContent || "";
+    if (txt) speakText(txt, true);
+  });
   $("elo").addEventListener("input", () => {
     const val = Number($("elo").value);
     $("elo-value").value = String(val);
@@ -1023,6 +1910,7 @@ async function init() {
   $("start-rework-all").addEventListener("click", () => startRework(getUnmasteredMistakes()));
   $("clear-history").addEventListener("click", () => {
     localStorage.removeItem(HISTORY_KEY);
+    renderCourseView();
     renderReworkList();
   });
   document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => setSetupTab(btn.dataset.tab)));
@@ -1039,11 +1927,18 @@ async function init() {
     render();
   });
   $("replay-btn").addEventListener("click", () => {
-    if (session?.opening) {
+    if (!session?.opening) return;
+    if (session.mode === "learn") startLearn(session.opening, session.chapter, session.study);
+    else if (session.mode === "sparring") startSparring(session.opening, session.chapter, session.study);
+    else if (session.mode === "quiz") startChapterQuiz(session.opening, session.chapter);
+    else {
       startDrill(session.opening, {
         elo: session.elo,
         targetMoves: session.targetMoves,
         targetVariationId: session.targetVariationId,
+        forcedMoves: session.forcedMoves,
+        studyId: session.studyId,
+        chapterId: session.chapterId,
       });
     }
   });
@@ -1088,7 +1983,7 @@ async function init() {
     }
   });
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
   }
   applyMode();
 }
