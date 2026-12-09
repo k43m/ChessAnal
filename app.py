@@ -644,9 +644,190 @@ def _start_rework_session(items: list[dict]) -> None:
     }
 
 
-def render_chessboard(board: chess.Board, *, flipped: bool = False, size: int = 440) -> None:
-    svg = chess.svg.board(board, size=size, flipped=flipped).replace(f'width="{size}"', 'width="100%"')
-    components.html(svg, height=size + 25, scrolling=False)
+@st.fragment
+def _render_blunder_radar_review(radar: dict) -> None:
+    """Chess.com Game Review style interactive Blunder Radar replay (zero text input, zero spoiler)."""
+    blunders = radar.get("blunders") or []
+    if not blunders:
+        st.success("🧠 Cerveau galaxie ! Zéro grosse bêtise repérée par Professeur Âne dans ces parties !")
+        return
+
+    radar_sig = f"{radar.get('reviewed', 0)}_{len(blunders)}_{blunders[0].get('fen', '')}"
+    if st.session_state.get("_radar_sig") != radar_sig:
+        st.session_state["_radar_sig"] = radar_sig
+        st.session_state["_radar_idx"] = 0
+        st.session_state["_radar_states"] = {}
+
+    idx = max(0, min(int(st.session_state.get("_radar_idx", 0)), len(blunders) - 1))
+    states: dict[int, dict] = st.session_state.setdefault("_radar_states", {})
+    solved_count = sum(1 for s in states.values() if s.get("status") == "solved")
+
+    st.markdown(f"**Rejoue tes bêtises — Professeur Âne te donne une seconde chance ({solved_count}/{len(blunders)} corrigée{'s' if solved_count > 1 else ''})**")
+
+    # Compact selector + prev/next bar
+    nav_prev, nav_sel, nav_next = st.columns([1, 3.2, 1])
+    with nav_prev:
+        if st.button("← Précédente", key="radar_prev_btn", disabled=(idx == 0), width="stretch"):
+            st.session_state["_radar_idx"] = idx - 1
+            st.rerun(scope="fragment")
+    with nav_sel:
+        labels = []
+        for i, m in enumerate(blunders):
+            st_i = states.get(i, {}).get("status")
+            prefix = "✅" if st_i == "solved" else "👀" if st_i == "revealed" else f"{i + 1}."
+            labels.append(f"{prefix} {m['medal']} · {m['move_label']} vs {m['opponent']}")
+        chosen = st.selectbox(
+            "Choisir une bêtise",
+            options=list(range(len(blunders))),
+            index=idx,
+            format_func=lambda i: labels[i],
+            label_visibility="collapsed",
+            key="radar_jump_select",
+        )
+        if chosen != idx:
+            st.session_state["_radar_idx"] = chosen
+            st.rerun(scope="fragment")
+    with nav_next:
+        if st.button("Suivante →", key="radar_next_btn", disabled=(idx >= len(blunders) - 1), width="stretch"):
+            st.session_state["_radar_idx"] = idx + 1
+            st.rerun(scope="fragment")
+
+    mistake = blunders[idx]
+    st_entry = states.setdefault(
+        idx,
+        {
+            "status": "playing",  # playing | solved | revealed
+            "hint_level": 0,      # 0 = none, 1 = piece hint, 2 = full arrow
+            "attempt_uci": None,
+            "attempt_san": None,
+            "last_seq": None,
+            "anim_id": 0,
+            "anim_moves": [],
+        },
+    )
+
+    base_board = chess.Board(mistake["fen"])
+    best_uci = mistake.get("best_uci") or ""
+    best_san = mistake.get("best_san") or ""
+    played_uci = mistake.get("played_uci") or ""
+    is_solved = st_entry["status"] == "solved"
+    is_revealed = st_entry["status"] == "revealed"
+
+    display_board = base_board.copy()
+    last_move_sq = None
+    hint_arrow = None
+    wrong_arrow = None
+
+    if is_solved and best_uci:
+        try:
+            display_board.push(chess.Move.from_uci(best_uci))
+            last_move_sq = best_uci
+            hint_arrow = best_uci
+        except ValueError:
+            pass
+    elif is_revealed and best_uci:
+        hint_arrow = best_uci
+        wrong_arrow = played_uci or None
+    else:
+        wrong_arrow = st_entry.get("attempt_uci") or (played_uci or None)
+        if st_entry.get("hint_level", 0) >= 2 and best_uci:
+            hint_arrow = best_uci
+
+    with st.container(border=True):
+        cb, ci = st.columns([1.15, 1])
+        with cb:
+            move_uci, seq = interactive_chessboard(
+                display_board,
+                flipped=(mistake.get("color") == "b"),
+                key=f"radar_board_{radar_sig}_{idx}",
+                last_move=last_move_sq,
+                hint_move=hint_arrow,
+                wrong_move=wrong_arrow,
+                animation_moves=st_entry.get("anim_moves", []),
+                animation_id=st_entry.get("anim_id", 0),
+            )
+
+        with ci:
+            st.markdown(f"### {mistake['medal']}")
+            st.caption(
+                f"Partie contre **{mistake['opponent']}** ({mistake['date']}) · "
+                f"Tu jouais les **{mistake.get('color_label', 'Blancs')}** · "
+                f"Coup joué : **{mistake['move_label']}**"
+            )
+
+            if is_solved:
+                st.success(f"🧠 **Cerveau galaxie !** Tu as trouvé **{best_san}** sur l'échiquier !")
+                st.info(f"🐴 {mistake['explanation']}")
+            elif is_revealed:
+                st.warning(f"👀 **Solution de Professeur Âne : {best_san}** (flèche verte)")
+                st.info(f"🐴 {mistake['explanation']}")
+            else:
+                if st_entry.get("attempt_san"):
+                    st.error(
+                        f"**{st_entry['attempt_san']}** n'est pas le meilleur coup ici. "
+                        "Réessaie directement sur l'échiquier ou demande un indice !"
+                    )
+                else:
+                    st.warning(
+                        f"Dans la partie, tu as joué **{mistake['move_label']}** (flèche rouge). "
+                        "Joue un meilleur coup directement sur l'échiquier !"
+                    )
+
+                if st_entry.get("hint_level", 0) >= 1 and best_uci:
+                    from_sq = best_uci[:2]
+                    piece = base_board.piece_at(chess.parse_square(from_sq))
+                    piece_fr = {
+                        chess.PAWN: "un pion",
+                        chess.KNIGHT: "ton cavalier",
+                        chess.BISHOP: "ton fou",
+                        chess.ROOK: "ta tour",
+                        chess.QUEEN: "ta dame",
+                        chess.KING: "ton roi",
+                    }.get(piece.piece_type if piece else 0, "une pièce")
+                    st.info(f"💡 Indice : regarde ce que peut faire **{piece_fr}** en **{from_sq}** !")
+
+            b1, b2, b3 = st.columns(3)
+            with b1:
+                if not is_solved and not is_revealed:
+                    if st.button("💡 Indice", key=f"radar_hint_{idx}", width="stretch"):
+                        st_entry["hint_level"] = min(2, st_entry.get("hint_level", 0) + 1)
+                        st.rerun(scope="fragment")
+                else:
+                    if st.button("🔄 Réessayer", key=f"radar_retry_{idx}", width="stretch"):
+                        st_entry.update(status="playing", hint_level=0, attempt_uci=None, attempt_san=None, anim_moves=[])
+                        st.rerun(scope="fragment")
+            with b2:
+                if not is_solved and not is_revealed:
+                    if st.button("👀 Solution", key=f"radar_sol_{idx}", width="stretch"):
+                        st_entry["status"] = "revealed"
+                        st.rerun(scope="fragment")
+            with b3:
+                if idx < len(blunders) - 1 and (is_solved or is_revealed):
+                    if st.button("Suivante →", type="primary", key=f"radar_next_card_{idx}", width="stretch"):
+                        st.session_state["_radar_idx"] = idx + 1
+                        st.rerun(scope="fragment")
+
+    # Handle interactive move played on the board
+    if not is_solved and move_uci and seq and seq != st_entry.get("last_seq"):
+        st_entry["last_seq"] = seq
+        try:
+            user_move = chess.Move.from_uci(move_uci)
+        except ValueError:
+            user_move = None
+        if user_move and user_move in base_board.legal_moves:
+            test_board = base_board.copy()
+            test_board.push(user_move)
+            if move_uci == best_uci or test_board.is_checkmate():
+                st_entry["status"] = "solved"
+                st_entry["attempt_uci"] = None
+                st_entry["attempt_san"] = None
+                st_entry["anim_moves"] = [move_uci]
+                st_entry["anim_id"] = st_entry.get("anim_id", 0) + 1
+            else:
+                st_entry["attempt_uci"] = move_uci
+                st_entry["attempt_san"] = base_board.san(user_move)
+                st_entry["anim_moves"] = []
+            st.rerun(scope="fragment")
 
 
 def interactive_chessboard(
@@ -2291,31 +2472,7 @@ if games:
                     for gm in radar["galaxy_moves"]:
                         st.markdown(f"- **{gm['move_label']}** (vs {gm['opponent']}) — {gm['explanation']}")
 
-            blunders = radar["blunders"]
-            if blunders:
-                st.markdown("**Rejoue tes bêtises — Professeur Âne te donne une seconde chance :**")
-                for index, mistake in enumerate(blunders, start=1):
-                    with st.expander(f"{mistake['medal']} · {mistake['move_label']} vs {mistake['opponent']} ({mistake['date']})"):
-                        cb, ci = st.columns([1, 1.1])
-                        with cb:
-                            render_chessboard(chess.Board(mistake["FEN" if "FEN" in mistake else "fen"]), flipped=(mistake["color"] == "b"), size=380)
-                        with ci:
-                            st.markdown(f"### {mistake['medal']}")
-                            st.warning(mistake["explanation"])
-                            answer = st.text_input("Quel coup aurais-tu dû jouer ? (SAN)", key=f"radar_ans_{index}", placeholder="ex. Nf3")
-                            if st.button("Vérifier", key=f"radar_chk_{index}") and answer.strip():
-                                try:
-                                    b_tmp = chess.Board(mistake["fen"])
-                                    st.session_state[f"radar_ok_{index}"] = b_tmp.parse_san(answer.strip()) == b_tmp.parse_san(mistake["best_san"])
-                                except ValueError:
-                                    st.session_state[f"radar_ok_{index}"] = False
-                            if f"radar_ok_{index}" in st.session_state:
-                                if st.session_state[f"radar_ok_{index}"]:
-                                    st.success("🧠 Cerveau galaxie ! Tu as corrigé la bêtise !")
-                                else:
-                                    st.info(f"Pas encore ! Professeur Âne recommandait **{mistake['best_san']}**.")
-            else:
-                st.success("🧠 Cerveau galaxie ! Zéro grosse bêtise repérée par Professeur Âne dans ces parties !")
+            _render_blunder_radar_review(radar)
     else:
         st.caption("Pour lancer le Détecteur de bêtises, renseigne le chemin d’un exécutable Stockfish dans la barre latérale.")
 

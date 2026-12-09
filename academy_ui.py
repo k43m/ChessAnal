@@ -66,20 +66,20 @@ _BLUNDER_CHECK_CSS = """
 .bc-timer-fill.is-urgent { background: linear-gradient(90deg, #d9383a, #e07a3f); }
 .bc-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 720px) { .bc-grid { grid-template-columns: 1fr; } }
-.bc-board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 8px; overflow: hidden; border: 2px solid #4a3b2a; user-select: none; }
+.bc-board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 4px; overflow: hidden; border: 1px solid #526c43; box-shadow: 0 5px 16px #17211a24; user-select: none; }
 .bc-sq { position: relative; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; }
-.bc-sq.light { background: #ece4d2; }
-.bc-sq.dark { background: #8c6e52; }
-.bc-sq.last { background: #d4b94c; }
+.bc-sq.light { background: #eeeed2; }
+.bc-sq.dark { background: #769656; }
+.bc-sq.last { background: #c9d34a; }
 .bc-sq.hit { box-shadow: inset 0 0 0 5px #22c55e; background: #22c55e55; }
 .bc-sq.miss { box-shadow: inset 0 0 0 5px #ef4444; background: #ef444455; }
 .bc-sq.target-reveal { box-shadow: inset 0 0 0 5px #e8b85a; background: rgba(232,184,90,0.42); }
-.bc-sq img { width: 86%; height: 86%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 1px #0007); }
+.bc-sq img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 1px #0008); }
 .bc-coord { position: absolute; font: 700 10px/1 system-ui, sans-serif; pointer-events: none; }
 .bc-coord.r { top: 2px; left: 3px; }
 .bc-coord.f { bottom: 2px; right: 3px; }
-.bc-coord.on-d { color: #ece4d2; }
-.bc-coord.on-l { color: #8c6e52; }
+.bc-coord.on-d { color: #eeeed2; }
+.bc-coord.on-l { color: #769656; }
 .bc-side { display: flex; flex-direction: column; gap: 12px; }
 .bc-prompt { padding: 13px 14px; border-radius: 13px; background: #231c16; border: 1px solid #463729; font-size: 14px; font-weight: 750; color: #fbf4e6; line-height: 1.45; }
 .bc-prompt.is-ok { border-color: #52b788; background: rgba(82,183,136,0.12); color: #b7f5cf; }
