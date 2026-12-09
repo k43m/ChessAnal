@@ -1,11 +1,13 @@
-const VERSION = "chessanal-pwa-v15";
+const VERSION = "chessanal-pwa-v16";
 const PIECE_ASSETS = ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"].map((piece) => `./pieces/wood/${piece}.png`);
 const SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
+  "./academy_ui.js",
   "./opening_library.json",
+  "./academy_content.json",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",

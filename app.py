@@ -23,7 +23,9 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
+from academy_ui import render_academy_ui
 from achievements import evaluate_gamification
+from blunder_radar import fetch_lichess_games, run_blunder_radar
 from chessly_course_ui import chessly_course_navigator
 from gist_sync import (
     DEFAULT_PROFILE,
@@ -1666,8 +1668,9 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
     unmastered = get_unmastered_mistakes(history)
     weak_summary = get_weak_openings_summary(history)
 
-    tab_course, tab_trophies, tab_train, tab_rework, tab_history = st.tabs([
+    tab_course, tab_academy, tab_trophies, tab_train, tab_rework, tab_history = st.tabs([
         "Parcours (Bibliothèque)",
+        "Académie <1400",
         f"Trophées ({gam['unlocked_count']}/{gam['total_count']})",
         "Entraînement libre",
         f"À retravailler ({len(unmastered)})",
@@ -1675,6 +1678,21 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
     ])
 
     with tab_course:
+        with st.container(border=True):
+            st.markdown("**🎯 Pack Anti-Prise de Tête (< 1400 ELO)** — 3 ouvertures simples axées sur les plans de jeu :")
+            pk1, pk2, pk3 = st.columns(3)
+            with pk1:
+                if st.button("⬜ Blancs · Système de Londres", key="pack_london", width="stretch"):
+                    st.session_state["course_opening_choice"] = "Système de Londres · Blancs"
+                    st.rerun(scope="fragment")
+            with pk2:
+                if st.button("⬛ Noirs vs 1.e4 · Caro-Kann", key="pack_caro", width="stretch"):
+                    st.session_state["course_opening_choice"] = "Défense Caro-Kann · Noirs"
+                    st.rerun(scope="fragment")
+            with pk3:
+                if st.button("⬛ Noirs vs 1.d4 · Défense Slave", key="pack_slav", width="stretch"):
+                    st.session_state["course_opening_choice"] = "Défense Slave · Noirs"
+                    st.rerun(scope="fragment")
         c_open, c_elo, c_unlock = st.columns([2.1, 1.3, 1.1])
         with c_open:
             course_opening_name = st.selectbox(
@@ -1768,6 +1786,9 @@ def opening_training_ui(engine_path: str, depth: int, *, child_mode: bool = Fals
                 elif step == "quiz" and ch_obj:
                     _start_chapter_quiz_session(course_opening, ch_obj, elo=course_elo)
                     st.rerun(scope="fragment")
+
+    with tab_academy:
+        render_academy_ui(interactive_chessboard)
 
     with tab_trophies:
         rank = gam["rank"]
@@ -2004,7 +2025,8 @@ with st.sidebar:
         st.link_button("Ouvrir les mini-jeux 🎮", "https://k43m.github.io/ChessAnal/?junior=1", width="stretch")
     else:
         st.header("Tes parties")
-        username = st.text_input("Pseudo Chess.com", value=DEFAULT_USERNAME, placeholder="ex. hikaru").strip()
+        platform = st.segmented_control("Plateforme", ["Chess.com", "Lichess"], default="Chess.com", key="import_platform")
+        username = st.text_input(f"Pseudo {platform or 'Chess.com'}", value=DEFAULT_USERNAME, placeholder="ex. HK43M").strip()
         months = st.slider("Mois à importer", min_value=1, max_value=24, value=6)
         max_games = st.slider("Nombre maximum de parties", min_value=25, max_value=500, value=150, step=25)
         fetch = st.button("Charger mes parties", type="primary", width="stretch")
@@ -2192,11 +2214,16 @@ st.divider()
 
 if fetch:
     if not username or not re.fullmatch(r"[A-Za-z0-9_-]+", username):
-        st.error("Entre un pseudo Chess.com valide.")
+        st.error("Entre un pseudo valide.")
     else:
         try:
-            with st.spinner("Récupération des archives Chess.com…"):
-                games = load_games(username, months, max_games)
+            active_platform = st.session_state.get("import_platform") or "Chess.com"
+            if active_platform == "Lichess":
+                with st.spinner("Récupération des parties Lichess…"):
+                    games = fetch_lichess_games(username, max_games)
+            else:
+                with st.spinner("Récupération des archives Chess.com…"):
+                    games = load_games(username, months, max_games)
             st.session_state.games = games
             st.session_state.username = username
         except (requests.RequestException, ValueError) as exc:
@@ -2262,45 +2289,56 @@ if games:
         st.markdown(f"- {idea}")
 
     if engine_path:
-        if st.button("Analyser les coups avec Stockfish"):
+        st.subheader("🔍 Détecteur de bêtises du Professeur Âne (Blunder Radar)")
+        st.caption("Professeur Âne passe tes parties à la loupe et distribue ses médailles sans jargon de moteur !")
+        if st.button("Lancer le Détecteur de bêtises", type="primary", icon=":material/search:"):
             try:
-                with st.spinner("Stockfish analyse les parties… cela peut prendre quelques minutes."):
-                    reviewed, cp_losses, blunders = engine_review(games, username, engine_path, depth, engine_count)
-                st.session_state.engine_result = (reviewed, cp_losses, blunders)
+                with st.spinner("Professeur Âne sort sa loupe et examine tes coups…"):
+                    radar = run_blunder_radar(games, username, engine_path, depth, engine_count)
+                st.session_state.blunder_radar_result = radar
             except (OSError, RuntimeError, chess.engine.EngineError) as exc:
                 st.error(f"Stockfish n’a pas pu démarrer : {exc}")
-        if "engine_result" in st.session_state:
-            reviewed, cp_losses, blunders = st.session_state.engine_result
-            st.write(f"{reviewed} positions examinées · perte moyenne estimée sur tes coups : {sum(cp_losses) / max(len(cp_losses), 1) / 100:.2f} pions")
-            st.caption("Repérage indicatif : une perte d’au moins 2,5 pions est listée. La profondeur choisie et les positions tactiques influencent les estimations.")
+        if "blunder_radar_result" in st.session_state:
+            radar = st.session_state.blunder_radar_result
+            r1, r2, r3, r4 = st.columns(4)
+            r1.metric("Coups examinés", radar["reviewed"])
+            r2.metric("Bêtises repérées", len(radar["blunders"]))
+            r3.metric("Coups Cerveau galaxie", len(radar["galaxy_moves"]))
+            r4.metric("Parties sans bêtise", f"{radar['clean_games']}/{radar['games_analyzed']}")
+
+            if radar["galaxy_moves"]:
+                with st.container(border=True):
+                    st.markdown("**🧠 Médailles Cerveau galaxie**")
+                    for gm in radar["galaxy_moves"]:
+                        st.markdown(f"- **{gm['move_label']}** (vs {gm['opponent']}) — {gm['explanation']}")
+
+            blunders = radar["blunders"]
             if blunders:
-                st.markdown("**Rejoue tes erreurs** — avant de regarder la solution, cherche un meilleur coup dans chaque position.")
+                st.markdown("**Rejoue tes bêtises — Professeur Âne te donne une seconde chance :**")
                 for index, mistake in enumerate(blunders, start=1):
-                    with st.expander(f"Position {index} · {mistake['Date']} · coup {mistake['Coup joué']} · perte {mistake['Perte estimée']}"):
-                        render_chessboard(chess.Board(mistake["FEN"]), size=420)
-                        answer = st.text_input("Quel coup choisirais-tu ? (notation SAN)", key=f"answer_{index}", placeholder="ex. Nf3")
-                        if st.button("Vérifier mon coup", key=f"check_{index}") and answer.strip():
-                            try:
-                                selected_move = chess.Board(mistake["FEN"]).parse_san(answer.strip())
-                                best_move = chess.Board(mistake["FEN"]).parse_san(mistake["Meilleur coup moteur"])
-                                st.session_state[f"answer_result_{index}"] = selected_move == best_move
-                            except ValueError:
-                                st.session_state[f"answer_result_{index}"] = False
-                        if f"answer_result_{index}" in st.session_state:
-                            if st.session_state[f"answer_result_{index}"]:
-                                st.success("Exact, tu as trouvé le meilleur coup du moteur !")
-                            else:
-                                st.info("Ce n’est pas le meilleur coup moteur. Tu peux regarder la solution ci-dessous.")
-                        if st.button("Afficher le meilleur coup", key=f"solution_{index}"):
-                            st.session_state[f"show_solution_{index}"] = True
-                        if st.session_state.get(f"show_solution_{index}"):
-                            st.success(f"Le moteur recommande **{mistake['Meilleur coup moteur']}**. Ton coup joué était {mistake['Coup joué'].split('...', 1)[-1].split('.', 1)[-1]}.")
-                st.markdown("**Coups repérés par le moteur**")
-                st.dataframe(pd.DataFrame(blunders).drop(columns="FEN"), width="stretch", hide_index=True)
+                    with st.expander(f"{mistake['medal']} · {mistake['move_label']} vs {mistake['opponent']} ({mistake['date']})"):
+                        cb, ci = st.columns([1, 1.1])
+                        with cb:
+                            render_chessboard(chess.Board(mistake["FEN" if "FEN" in mistake else "fen"]), flipped=(mistake["color"] == "b"), size=380)
+                        with ci:
+                            st.markdown(f"### {mistake['medal']}")
+                            st.warning(mistake["explanation"])
+                            answer = st.text_input("Quel coup aurais-tu dû jouer ? (SAN)", key=f"radar_ans_{index}", placeholder="ex. Nf3")
+                            if st.button("Vérifier", key=f"radar_chk_{index}") and answer.strip():
+                                try:
+                                    b_tmp = chess.Board(mistake["fen"])
+                                    st.session_state[f"radar_ok_{index}"] = b_tmp.parse_san(answer.strip()) == b_tmp.parse_san(mistake["best_san"])
+                                except ValueError:
+                                    st.session_state[f"radar_ok_{index}"] = False
+                            if f"radar_ok_{index}" in st.session_state:
+                                if st.session_state[f"radar_ok_{index}"]:
+                                    st.success("🧠 Cerveau galaxie ! Tu as corrigé la bêtise !")
+                                else:
+                                    st.info(f"Pas encore ! Professeur Âne recommandait **{mistake['best_san']}**.")
             else:
-                st.success("Aucun coup au-dessus du seuil choisi dans cet échantillon.")
+                st.success("🧠 Cerveau galaxie ! Zéro grosse bêtise repérée par Professeur Âne dans ces parties !")
     else:
-        st.caption("Pour repérer les erreurs coup par coup, renseigne le chemin d’un exécutable Stockfish dans la barre latérale.")
+        st.caption("Pour lancer le Détecteur de bêtises, renseigne le chemin d’un exécutable Stockfish dans la barre latérale.")
 
     st.subheader("Parties récentes")
     st.dataframe(df.head(50), width="stretch", hide_index=True)

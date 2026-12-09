@@ -1,4 +1,5 @@
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
+import { createAcademyController } from "./academy_ui.js";
 
 const $ = (id) => document.getElementById(id);
 const HISTORY_KEY = "chessanal-opening-history";
@@ -20,6 +21,7 @@ let suppressClick = false;
 let childMode = localStorage.getItem("chessanal-child-mode") === "true" || new URLSearchParams(location.search).get("junior") === "1";
 let totalStars = Number(localStorage.getItem("chessanal-stars") || 0);
 let activeSetupTab = "course";
+let academyCtrl = null;
 const courseUiState = { chapterByOpening: {}, expandedByChapter: {}, unlockAll: false };
 let nextStepAction = null;
 const VOICE_KEY = "chessanal-voice-settings";
@@ -1469,10 +1471,16 @@ function setSetupTab(tab) {
   activeSetupTab = tab;
   document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
   $("tab-course").hidden = tab !== "course";
+  $("tab-academy").hidden = tab !== "academy";
   $("tab-trophies").hidden = tab !== "trophies";
   $("tab-train").hidden = tab !== "train";
   $("tab-rework").hidden = tab !== "rework";
+  if (tab !== "academy" && academyCtrl) academyCtrl.stop();
   if (tab === "course") renderCourseView();
+  if (tab === "academy") {
+    if (!academyCtrl) academyCtrl = createAcademyController($("academy-root"));
+    academyCtrl.loadAndRender().catch((err) => console.error(err));
+  }
   if (tab === "trophies") renderTrophiesView();
   if (tab === "rework") renderReworkList();
 }
@@ -2795,6 +2803,15 @@ async function init() {
     renderReworkList();
   });
   document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => setSetupTab(btn.dataset.tab)));
+  document.querySelectorAll("[data-pack-op]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const opId = btn.dataset.packOp;
+      if (openingsById.has(opId)) {
+        $("course-opening").value = opId;
+        renderCourseView();
+      }
+    });
+  });
   $("hint-btn").addEventListener("click", () => {
     if (!session || session.phase === "complete") return;
     const expected = getExpectedForCurrentPosition();

@@ -38,16 +38,28 @@
         <button class="game-card" data-game="queen"><span>⭐</span><strong>La chasse aux étoiles</strong><small>Guide la dame jusqu’à tous les trésors.</small></button>
       </div>
       <div id="opening-setup">
-        <div class="tabs tabs-4" id="setup-tabs">
+        <div class="tabs tabs-5" id="setup-tabs">
           <button type="button" class="tab active" data-tab="course">Parcours</button>
+          <button type="button" class="tab" data-tab="academy">🎓 &lt;1400</button>
           <button type="button" class="tab" data-tab="trophies">🏆 <span id="trophies-badge" class="badge">0</span></button>
           <button type="button" class="tab" data-tab="train">Libre</button>
           <button type="button" class="tab" data-tab="rework">Erreurs <span id="rework-badge" class="badge">0</span></button>
+        </div>
+        <div id="tab-academy" hidden>
+          <div id="academy-root"></div>
         </div>
         <div id="tab-trophies" hidden>
           <div id="trophies-root" class="trophies-root"></div>
         </div>
         <div id="tab-course">
+          <div class="starter-pack">
+            <span class="starter-label">🎯 Pack Anti-Prise de Tête (&lt;1400)</span>
+            <div class="starter-btns">
+              <button type="button" class="starter-btn" data-pack-op="london">⬜ Londres</button>
+              <button type="button" class="starter-btn" data-pack-op="caro">⬛ Caro-Kann</button>
+              <button type="button" class="starter-btn" data-pack-op="slav">⬛ Slave</button>
+            </div>
+          </div>
           <div class="course-toolbar">
             <div class="course-toolbar-select">
               <label for="course-opening">Ouverture à maîtriser</label>
