@@ -239,20 +239,17 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
     else:
         st.info("La phase d’ouverture est terminée. Les coups suivants ne comptent plus dans la note.")
 
-    board_col, moves_col = st.columns([1, 1])
-    with board_col:
-        move_uci = interactive_chessboard(
-            board,
-            flipped=(user_color == chess.BLACK),
-            key=f"playboard_{current['user_moves']}_{len(current['moves'])}",
-        )
-    with moves_col:
-        st.markdown("**Coups joués**")
-        st.code(" ".join(current["moves"]) or "La partie commence", language=None)
-        if current["records"]:
-            last_record = current["records"][-1]
-            line_status = " · dans la ligne de référence" if last_record["follows_reference"] else " · écart à la ligne" if last_record["follows_reference"] is False else ""
-            st.caption(f"Dernier coup : {last_record['san']} · {last_record['label']} ({last_record['loss_cp'] / 100:.2f} pion de perte estimée), meilleur choix moteur : {last_record['best_san']}{line_status}")
+    move_uci = interactive_chessboard(
+        board,
+        flipped=(user_color == chess.BLACK),
+        key=f"playboard_{current['user_moves']}_{len(current['moves'])}",
+    )
+    st.markdown("**Coups joués**")
+    st.code(" ".join(current["moves"]) or "La partie commence", language=None)
+    if current["records"]:
+        last_record = current["records"][-1]
+        line_status = " · dans la ligne de référence" if last_record["follows_reference"] else " · écart à la ligne" if last_record["follows_reference"] is False else ""
+        st.caption(f"Dernier coup : {last_record['san']} · {last_record['label']} ({last_record['loss_cp'] / 100:.2f} pion de perte estimée), meilleur choix moteur : {last_record['best_san']}{line_status}")
 
     if current["opening_complete"] and not current["continued"]:
         average = sum(current["ratings"]) / max(len(current["ratings"]), 1)
