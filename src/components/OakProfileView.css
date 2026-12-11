@@ -1,0 +1,556 @@
+/* ==========================================================================
+   ChessNuts OakProfileView Component (Spec 05 & Spec 07)
+   4-Stage Evolution Gallery, Weekly Blunder Jar, OakShop & Achievements Grid
+   ========================================================================== */
+
+.cn-oak {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cn-space-4) var(--cn-space-4) calc(84px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+  overflow-x: hidden;
+}
+
+.cn-oak *,
+.cn-oak *::before,
+.cn-oak *::after {
+  box-sizing: border-box;
+}
+
+.cn-oak__shell {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-5);
+}
+
+/* ---- Header & Balances ---- */
+.cn-oak__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-2);
+}
+
+.cn-oak__title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-2xl);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.15;
+}
+
+.cn-oak__balances {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cn-oak__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+}
+
+.cn-oak__pill.is-nuts {
+  border-color: rgba(232, 184, 90, 0.45);
+  color: var(--cn-text-accent);
+}
+
+.cn-oak__pill.is-shield {
+  border-color: var(--cn-border-teal);
+  color: var(--cn-text-teal);
+}
+
+.cn-oak__toast {
+  padding: 10px 14px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+[data-theme='light'] .cn-oak__toast {
+  color: var(--cn-forest-800);
+}
+
+/* ---- Shared Section Header ---- */
+.cn-oak__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+}
+
+.cn-oak__section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cn-oak__section-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+}
+
+.cn-oak__section-sub {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-secondary);
+  line-height: 1.4;
+}
+
+/* ---- 4-Stage Acorn-to-Oak Gallery ---- */
+.cn-oak__stages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cn-oak__stage-card {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 1.5px solid var(--cn-border-default);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.cn-oak__stage-card.is-current {
+  border-color: var(--cn-stage-border, var(--cn-acorn-500));
+  background:
+    radial-gradient(circle at 50% 18%, var(--cn-stage-glow, rgba(232, 184, 90, 0.28)), transparent 65%),
+    var(--cn-bg-surface-elevated);
+  box-shadow: 0 0 20px var(--cn-stage-glow, rgba(232, 184, 90, 0.25));
+}
+
+.cn-oak__stage-card.is-locked {
+  opacity: 0.62;
+}
+
+.cn-oak__stage-art-wrap {
+  width: 68px;
+  height: 68px;
+  padding: 3px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 2px solid var(--cn-stage-border, var(--cn-border-strong));
+  overflow: hidden;
+}
+
+.cn-oak__stage-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: calc(var(--cn-radius-md) - 4px);
+  object-fit: cover;
+}
+
+.cn-oak__stage-card.is-locked .cn-oak__stage-img {
+  filter: grayscale(0.75) brightness(0.75);
+}
+
+.cn-oak__stage-badge {
+  padding: 2px 8px;
+  border-radius: var(--cn-radius-pill);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.cn-oak__stage-badge.is-current {
+  background: var(--cn-acorn-500);
+  color: var(--cn-wood-950);
+}
+
+.cn-oak__stage-badge.is-done {
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-border-forest);
+  color: var(--cn-forest-200);
+}
+
+[data-theme='light'] .cn-oak__stage-badge.is-done {
+  color: var(--cn-forest-800);
+}
+
+.cn-oak__stage-badge.is-locked {
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-muted);
+}
+
+.cn-oak__stage-name {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.2;
+}
+
+.cn-oak__stage-elo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cn-text-muted);
+}
+
+/* ---- Weekly Blunder Jar Card ---- */
+.cn-oak__jar-card {
+  padding: var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background: linear-gradient(148deg, var(--cn-bg-surface-forest) 0%, var(--cn-bg-surface) 66%);
+  border: 1.5px solid var(--cn-border-forest);
+  box-shadow: var(--cn-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+}
+
+.cn-oak__jar-top {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+}
+
+.cn-oak__jar-vessel {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--cn-radius-lg);
+  background: rgba(232, 184, 90, 0.14);
+  border: 2px solid var(--cn-acorn-500);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cn-oak__jar-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.cn-oak__jar-count {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-acorn-500);
+  border: 2px solid var(--cn-bg-surface);
+  color: var(--cn-wood-950);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cn-oak__jar-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cn-oak__jar-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+}
+
+.cn-oak__jar-sub {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  color: var(--cn-text-accent);
+  line-height: 1.35;
+}
+
+.cn-oak__jar-coach {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-2);
+  padding-top: var(--cn-space-2);
+  border-top: 1px solid var(--cn-border-subtle);
+}
+
+.cn-oak__jar-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--cn-radius-sm);
+  object-fit: cover;
+  border: 2px solid var(--cn-acorn-500);
+  flex-shrink: 0;
+}
+
+.cn-oak__jar-quote {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--cn-text-secondary);
+}
+
+/* ---- Visual Cosmetics Shop (OakShop) ---- */
+.cn-oak__shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cn-oak__shop-card {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cn-oak__shop-card.is-equipped {
+  border-color: var(--cn-forest-400);
+  background: linear-gradient(135deg, rgba(45, 117, 84, 0.14), var(--cn-bg-surface));
+}
+
+.cn-oak__shop-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+}
+
+.cn-oak__shop-swatch {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--cn-radius-sm);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  border: 2px solid var(--cn-border-strong);
+  flex-shrink: 0;
+}
+
+.cn-oak__shop-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 2px solid var(--cn-border-strong);
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.cn-oak__shop-icon.is-frame_gold_glasses {
+  border-color: var(--cn-acorn-400);
+  box-shadow: 0 0 12px rgba(232, 184, 90, 0.3);
+}
+
+.cn-oak__shop-icon.is-frame_oak_crown {
+  border-color: var(--cn-forest-400);
+  box-shadow: 0 0 12px rgba(91, 180, 125, 0.3);
+}
+
+.cn-oak__shop-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cn-oak__shop-name {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.2;
+}
+
+.cn-oak__shop-desc {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  line-height: 1.42;
+  color: var(--cn-text-secondary);
+}
+
+.cn-oak__shop-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cn-oak__shop-btn {
+  min-height: var(--cn-touch-min);
+  padding: 8px 16px;
+  border-radius: var(--cn-radius-md);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-oak__shop-btn.is-buy {
+  border: none;
+  background: var(--cn-action-primary-bg);
+  color: var(--cn-action-primary-text);
+  box-shadow: 0 3px 0 var(--cn-acorn-700);
+}
+
+.cn-oak__shop-btn.is-buy:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.cn-oak__shop-btn.is-equip {
+  border: none;
+  background: var(--cn-action-teal-bg);
+  color: var(--cn-action-teal-text);
+  box-shadow: 0 3px 0 var(--cn-teal-800);
+}
+
+.cn-oak__shop-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.cn-oak__shop-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: var(--cn-radius-pill);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+}
+
+.cn-oak__shop-status.is-equipped {
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-forest-400);
+  color: var(--cn-forest-200);
+}
+
+[data-theme='light'] .cn-oak__shop-status.is-equipped {
+  color: var(--cn-forest-800);
+}
+
+.cn-oak__shop-status.is-maxed {
+  background: var(--cn-bg-surface-teal);
+  border: 1px solid var(--cn-border-teal);
+  color: var(--cn-text-teal);
+}
+
+.cn-oak__shop-hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cn-text-muted);
+}
+
+/* ---- Achievements Grid ---- */
+.cn-oak__badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cn-oak__badge-card {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cn-oak__badge-card.is-unlocked {
+  border-color: rgba(232, 184, 90, 0.55);
+  background: linear-gradient(155deg, rgba(232, 184, 90, 0.14), var(--cn-bg-surface));
+  box-shadow: 0 0 16px rgba(232, 184, 90, 0.16);
+}
+
+.cn-oak__badge-card.is-locked {
+  opacity: 0.58;
+}
+
+.cn-oak__badge-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cn-oak__badge-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.cn-oak__badge-status {
+  padding: 2px 7px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-acorn-500);
+  color: var(--cn-wood-950);
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.cn-oak__badge-name {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.22;
+}
+
+.cn-oak__badge-desc {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: var(--cn-text-secondary);
+}
+
+.cn-oak button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-oak__shop-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -1,13 +1,76 @@
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
 import { createAcademyController } from "./academy_ui.js";
+import { boardHighlights, colorModes, mascotStates, applyThemeToDocument } from "./theme/index.js";
 
 const $ = (id) => document.getElementById(id);
-const HISTORY_KEY = "chessanal-opening-history";
-const SYNC_CONFIG_KEY = "chessanal-sync-config";
+const HISTORY_KEY = "chessnuts-opening-history";
+const LEGACY_HISTORY_KEY = "chessanal-opening-history";
+const SYNC_CONFIG_KEY = "chessnuts-sync-config";
+const LEGACY_SYNC_CONFIG_KEY = "chessanal-sync-config";
+const THEME_KEY = "chessnuts-theme-settings";
 const DEFAULT_SYNC_PROFILE = "HK43M";
 const GITHUB_API = "https://api.github.com";
 let syncInFlight = false;
 let syncDebounceTimer = null;
+
+function readMigratedStorage(key, legacyKey) {
+  try {
+    const current = localStorage.getItem(key);
+    if (current !== null) return current;
+    if (legacyKey) {
+      const legacy = localStorage.getItem(legacyKey);
+      if (legacy !== null) {
+        localStorage.setItem(key, legacy);
+        return legacy;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function loadThemeSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(THEME_KEY) || "{}");
+    return {
+      mode: saved.mode === "light" ? "light" : "dark",
+      board: ["woodland", "oakWood", "tealClub"].includes(saved.board) ? saved.board : "woodland",
+    };
+  } catch {
+    return { mode: "dark", board: "woodland" };
+  }
+}
+
+function saveThemeSettings(settings) {
+  try {
+    localStorage.setItem(THEME_KEY, JSON.stringify(settings));
+  } catch {}
+}
+
+function applyAndSyncTheme(settings = loadThemeSettings()) {
+  applyThemeToDocument({ mode: settings.mode, board: settings.board });
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    const modePalette = colorModes[settings.mode] || colorModes.dark;
+    metaTheme.setAttribute("content", modePalette.bgCanvas);
+  }
+  const modeSel = $("theme-mode-select");
+  if (modeSel) modeSel.value = settings.mode;
+  const boardSel = $("board-theme-select");
+  if (boardSel) boardSel.value = settings.board;
+}
+
+const MASCOT_ANIM_CLASSES = Object.values(mascotStates).map((st) => st.animation);
+
+function applyMascotState(el, stateKey = "idle") {
+  if (!el) return;
+  const resolved = mascotStates[stateKey] ? stateKey : "idle";
+  const token = mascotStates[resolved];
+  el.dataset.mascotState = resolved;
+  el.classList.remove(...MASCOT_ANIM_CLASSES);
+  // Trigger reflow so single-shot animations (happy/shocked) replay cleanly
+  void el.offsetWidth;
+  el.classList.add(token.animation);
+}
 
 let library = null;
 let openingsById = new Map();
@@ -20,13 +83,14 @@ let activeSetupTab = "course";
 let academyCtrl = null;
 const courseUiState = { chapterByOpening: {}, expandedByChapter: {}, unlockAll: false };
 let nextStepAction = null;
-const VOICE_KEY = "chessanal-voice-settings";
+const VOICE_KEY = "chessnuts-voice-settings";
+const LEGACY_VOICE_KEY = "chessanal-voice-settings";
 const DEFAULT_COACH_STYLE = "Parle en français comme un coach d'échecs bienveillant, dynamique et très clair.";
 const voiceAudioCache = new Map();
 let activeAudioEl = null;
 const voiceState = (() => {
   try {
-    const saved = JSON.parse(localStorage.getItem(VOICE_KEY) || "{}");
+    const saved = JSON.parse(readMigratedStorage(VOICE_KEY, LEGACY_VOICE_KEY) || "{}");
     return {
       enabled: saved.enabled !== false,
       provider: saved.provider === "gemini" ? "gemini" : "browser",
@@ -597,7 +661,7 @@ function eloDescription(elo) {
 function loadHistory() {
   const emptyGam = { activeDates: [], unlocked: {}, cleanStreak: 0, bestCleanStreak: 0 };
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = readMigratedStorage(HISTORY_KEY, LEGACY_HISTORY_KEY);
     if (!raw) return { version: 2, mistakes: {}, sessions: [], courseProgress: { studies: {}, chapters: {} }, gamification: emptyGam };
     const parsed = JSON.parse(raw);
     const g = parsed.gamification || {};
@@ -910,12 +974,16 @@ function sanitizeSyncProfile(profile) {
 }
 
 function gistFilename(profile) {
+  return `chessnuts-progress-${sanitizeSyncProfile(profile).toLowerCase()}.json`;
+}
+
+function legacyGistFilename(profile) {
   return `chessanal-progress-${sanitizeSyncProfile(profile).toLowerCase()}.json`;
 }
 
 function loadSyncConfig() {
   try {
-    const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+    const raw = readMigratedStorage(SYNC_CONFIG_KEY, LEGACY_SYNC_CONFIG_KEY);
     if (!raw) return { token: "", profile: DEFAULT_SYNC_PROFILE, gistId: "", lastSync: "", dirty: false };
     const parsed = JSON.parse(raw);
     return {
@@ -1254,6 +1322,7 @@ async function syncWithGist({ quiet = false } = {}) {
   try {
     const headers = githubHeaders(cfg.token);
     const filename = gistFilename(cfg.profile);
+    const legacyFilename = legacyGistFilename(cfg.profile);
     const localCanon = toCanonicalHistory(loadHistory());
     let resolvedId = cfg.gistId;
     let remoteRaw = null;
@@ -1263,7 +1332,9 @@ async function syncWithGist({ quiet = false } = {}) {
       const resp = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(resolvedId)}`, { headers });
       if (resp.ok) {
         const gistObj = await resp.json();
-        remoteRaw = await extractGistJson(gistObj, filename, headers);
+        remoteRaw =
+          (await extractGistJson(gistObj, filename, headers)) ??
+          (await extractGistJson(gistObj, legacyFilename, headers));
         if (remoteRaw === null) resolvedId = "";
       } else if (resp.status === 401 || resp.status === 403) {
         throw new Error("AUTH");
@@ -1277,13 +1348,18 @@ async function syncWithGist({ quiet = false } = {}) {
       if (listResp.status === 401 || listResp.status === 403) throw new Error("AUTH");
       if (!listResp.ok) throw new Error(`HTTP ${listResp.status}`);
       const list = await listResp.json();
-      const match = list.find((g) => g.files && filename in g.files);
+      const match =
+        list.find((g) => g.files && filename in g.files) ||
+        list.find((g) => g.files && legacyFilename in g.files);
       if (match) {
         const fullResp = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(match.id)}`, { headers });
         if (!fullResp.ok) throw new Error(`HTTP ${fullResp.status}`);
         const gistObj = await fullResp.json();
         resolvedId = gistObj.id;
-        remoteRaw = (await extractGistJson(gistObj, filename, headers)) || {};
+        remoteRaw =
+          (await extractGistJson(gistObj, filename, headers)) ??
+          (await extractGistJson(gistObj, legacyFilename, headers)) ??
+          {};
       } else {
         const now = new Date().toISOString();
         const payload = { ...localCanon, profile: cfg.profile, updated_at: now };
@@ -1291,7 +1367,7 @@ async function syncWithGist({ quiet = false } = {}) {
           method: "POST",
           headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify({
-            description: `ChessAnal Sync (${cfg.profile})`,
+            description: `ChessNuts Sync (${cfg.profile})`,
             public: false,
             files: { [filename]: { content: JSON.stringify(payload, null, 2) } },
           }),
@@ -2336,10 +2412,10 @@ function renderOverlay(reverse) {
   svg.innerHTML = "";
   const arrows = [];
   if (session.wrongMove && session.wrongMove.length >= 4) {
-    arrows.push({ uci: session.wrongMove, color: "rgba(217, 56, 58, 0.72)", dashed: true, id: "m-arrow-wrong" });
+    arrows.push({ uci: session.wrongMove, color: boardHighlights.blunderArrow, dashed: true, id: "m-arrow-wrong" });
   }
   if (session.hintMove && session.hintMove.length >= 4) {
-    arrows.push({ uci: session.hintMove, color: "rgba(24, 165, 88, 0.90)", dashed: false, id: "m-arrow-hint" });
+    arrows.push({ uci: session.hintMove, color: boardHighlights.hintArrow, dashed: false, id: "m-arrow-hint" });
   }
   if (!arrows.length) return;
   const ns = "http://www.w3.org/2000/svg";
@@ -2499,6 +2575,15 @@ function render(animationMoves = []) {
     ? `Partie terminée · ${game.isDraw() ? "Nulle" : "Échec et mat"}`
     : session.statusText;
   statusEl.textContent = displayStatus;
+  const trainerMascotState =
+    session.statusKind === "is-error"
+      ? "shocked"
+      : session.statusKind === "is-success" || session.phase === "complete"
+        ? "happy"
+        : session.hintMove || game.turn() === session.userColor
+          ? "thinking"
+          : "idle";
+  applyMascotState($("trainer-mascot"), trainerMascotState);
   speakText(displayStatus, false);
   $("move-log").innerHTML = `<strong>Coups :</strong> ${session.movesSan.join(" ") || "La partie commence"}`;
   animateMoves(previousRects, animationMoves);
@@ -2762,6 +2847,28 @@ async function init() {
       $("install").hidden = true;
     }
   });
+  applyAndSyncTheme();
+  $("theme-btn")?.addEventListener("click", () => {
+    const panel = $("theme-panel");
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    $("theme-btn")?.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  $("theme-close")?.addEventListener("click", () => {
+    const panel = $("theme-panel");
+    if (panel) panel.hidden = true;
+    $("theme-btn")?.setAttribute("aria-expanded", "false");
+  });
+  $("theme-mode-select")?.addEventListener("change", (event) => {
+    const next = { ...loadThemeSettings(), mode: event.target.value };
+    saveThemeSettings(next);
+    applyAndSyncTheme(next);
+  });
+  $("board-theme-select")?.addEventListener("change", (event) => {
+    const next = { ...loadThemeSettings(), board: event.target.value };
+    saveThemeSettings(next);
+    applyAndSyncTheme(next);
+  });
   $("sync-btn").addEventListener("click", () => {
     $("sync-panel").hidden = !$("sync-panel").hidden;
     updateSyncUi();
@@ -2799,6 +2906,7 @@ async function init() {
     syncWithGist({ quiet: true });
   }
   try { localStorage.removeItem("chessanal-child-mode"); } catch {}
+  try { localStorage.removeItem("chessnuts-child-mode"); } catch {}
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     let swReloading = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {

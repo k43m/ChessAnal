@@ -31,7 +31,7 @@ from achievements import (
     record_chessnuts_event,
 )
 from blunder_radar import fetch_lichess_games, run_blunder_radar
-from chessly_course_ui import chessly_course_navigator
+from chessly_course_ui import chessnuts_course_navigator
 from gist_sync import (
     DEFAULT_PROFILE,
     get_last_bg_status,
@@ -1919,9 +1919,9 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
             "unlocked_count": gam["unlocked_count"],
             "total_count": gam["total_count"],
         }
-        action = chessly_course_navigator(
+        action = chessnuts_course_navigator(
             course_data,
-            key=f"chessly_nav_{course_opening['id']}",
+            key=f"chessnuts_nav_{course_opening['id']}",
         )
 
         if isinstance(action, dict) and action.get("ts") != st.session_state.get("last_course_action_ts"):
@@ -2249,13 +2249,32 @@ def opening_training_ui(engine_path: str, depth: int) -> None:
 
 
 st.set_page_config(
-    page_title="ChessNuts · L'Histoire de Gland Pion",
+    page_title="ChessNuts · Acorn Pawn",
     page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else "🌰",
     layout="wide",
 )
+_THEME_TOKENS_FILE = Path(__file__).parent / "src" / "theme" / "tokens.css"
+if _THEME_TOKENS_FILE.is_file():
+    _theme_css = _THEME_TOKENS_FILE.read_text(encoding="utf-8")
+    st.markdown(
+        f"""
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
+        <style>
+        {_theme_css}
+        html, body, [class*="st-"] {{ font-family: var(--cn-font-body); }}
+        h1, h2, h3 {{ font-family: var(--cn-font-display); }}
+        code, pre {{ font-family: var(--cn-font-mono); }}
+        button:focus-visible, input:focus-visible, select:focus-visible {{
+            outline: 2px solid var(--cn-border-focus) !important;
+            outline-offset: 2px !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 if LOGO_PATH.is_file():
     st.logo(str(LOGO_PATH), size="large")
-chessboard_component = components.declare_component("chessanal_chessboard", path=str(Path(__file__).parent / "chessboard_component"))
+chessboard_component = components.declare_component("chessnuts_chessboard", path=str(Path(__file__).parent / "chessboard_component"))
 
 # Auto-pull remote progression once per session if GitHub Gist sync is configured
 if not st.session_state.get("_gist_startup_synced"):
@@ -2417,7 +2436,7 @@ with st.sidebar:
 
     with st.expander("Configurer GitHub Gist", icon=":material/cloud_sync:", expanded=not bool(sync_cfg.get("token"))):
         st.markdown(
-            "1. [Créer un token GitHub (droit `gist` seul)](https://github.com/settings/tokens/new?scopes=gist&description=ChessAnal-Sync)\n"
+            "1. [Créer un token GitHub (droit `gist` seul)](https://github.com/settings/tokens/new?scopes=gist&description=ChessNuts-Sync)\n"
             "2. Colle-le ici **et** dans le bouton **☁️ Sync** sur Android (même profil `HK43M`)."
         )
         sync_profile = st.text_input("Profil", value=sync_cfg.get("profile") or DEFAULT_PROFILE, key="sync_profile_input")

@@ -1,0 +1,307 @@
+/* ==========================================================================
+   ChessNuts ReviewQueueView Component (Spec 06)
+   Empty state celebration + Revenge Session CTA + mastery cards
+   ========================================================================== */
+
+.cn-review {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cn-space-4) var(--cn-space-4) calc(84px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+  overflow-x: hidden;
+}
+
+.cn-review *,
+.cn-review *::before,
+.cn-review *::after {
+  box-sizing: border-box;
+}
+
+.cn-review__shell {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+}
+
+/* ---- Empty State Card ---- */
+.cn-review__empty-card {
+  padding: var(--cn-space-6) var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(91, 180, 125, 0.24) 0%, transparent 56%),
+    var(--cn-bg-surface);
+  border: 1.5px solid var(--cn-border-forest);
+  box-shadow: var(--cn-shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--cn-space-3);
+}
+
+.cn-review__empty-avatar-ring {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  padding: 4px;
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface-elevated);
+  border: 3px solid var(--cn-happy-ring, var(--cn-forest-400));
+  box-shadow: 0 0 24px var(--cn-happy-glow, rgba(91, 180, 125, 0.4));
+}
+
+.cn-review__empty-avatar {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: calc(var(--cn-radius-lg) - 5px);
+  object-fit: cover;
+}
+
+.cn-review__empty-sparkle {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-acorn-500);
+  border: 2px solid var(--cn-bg-surface);
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+}
+
+.cn-review__empty-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-2xl);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.18;
+}
+
+.cn-review__empty-body {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  line-height: 1.5;
+  color: var(--cn-text-secondary);
+  max-width: 34ch;
+}
+
+.cn-review__empty-cta {
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--cn-space-1);
+  padding: 12px var(--cn-space-5);
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-action-forest-bg);
+  color: var(--cn-action-forest-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  box-shadow: var(--cn-shadow-tactile-forest);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-review__empty-cta:active {
+  transform: translateY(3px);
+}
+
+/* ---- Populated Header & Revenge CTA ---- */
+.cn-review__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-review__title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-2xl);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.15;
+}
+
+.cn-review__subtitle {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text-secondary);
+  line-height: 1.45;
+}
+
+.cn-review__revenge-cta {
+  width: 100%;
+  min-height: var(--cn-touch-large);
+  padding: var(--cn-space-3) var(--cn-space-5);
+  border: none;
+  border-radius: var(--cn-radius-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cn-space-2);
+  background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-action-primary-bg) 100%);
+  color: var(--cn-action-primary-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  box-shadow: var(--cn-shadow-tactile-primary), 0 10px 22px rgba(232, 184, 90, 0.22);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-review__revenge-cta:hover {
+  filter: brightness(1.05);
+}
+
+.cn-review__revenge-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-acorn-700);
+}
+
+/* ---- Mistake Cards ---- */
+.cn-review__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cn-review__card {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cn-review__card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cn-review__type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-teal);
+  border: 1px solid var(--cn-border-teal);
+  color: var(--cn-text-teal);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.cn-review__due-pill {
+  padding: 3px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-danger-soft);
+  border: 1px solid rgba(229, 83, 83, 0.5);
+  color: var(--cn-danger-light);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+[data-theme='light'] .cn-review__due-pill {
+  background: #fdeaea;
+  color: var(--cn-danger-strong);
+}
+
+.cn-review__card-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.25;
+}
+
+.cn-review__card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-2);
+}
+
+.cn-review__mastery {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cn-review__pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cn-review__pip {
+  width: 14px;
+  height: 7px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-strong);
+}
+
+.cn-review__pip.is-filled {
+  background: var(--cn-forest-400);
+  border-color: var(--cn-forest-300);
+}
+
+.cn-review__mastery-text {
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+}
+
+.cn-review__retry-btn {
+  min-height: var(--cn-touch-min);
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-action-teal-bg);
+  color: var(--cn-action-teal-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--cn-teal-800);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-review__retry-btn:active {
+  transform: translateY(2px);
+}
+
+.cn-review button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-review__empty-avatar-ring {
+    animation: none;
+  }
+
+  .cn-review__empty-cta:active,
+  .cn-review__revenge-cta:active,
+  .cn-review__retry-btn:active {
+    transform: none;
+  }
+}

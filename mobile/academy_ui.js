@@ -1,4 +1,5 @@
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
+import { mascotStates } from "./theme/index.js";
 
 const MODULES = [
   { id: "blunder_check", label: "⚡ Réflexe 5s" },
@@ -265,8 +266,13 @@ export function createAcademyController(rootEl) {
       ? `<div class="ac-pills">${content.tactical_themes.map((t) => `<button type="button" class="ac-pill ${activeTheme === t.id ? "is-on" : ""}" data-ac-theme="${t.id}">${t.icon} ${esc(t.label)}</button>`).join("")}</div>`
       : "";
 
+    const cctItems = [
+      { label: "Échecs", cls: "ac-cct-check" },
+      { label: "Prises", cls: "ac-cct-capture" },
+      { label: "Menaces", cls: "ac-cct-threat" },
+    ];
     const cctBar = !solved
-      ? `<div class="ac-cct"><span>🔍 Zéro Paresse (C.C.T.) :</span>${["Échecs", "Prises", "Menaces"].map((lbl, i) => `<label><input type="checkbox" data-cct="${i}" ${st.cct[i] ? "checked" : ""}> ${lbl}</label>`).join("")}</div>`
+      ? `<div class="ac-cct"><span>🔍 Zéro Paresse (C.C.T.) :</span>${cctItems.map((item, i) => `<label class="${item.cls}"><input type="checkbox" data-cct="${i}" ${st.cct[i] ? "checked" : ""}> ${item.label}</label>`).join("")}</div>`
       : "";
 
     return `
@@ -355,6 +361,35 @@ export function createAcademyController(rootEl) {
     if (piece && piece.color === chess.turn()) { trapSel = sq; render(); }
   }
 
+  function resolveAcademyMascotState() {
+    if (activeModule === "blunder_check") {
+      if (bcState === "hit") return "happy";
+      if (bcState === "miss" || bcState === "timeout") return "shocked";
+      if (bcState === "playing") return "thinking";
+      return "idle";
+    }
+    if (activeModule === "blind_eval") {
+      if (!beRevealed) return "thinking";
+      const item = content.blind_eval[beIdx];
+      return beWinner === item.winner ? "happy" : "shocked";
+    }
+    if (activeModule === "schoolyard_traps") {
+      const trap = content.schoolyard_traps[trapIdx];
+      if (trap && trapPly >= trap.moves.length) return "happy";
+      if (trapKind === "is-bad") return "shocked";
+      if (trapKind === "is-ok") return "happy";
+      return trapSel ? "thinking" : "idle";
+    }
+    if (activeModule === "nut_lessons") return "idle";
+    const st = pState[activeModule];
+    const list = getPuzzleList(activeModule);
+    const p = list[st?.idx || 0];
+    if (p && st && st.ply >= p.solution.length) return "happy";
+    if (st?.kind === "is-bad") return "shocked";
+    if (st?.kind === "is-ok") return "happy";
+    return st?.sel ? "thinking" : "idle";
+  }
+
   function render() {
     if (!rootEl || !content) return;
     const navHtml = MODULES.map((m) => `<button type="button" class="ac-mod-btn ${activeModule === m.id ? "is-active" : ""}" data-ac-mod="${m.id}">${m.label}</button>`).join("");
@@ -365,9 +400,12 @@ export function createAcademyController(rootEl) {
     else if (activeModule === "schoolyard_traps") body = renderTraps();
     else body = renderPuzzleMode(activeModule);
 
+    const mState = resolveAcademyMascotState();
+    const mAnim = (mascotStates[mState] || mascotStates.idle).animation;
+
     rootEl.innerHTML = `
       <div class="ac-banner">
-        <img src="coach_nutty.png" alt="Maître Noisette">
+        <img src="coach_nutty.png" alt="Master Nutty" class="cn-mascot-avatar ${mAnim}" data-mascot-state="${mState}">
         <div>
           <strong>🐿️ Académie de Maître Noisette (&lt; 1400 ELO)</strong>
           <small>« Tu as calculé ça, ou tu as juste cliqué en priant ? » — Leçons &lt;3 min, Survie Écureuil, Réflexe 5s &amp; C.C.T.</small>

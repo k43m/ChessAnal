@@ -1,0 +1,283 @@
+/* ==========================================================================
+   ChessNuts SessionProgressBar Component (Spec 03)
+   Duolingo-style session progress HUD + integrated 5s Blunder Reflex timer
+   ========================================================================== */
+
+.cn-session-hud {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+}
+
+.cn-session-hud *,
+.cn-session-hud *::before,
+.cn-session-hud *::after {
+  box-sizing: border-box;
+}
+
+.cn-session-hud__top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cn-session-hud__quit-btn {
+  min-width: var(--cn-touch-min);
+  min-height: var(--cn-touch-min);
+  padding: 0;
+  border-radius: var(--cn-radius-md);
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface);
+  color: var(--cn-text-secondary);
+  font-size: 1rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-session-hud__quit-btn:hover {
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-primary);
+}
+
+.cn-session-hud__bar-track {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-subtle);
+  overflow: hidden;
+}
+
+.cn-session-hud__bar-fill {
+  height: 100%;
+  min-width: 4px;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(90deg, var(--cn-forest-500) 0%, var(--cn-acorn-400) 100%);
+  transition: width var(--cn-dur-normal) var(--cn-ease-standard);
+}
+
+.cn-session-hud__step-count {
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  color: var(--cn-text-muted);
+  flex-shrink: 0;
+}
+
+.cn-session-hud__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cn-session-hud__step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-border-forest);
+  color: var(--cn-forest-200);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+}
+
+[data-theme='light'] .cn-session-hud__step-pill {
+  color: var(--cn-forest-800);
+}
+
+.cn-session-hud__combo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(135deg, rgba(217, 117, 56, 0.24), rgba(232, 184, 90, 0.2));
+  border: 1px solid var(--cn-squirrel-400);
+  color: var(--cn-acorn-300);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+}
+
+[data-theme='light'] .cn-session-hud__combo-pill {
+  color: var(--cn-squirrel-700);
+}
+
+.cn-session-hud__combo-pill.is-pulsing {
+  animation: cn-hud-combo-pulse 360ms var(--cn-ease-bounce) 1;
+}
+
+/* ---- 5s Blunder Reflex Countdown Bar ---- */
+.cn-session-hud__reflex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-session-hud__reflex.is-urgent {
+  border-color: var(--cn-danger);
+  background: var(--cn-danger-soft);
+}
+
+[data-theme='light'] .cn-session-hud__reflex.is-urgent {
+  background: #fdeaea;
+}
+
+.cn-session-hud__reflex-track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(18, 14, 11, 0.4);
+  overflow: hidden;
+}
+
+[data-theme='light'] .cn-session-hud__reflex-track {
+  background: var(--cn-parchment-200);
+}
+
+.cn-session-hud__reflex-fill {
+  height: 100%;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-forest-400);
+  transition: width 80ms linear, background var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-session-hud__reflex.is-warning .cn-session-hud__reflex-fill {
+  background: var(--cn-acorn-500);
+}
+
+.cn-session-hud__reflex.is-urgent .cn-session-hud__reflex-fill {
+  background: var(--cn-danger);
+}
+
+.cn-session-hud__reflex-time {
+  min-width: 38px;
+  text-align: right;
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  color: var(--cn-text-primary);
+}
+
+.cn-session-hud__reflex.is-urgent .cn-session-hud__reflex-time {
+  color: var(--cn-danger-light);
+}
+
+[data-theme='light'] .cn-session-hud__reflex.is-urgent .cn-session-hud__reflex-time {
+  color: var(--cn-danger-strong);
+}
+
+/* ---- Inline Quit Confirmation Guard ---- */
+.cn-session-hud__confirm {
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 1.5px solid var(--cn-warning);
+  box-shadow: var(--cn-shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cn-session-hud__confirm-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-session-hud__confirm-title {
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+}
+
+.cn-session-hud__confirm-body {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  line-height: 1.45;
+  color: var(--cn-text-secondary);
+}
+
+.cn-session-hud__confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cn-session-hud__confirm-stay,
+.cn-session-hud__confirm-leave {
+  min-height: var(--cn-touch-min);
+  padding: 8px 12px;
+  border-radius: var(--cn-radius-sm);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cn-session-hud__confirm-stay {
+  border: none;
+  background: var(--cn-action-forest-bg);
+  color: var(--cn-action-forest-text);
+  box-shadow: 0 3px 0 var(--cn-forest-800);
+}
+
+.cn-session-hud__confirm-leave {
+  border: 1px solid var(--cn-danger);
+  background: var(--cn-danger-soft);
+  color: var(--cn-danger-light);
+}
+
+[data-theme='light'] .cn-session-hud__confirm-leave {
+  background: #fdeaea;
+  color: var(--cn-danger-strong);
+}
+
+.cn-session-hud button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+@keyframes cn-hud-combo-pulse {
+  0% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-session-hud__combo-pill.is-pulsing {
+    animation: none;
+  }
+
+  .cn-session-hud__bar-fill,
+  .cn-session-hud__reflex-fill {
+    transition: none;
+  }
+}

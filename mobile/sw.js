@@ -1,8 +1,12 @@
-const VERSION = "chessanal-pwa-v19";
+const VERSION = "chessnuts-pwa-v20";
 const PIECE_ASSETS = ["wk", "wq", "wr", "wb", "wn", "wp", "bk", "bq", "br", "bb", "bn", "bp"].map((piece) => `./pieces/wood/${piece}.png`);
 const SHELL = [
   "./",
   "./index.html",
+  "./theme/tokens.css",
+  "./theme/palette.js",
+  "./theme/theme.js",
+  "./theme/index.js",
   "./style.css",
   "./app.js",
   "./academy_ui.js",

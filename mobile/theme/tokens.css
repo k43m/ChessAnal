@@ -1,0 +1,363 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@500;600;700;800&display=swap');
+
+/* ==========================================================================
+   ChessNuts Design Tokens & Base Theme
+   Branding: Acorn Pawn ("The Rookie") & Coach Squirrel ("Master Nutty")
+   Visual Identity: Warm wood tones, deep forest green, and rich teal.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Raw Brand Palette: Warm Wood ---- */
+  --cn-wood-950: #120e0b;
+  --cn-wood-900: #18130f;
+  --cn-wood-850: #1f1813;
+  --cn-wood-800: #282019;
+  --cn-wood-700: #3b2f24;
+  --cn-wood-600: #564333;
+  --cn-wood-500: #7c5839;
+  --cn-wood-400: #a67346;
+  --cn-wood-300: #c9925b;
+  --cn-wood-200: #e3ba8a;
+  --cn-wood-100: #f3dfc1;
+  --cn-wood-50: #fbf5ea;
+
+  /* ---- Raw Brand Palette: Deep Forest Green ---- */
+  --cn-forest-950: #0b1e16;
+  --cn-forest-900: #112e22;
+  --cn-forest-800: #194331;
+  --cn-forest-700: #215a42;
+  --cn-forest-600: #2d7554;
+  --cn-forest-500: #3e9469;
+  --cn-forest-400: #5bb47d;
+  --cn-forest-300: #7dc96e;
+  --cn-forest-200: #a9df9c;
+  --cn-forest-100: #d6f2ce;
+
+  /* ---- Raw Brand Palette: Rich Teal ---- */
+  --cn-teal-950: #091f20;
+  --cn-teal-900: #0f3436;
+  --cn-teal-800: #144b4e;
+  --cn-teal-700: #1a6669;
+  --cn-teal-600: #218386;
+  --cn-teal-500: #2ca3a6;
+  --cn-teal-400: #4ac3c0;
+  --cn-teal-300: #7adcd9;
+  --cn-teal-200: #b2ecea;
+  --cn-teal-100: #dff7f6;
+
+  /* ---- Raw Brand Palette: Acorn Gold & Squirrel Russet ---- */
+  --cn-acorn-700: #9a6719;
+  --cn-acorn-600: #c28524;
+  --cn-acorn-500: #e8b85a;
+  --cn-acorn-400: #f2ca74;
+  --cn-acorn-300: #f7dc9e;
+  --cn-acorn-200: #fbecc6;
+
+  --cn-squirrel-700: #8e431e;
+  --cn-squirrel-600: #b85927;
+  --cn-squirrel-500: #d97538;
+  --cn-squirrel-400: #ea9354;
+  --cn-squirrel-300: #f4b684;
+
+  /* ---- Raw Brand Palette: Parchment Neutrals ---- */
+  --cn-parchment-50: #fcf9f2;
+  --cn-parchment-100: #f7f1e3;
+  --cn-parchment-200: #eae0cc;
+  --cn-parchment-300: #d4c6ae;
+  --cn-parchment-400: #b5a58e;
+  --cn-parchment-500: #8f7e68;
+  --cn-parchment-600: #695a47;
+
+  /* ---- Semantic Feedback ---- */
+  --cn-success: #5bb47d;
+  --cn-success-strong: #2d7554;
+  --cn-success-soft: #173324;
+  --cn-warning: #ea9354;
+  --cn-warning-strong: #c26d27;
+  --cn-warning-soft: #362213;
+  --cn-danger: #e55353;
+  --cn-danger-light: #ff8585;
+  --cn-danger-strong: #b83232;
+  --cn-danger-soft: #381818;
+  --cn-info: #4ac3c0;
+  --cn-info-strong: #1a6669;
+  --cn-info-soft: #103234;
+
+  /* ---- Semantic Surfaces & Text (Dark Warm-Wood Default) ---- */
+  --cn-bg-canvas: var(--cn-wood-950);
+  --cn-bg-canvas-glow: #243025;
+  --cn-bg-surface: var(--cn-wood-850);
+  --cn-bg-surface-elevated: var(--cn-wood-800);
+  --cn-bg-surface-forest: var(--cn-forest-900);
+  --cn-bg-surface-teal: var(--cn-teal-900);
+  --cn-bg-overlay: rgba(18, 14, 11, 0.78);
+
+  --cn-text-primary: var(--cn-parchment-100);
+  --cn-text-secondary: var(--cn-parchment-300);
+  --cn-text-muted: var(--cn-parchment-400);
+  --cn-text-inverse: var(--cn-wood-950);
+  --cn-text-accent: var(--cn-acorn-400);
+  --cn-text-teal: var(--cn-teal-400);
+
+  --cn-border-subtle: rgba(232, 184, 90, 0.14);
+  --cn-border-default: var(--cn-wood-700);
+  --cn-border-strong: var(--cn-wood-600);
+  --cn-border-forest: var(--cn-forest-700);
+  --cn-border-teal: var(--cn-teal-600);
+  --cn-border-focus: var(--cn-teal-400);
+
+  /* ---- Interactive Actions ---- */
+  --cn-action-primary-bg: var(--cn-acorn-500);
+  --cn-action-primary-hover: var(--cn-acorn-400);
+  --cn-action-primary-shadow: var(--cn-acorn-700);
+  --cn-action-primary-text: var(--cn-wood-950);
+
+  --cn-action-forest-bg: var(--cn-forest-600);
+  --cn-action-forest-hover: var(--cn-forest-500);
+  --cn-action-forest-shadow: var(--cn-forest-800);
+  --cn-action-forest-text: var(--cn-parchment-50);
+
+  --cn-action-teal-bg: var(--cn-teal-600);
+  --cn-action-teal-hover: var(--cn-teal-500);
+  --cn-action-teal-shadow: var(--cn-teal-800);
+  --cn-action-teal-text: var(--cn-parchment-50);
+
+  --cn-action-secondary-bg: var(--cn-wood-800);
+  --cn-action-secondary-hover: var(--cn-wood-700);
+  --cn-action-secondary-border: var(--cn-wood-600);
+  --cn-action-secondary-text: var(--cn-acorn-300);
+
+  /* ---- Chessboard Default (Woodland) ---- */
+  --cn-board-light: #efead8;
+  --cn-board-dark: #557e64;
+  --cn-board-frame: var(--cn-wood-700);
+  --cn-board-coord-light: #42664f;
+  --cn-board-coord-dark: #efead8;
+
+  --cn-square-selected: rgba(232, 184, 90, 0.56);
+  --cn-square-last-from: rgba(232, 184, 90, 0.32);
+  --cn-square-last-to: rgba(232, 184, 90, 0.46);
+  --cn-square-legal-dot: rgba(26, 102, 105, 0.58);
+  --cn-square-legal-capture: rgba(26, 102, 105, 0.65);
+  --cn-square-best: rgba(91, 180, 125, 0.45);
+  --cn-square-blunder: rgba(229, 83, 83, 0.52);
+  --cn-square-brilliant: rgba(74, 195, 192, 0.48);
+
+  /* ---- C.C.T. (Checks, Captures, Threats) ---- */
+  --cn-cct-check: var(--cn-danger);
+  --cn-cct-check-bg: var(--cn-danger-soft);
+  --cn-cct-capture: var(--cn-squirrel-400);
+  --cn-cct-capture-bg: var(--cn-warning-soft);
+  --cn-cct-threat: var(--cn-teal-400);
+  --cn-cct-threat-bg: var(--cn-info-soft);
+
+  /* ---- Mascot Reaction States ---- */
+  --cn-mascot-idle-ring: var(--cn-acorn-500);
+  --cn-mascot-idle-bg: var(--cn-wood-800);
+  --cn-mascot-idle-glow: rgba(232, 184, 90, 0.22);
+
+  --cn-mascot-happy-ring: var(--cn-forest-400);
+  --cn-mascot-happy-bg: var(--cn-forest-900);
+  --cn-mascot-happy-glow: rgba(91, 180, 125, 0.38);
+
+  --cn-mascot-shocked-ring: var(--cn-danger);
+  --cn-mascot-shocked-bg: var(--cn-danger-soft);
+  --cn-mascot-shocked-glow: rgba(229, 83, 83, 0.42);
+
+  --cn-mascot-thinking-ring: var(--cn-teal-400);
+  --cn-mascot-thinking-bg: var(--cn-teal-900);
+  --cn-mascot-thinking-glow: rgba(74, 195, 192, 0.36);
+
+  /* ---- Typography ---- */
+  --cn-font-display: 'Fredoka', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cn-font-body: 'Nunito', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --cn-font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+
+  --cn-text-xs: 0.75rem;
+  --cn-text-sm: 0.875rem;
+  --cn-text-base: 1rem;
+  --cn-text-lg: 1.125rem;
+  --cn-text-xl: 1.375rem;
+  --cn-text-2xl: 1.75rem;
+  --cn-text-3xl: 2.25rem;
+
+  /* ---- Spacing & Mobile-First Touch Targets ---- */
+  --cn-space-1: 4px;
+  --cn-space-2: 8px;
+  --cn-space-3: 12px;
+  --cn-space-4: 16px;
+  --cn-space-5: 20px;
+  --cn-space-6: 24px;
+  --cn-space-8: 32px;
+  --cn-space-10: 40px;
+  --cn-space-12: 48px;
+
+  --cn-touch-min: 44px;
+  --cn-touch-comfort: 48px;
+  --cn-touch-large: 56px;
+
+  /* ---- Radii ---- */
+  --cn-radius-xs: 6px;
+  --cn-radius-sm: 10px;
+  --cn-radius-md: 14px;
+  --cn-radius-lg: 18px;
+  --cn-radius-xl: 24px;
+  --cn-radius-pill: 9999px;
+
+  /* ---- Elevation & Tactile 3D Shadows ---- */
+  --cn-shadow-card: 0 14px 34px rgba(0, 0, 0, 0.36);
+  --cn-shadow-elevated: 0 20px 48px rgba(0, 0, 0, 0.48);
+  --cn-shadow-tactile-primary: 0 4px 0 var(--cn-acorn-700);
+  --cn-shadow-tactile-forest: 0 4px 0 var(--cn-forest-800);
+  --cn-shadow-tactile-teal: 0 4px 0 var(--cn-teal-800);
+
+  /* ---- Motion ---- */
+  --cn-dur-instant: 100ms;
+  --cn-dur-fast: 180ms;
+  --cn-dur-normal: 280ms;
+  --cn-dur-slow: 420ms;
+  --cn-dur-mascot: 520ms;
+  --cn-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --cn-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --cn-ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* ---- Light Mode (Warm Parchment Daylight) ---- */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --cn-bg-canvas: var(--cn-parchment-50);
+  --cn-bg-canvas-glow: var(--cn-wood-100);
+  --cn-bg-surface: #ffffff;
+  --cn-bg-surface-elevated: var(--cn-parchment-100);
+  --cn-bg-surface-forest: var(--cn-forest-100);
+  --cn-bg-surface-teal: var(--cn-teal-100);
+  --cn-bg-overlay: rgba(24, 19, 15, 0.55);
+
+  --cn-text-primary: var(--cn-wood-900);
+  --cn-text-secondary: var(--cn-wood-600);
+  --cn-text-muted: var(--cn-parchment-600);
+  --cn-text-inverse: var(--cn-parchment-50);
+  --cn-text-accent: var(--cn-acorn-700);
+  --cn-text-teal: var(--cn-teal-700);
+
+  --cn-border-subtle: rgba(86, 67, 51, 0.14);
+  --cn-border-default: var(--cn-parchment-200);
+  --cn-border-strong: var(--cn-parchment-300);
+  --cn-border-forest: var(--cn-forest-400);
+  --cn-border-teal: var(--cn-teal-400);
+  --cn-border-focus: var(--cn-teal-600);
+
+  --cn-action-secondary-bg: var(--cn-parchment-100);
+  --cn-action-secondary-hover: var(--cn-parchment-200);
+  --cn-action-secondary-border: var(--cn-parchment-300);
+  --cn-action-secondary-text: var(--cn-wood-800);
+
+  --cn-mascot-idle-bg: var(--cn-parchment-100);
+  --cn-mascot-happy-bg: var(--cn-forest-100);
+  --cn-mascot-shocked-bg: #fdeaea;
+  --cn-mascot-thinking-bg: var(--cn-teal-100);
+
+  --cn-shadow-card: 0 12px 28px rgba(31, 24, 19, 0.1);
+  --cn-shadow-elevated: 0 18px 40px rgba(31, 24, 19, 0.16);
+}
+
+/* ---- Alternate Chessboard Skins ---- */
+[data-board-theme='oakWood'] {
+  --cn-board-light: #e7cfa8;
+  --cn-board-dark: #8b5a32;
+  --cn-board-frame: var(--cn-wood-800);
+  --cn-board-coord-light: #6f4423;
+  --cn-board-coord-dark: #f4e5ca;
+}
+
+[data-board-theme='tealClub'] {
+  --cn-board-light: #e8efea;
+  --cn-board-dark: #2a6d6f;
+  --cn-board-frame: var(--cn-teal-900);
+  --cn-board-coord-light: #1e5456;
+  --cn-board-coord-dark: #e8efea;
+}
+
+/* ---- Playful Mascot Micro-Interaction Keyframes ---- */
+@keyframes cn-mascot-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes cn-mascot-happy {
+  0% {
+    transform: scale(0.94) translateY(0);
+  }
+  40% {
+    transform: scale(1.07) translateY(-6px) rotate(-2deg);
+  }
+  70% {
+    transform: scale(0.98) translateY(0) rotate(1.5deg);
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0);
+  }
+}
+
+@keyframes cn-mascot-shocked {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  18% {
+    transform: translateX(-5px) rotate(-4deg);
+  }
+  36% {
+    transform: translateX(5px) rotate(4deg);
+  }
+  54% {
+    transform: translateX(-4px) rotate(-2.5deg);
+  }
+  72% {
+    transform: translateX(3px) rotate(2deg);
+  }
+}
+
+@keyframes cn-mascot-thinking {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+
+.cn-mascot-idle {
+  animation: cn-mascot-idle 3.4s var(--cn-ease-standard) infinite;
+}
+
+.cn-mascot-happy {
+  animation: cn-mascot-happy var(--cn-dur-mascot) var(--cn-ease-bounce) 1;
+}
+
+.cn-mascot-shocked {
+  animation: cn-mascot-shocked 420ms var(--cn-ease-snap) 1;
+}
+
+.cn-mascot-thinking {
+  animation: cn-mascot-thinking 2.2s var(--cn-ease-standard) infinite;
+}
+
+/* ---- Respect Reduced Motion Preferences ---- */
+@media (prefers-reduced-motion: reduce) {
+  .cn-mascot-idle,
+  .cn-mascot-happy,
+  .cn-mascot-shocked,
+  .cn-mascot-thinking {
+    animation: none;
+  }
+}

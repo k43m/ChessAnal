@@ -1,0 +1,234 @@
+/* ==========================================================================
+   ChessNuts BottomTabBar Component (Spec 01 & Spec 08)
+   5-tab thumb-friendly mobile navigation with safe-area & desktop dock
+   ========================================================================== */
+
+.cn-tabbar {
+  box-sizing: border-box;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px var(--cn-space-2) calc(6px + env(safe-area-inset-bottom, 0px));
+  background: rgba(31, 24, 19, 0.96);
+  border-top: 1px solid var(--cn-border-default);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: var(--cn-font-body);
+}
+
+[data-theme='light'] .cn-tabbar {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 -8px 24px rgba(31, 24, 19, 0.1);
+}
+
+.cn-tabbar *,
+.cn-tabbar *::before,
+.cn-tabbar *::after {
+  box-sizing: border-box;
+}
+
+.cn-tabbar__list {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cn-tabbar__tab {
+  position: relative;
+  min-height: var(--cn-touch-comfort);
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--cn-radius-md);
+  background: transparent;
+  color: var(--cn-text-muted);
+  font-family: var(--cn-font-body);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-tabbar__tab:hover:not(.is-active) {
+  color: var(--cn-text-secondary);
+  background: var(--cn-bg-surface-elevated);
+}
+
+.cn-tabbar__tab:active {
+  transform: scale(0.96);
+}
+
+.cn-tabbar__tab.is-active {
+  background: linear-gradient(180deg, rgba(232, 184, 90, 0.16), rgba(45, 117, 84, 0.14));
+  border-color: rgba(232, 184, 90, 0.32);
+  color: var(--cn-text-accent);
+}
+
+.cn-tabbar__indicator {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 24px;
+  height: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-acorn-500);
+  transform: translateX(-50%) scaleX(0);
+  opacity: 0;
+  transition: transform var(--cn-dur-fast) var(--cn-ease-bounce),
+    opacity var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-tabbar__tab.is-active .cn-tabbar__indicator {
+  transform: translateX(-50%) scaleX(1);
+  opacity: 1;
+}
+
+.cn-tabbar__icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+}
+
+.cn-tabbar__glyph {
+  font-size: 1.2rem;
+  line-height: 1;
+  transition: transform var(--cn-dur-fast) var(--cn-ease-bounce);
+}
+
+.cn-tabbar__tab.is-active .cn-tabbar__glyph {
+  transform: translateY(-1px) scale(1.08);
+}
+
+.cn-tabbar__badge {
+  position: absolute;
+  top: -5px;
+  right: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-danger);
+  border: 2px solid var(--cn-bg-surface);
+  color: var(--cn-parchment-50);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(229, 83, 83, 0.45);
+}
+
+.cn-tabbar__label {
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-tabbar__tab:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Narrow phones (360px): 5 equal tabs, zero horizontal overflow ---- */
+@media (max-width: 390px) {
+  .cn-tabbar {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .cn-tabbar__list {
+    gap: 2px;
+  }
+
+  .cn-tabbar__tab {
+    padding: 6px 2px;
+    gap: 2px;
+  }
+
+  .cn-tabbar__glyph {
+    font-size: 1.1rem;
+  }
+
+  .cn-tabbar__label {
+    font-size: 0.66rem;
+    letter-spacing: 0;
+  }
+
+  .cn-tabbar__badge {
+    right: -8px;
+  }
+}
+
+/* ---- Desktop / Tablet Floating Dock Adaptation ---- */
+@media (min-width: 768px) {
+  .cn-tabbar {
+    left: 50%;
+    right: auto;
+    bottom: var(--cn-space-4);
+    transform: translateX(-50%);
+    width: auto;
+    min-width: 560px;
+    max-width: 720px;
+    padding: 6px var(--cn-space-3);
+    border: 1px solid var(--cn-border-strong);
+    border-radius: var(--cn-radius-xl);
+    box-shadow: var(--cn-shadow-elevated);
+  }
+
+  .cn-tabbar__list {
+    max-width: none;
+    gap: var(--cn-space-2);
+  }
+
+  .cn-tabbar__tab {
+    flex-direction: row;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .cn-tabbar__indicator {
+    top: auto;
+    bottom: 2px;
+  }
+
+  .cn-tabbar__badge {
+    right: -8px;
+    top: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-tabbar__tab,
+  .cn-tabbar__glyph,
+  .cn-tabbar__indicator {
+    transition: none;
+  }
+
+  .cn-tabbar__tab:active,
+  .cn-tabbar__tab.is-active .cn-tabbar__glyph {
+    transform: none;
+  }
+}

@@ -3,23 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#151210">
+  <meta name="theme-color" content="#120E0B">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="description" content="ChessNuts : l'appli d'échecs < 1400 ELO pour arrêter les gaffes et pousser du Gland au Chêne Puissant.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="theme/tokens.css">
   <link rel="stylesheet" href="style.css">
   <title>ChessNuts · Gland Pion</title>
 </head>
 <body>
-  <header class="topbar"><div><img src="icon-192.png" alt="ChessNuts" class="brand-logo"><strong>🌰 ChessNuts</strong></div><div class="top-actions"><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="install" class="quiet" hidden>Installer</button></div></header>
+  <header class="topbar"><div><img src="icon-192.png" alt="ChessNuts" class="brand-logo"><strong>🌰 ChessNuts</strong></div><div class="top-actions"><button id="theme-btn" class="quiet" type="button" title="Apparence & échiquier" aria-expanded="false" aria-controls="theme-panel">🎨</button><button id="sync-btn" class="quiet" type="button" title="Synchroniser PC et Android">☁️ Sync</button><button id="voice-toggle" class="quiet" aria-pressed="true" title="Activer/couper le coach vocal">🔊 Voix</button><button id="install" class="quiet" hidden>Installer</button></div></header>
   <main>
+    <section id="theme-panel" class="panel theme-panel" hidden>
+      <div class="trainer-head"><div><p class="eyebrow">THÈME CHESSNUTS</p><h2>Apparence &amp; échiquier</h2></div><button id="theme-close" class="quiet" type="button">Fermer</button></div>
+      <div class="theme-control-group">
+        <label for="theme-mode-select">Mode d'affichage</label>
+        <select id="theme-mode-select">
+          <option value="dark">Bois sombre (défaut)</option>
+          <option value="light">Parchemin clair</option>
+        </select>
+      </div>
+      <div class="theme-control-group">
+        <label for="board-theme-select">Échiquier</label>
+        <select id="board-theme-select">
+          <option value="woodland">Woodland (Ivoire &amp; Forêt)</option>
+          <option value="oakWood">Oak Wood (Chêne classique)</option>
+          <option value="tealClub">Teal Club (Club Sarcelle)</option>
+        </select>
+      </div>
+    </section>
     <section id="sync-panel" class="panel sync-panel" hidden>
       <div class="trainer-head"><div><p class="eyebrow">SYNCHRONISATION CLOUD</p><h2>PC ↔ Android</h2></div><button id="sync-close" class="quiet" type="button">Fermer</button></div>
       <p id="sync-status" class="small-note">Non configurée — synchronise ton Parcours et tes erreurs via un GitHub Gist privé.</p>
-      <p class="small-note sync-help">1. <a href="https://github.com/settings/tokens/new?scopes=gist&description=ChessAnal-Sync" target="_blank" rel="noopener">Crée un token GitHub (droit <code>gist</code> seul)</a>.<br>2. Saisis le même profil (<code>HK43M</code>) et le même token sur PC et sur Android.</p>
+      <p class="small-note sync-help">1. <a href="https://github.com/settings/tokens/new?scopes=gist&description=ChessNuts-Sync" target="_blank" rel="noopener">Crée un token GitHub (droit <code>gist</code> seul)</a>.<br>2. Saisis le même profil (<code>HK43M</code>) et le même token sur PC et sur Android.</p>
       <label for="sync-profile">Profil</label>
       <input id="sync-profile" class="text-input" type="text" value="HK43M" autocomplete="username">
       <label for="sync-token">Token GitHub (scope gist)</label>
@@ -140,6 +162,9 @@
         <svg id="board-overlay" class="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg>
       </div>
       <div class="status-row">
+        <div class="trainer-mascot-wrap">
+          <img id="trainer-mascot" class="cn-mascot-avatar cn-mascot-idle" data-mascot-state="idle" src="coach_nutty.png" alt="Master Nutty">
+        </div>
         <p id="status" class="status">Trouve le meilleur coup.</p>
         <button id="speak-now-btn" class="quiet speak-btn" type="button" title="Réécouter la consigne">🔊</button>
       </div>

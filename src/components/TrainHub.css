@@ -1,0 +1,267 @@
+/* ==========================================================================
+   ChessNuts TrainHub Component (Spec 03 & Spec 05)
+   3 clean, scannable training tracks — 360px mobile-first
+   ========================================================================== */
+
+.cn-train-hub {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cn-space-4) var(--cn-space-4) calc(84px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+  overflow-x: hidden;
+}
+
+.cn-train-hub *,
+.cn-train-hub *::before,
+.cn-train-hub *::after {
+  box-sizing: border-box;
+}
+
+.cn-train-hub__shell {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+}
+
+.cn-train-hub__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-train-hub__title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-2xl);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.15;
+}
+
+.cn-train-hub__subtitle {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text-secondary);
+  line-height: 1.45;
+}
+
+.cn-train-hub__grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+}
+
+.cn-train-hub__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+  padding: var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background: var(--cn-bg-surface);
+  border: 1.5px solid var(--cn-border-default);
+  box-shadow: var(--cn-shadow-card);
+  transition: transform var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-train-hub__card.is-accent-forest {
+  background: linear-gradient(150deg, var(--cn-bg-surface-forest) 0%, var(--cn-bg-surface) 64%);
+  border-color: var(--cn-border-forest);
+}
+
+.cn-train-hub__card.is-accent-gold {
+  background: linear-gradient(150deg, rgba(232, 184, 90, 0.16) 0%, var(--cn-bg-surface) 64%);
+  border-color: rgba(232, 184, 90, 0.42);
+}
+
+.cn-train-hub__card.is-accent-teal {
+  background: linear-gradient(150deg, var(--cn-bg-surface-teal) 0%, var(--cn-bg-surface) 64%);
+  border-color: var(--cn-border-teal);
+}
+
+.cn-train-hub__card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+}
+
+.cn-train-hub__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-subtle);
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.cn-train-hub__card-head {
+  flex: 1;
+  min-width: 0;
+}
+
+.cn-train-hub__card-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.2;
+}
+
+.cn-train-hub__count-badge {
+  min-width: 30px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-strong);
+  color: var(--cn-text-accent);
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cn-train-hub__card-desc {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  line-height: 1.48;
+  color: var(--cn-text-secondary);
+}
+
+.cn-train-hub__cta {
+  width: 100%;
+  min-height: var(--cn-touch-comfort);
+  padding: 11px var(--cn-space-4);
+  border: none;
+  border-radius: var(--cn-radius-md);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-train-hub__cta.is-accent-forest {
+  background: var(--cn-action-forest-bg);
+  color: var(--cn-action-forest-text);
+  box-shadow: var(--cn-shadow-tactile-forest);
+}
+
+.cn-train-hub__cta.is-accent-gold {
+  background: var(--cn-action-primary-bg);
+  color: var(--cn-action-primary-text);
+  box-shadow: var(--cn-shadow-tactile-primary);
+}
+
+.cn-train-hub__cta.is-accent-teal {
+  background: var(--cn-action-teal-bg);
+  color: var(--cn-action-teal-text);
+  box-shadow: var(--cn-shadow-tactile-teal);
+}
+
+.cn-train-hub__cta:hover {
+  filter: brightness(1.06);
+}
+
+.cn-train-hub__cta:active {
+  transform: translateY(3px);
+}
+
+/* ---- Opening Survival tier switcher (2-pill radiogroup) ---- */
+.cn-train-hub__tier-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-train-hub__tier-pill {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 6px 10px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-text-sm);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-train-hub__tier-pill:hover:not(.is-active) {
+  color: var(--cn-text-primary);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-train-hub__tier-pill.is-active {
+  background: var(--cn-acorn-500);
+  border-color: var(--cn-forest-500);
+  color: var(--cn-wood-950);
+  box-shadow: 0 2px 0 var(--cn-forest-600);
+}
+
+.cn-train-hub__tier-pill:active {
+  transform: scale(0.97);
+}
+
+.cn-train-hub__tier-pill:focus-visible {
+  outline: 2px solid var(--cn-teal-400);
+  outline-offset: 2px;
+}
+
+@media (max-width: 390px) {
+  .cn-train-hub__tier-pill {
+    padding: 6px;
+    font-size: var(--cn-text-xs);
+  }
+}
+
+.cn-train-hub button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-train-hub__card,
+  .cn-train-hub__cta {
+    transition: none;
+  }
+
+  .cn-train-hub__cta:active {
+    transform: none;
+  }
+
+  .cn-train-hub__tier-pill {
+    transition: none;
+  }
+
+  .cn-train-hub__tier-pill:active {
+    transform: none;
+  }
+}

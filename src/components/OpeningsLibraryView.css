@@ -1,0 +1,392 @@
+/* ==========================================================================
+   ChessNuts OpeningsLibraryView Component (Spec 08 Section 3.4)
+   Elo-calibrated opening library: tier switcher, color filter, opening cards
+   360px mobile-first, warm wood / forest / teal / acorn identity
+   ========================================================================== */
+
+.cn-openings {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cn-space-4) var(--cn-space-4) calc(84px + env(safe-area-inset-bottom, 0px));
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+  overflow-x: hidden;
+}
+
+.cn-openings *,
+.cn-openings *::before,
+.cn-openings *::after {
+  box-sizing: border-box;
+}
+
+.cn-openings__shell {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+}
+
+/* ---- Header ---- */
+.cn-openings__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-openings__title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--cn-text-primary);
+}
+
+.cn-openings__subtitle {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  line-height: 1.45;
+  color: var(--cn-text-secondary);
+}
+
+/* ---- Filters (tier + color radiogroups) ---- */
+.cn-openings__filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.cn-openings__radiogroup {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-openings__radiogroup.is-tier {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cn-openings__radiogroup.is-side {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cn-openings__pill {
+  min-width: 0;
+  min-height: var(--cn-touch-min);
+  padding: 6px 10px;
+  border: 1.5px solid transparent;
+  border-radius: var(--cn-radius-pill);
+  background: transparent;
+  color: var(--cn-text-secondary);
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-text-sm);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    color var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-openings__pill:hover:not(.is-active) {
+  color: var(--cn-text-primary);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-openings__pill:active {
+  transform: scale(0.97);
+}
+
+.cn-openings__radiogroup.is-tier .cn-openings__pill.is-active {
+  background: var(--cn-acorn-500);
+  border-color: var(--cn-forest-500);
+  color: var(--cn-wood-950);
+  box-shadow: 0 2px 0 var(--cn-forest-600);
+}
+
+.cn-openings__radiogroup.is-side .cn-openings__pill.is-active {
+  background: var(--cn-action-teal-bg);
+  border-color: var(--cn-teal-400);
+  color: var(--cn-action-teal-text);
+  box-shadow: 0 2px 0 var(--cn-teal-800);
+}
+
+/* ---- Cards ---- */
+.cn-openings__grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+}
+
+.cn-openings__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+  min-width: 0;
+  padding: var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background: linear-gradient(150deg, rgba(232, 184, 90, 0.12) 0%, var(--cn-bg-surface) 60%);
+  border: 1.5px solid var(--cn-border-default);
+  box-shadow: var(--cn-shadow-card);
+}
+
+.cn-openings__card.is-black {
+  background: linear-gradient(150deg, var(--cn-bg-surface-forest) 0%, var(--cn-bg-surface) 60%);
+  border-color: var(--cn-border-forest);
+}
+
+.cn-openings__card.is-mastered {
+  border-color: var(--cn-acorn-500);
+}
+
+.cn-openings__card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cn-openings__side-badge,
+.cn-openings__eco-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: var(--cn-radius-pill);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.cn-openings__side-badge.is-white {
+  background: var(--cn-parchment-100);
+  border: 1px solid var(--cn-parchment-300);
+  color: var(--cn-wood-900);
+}
+
+.cn-openings__side-badge.is-black {
+  background: var(--cn-wood-950);
+  border: 1px solid var(--cn-wood-600);
+  color: var(--cn-parchment-100);
+}
+
+.cn-openings__side-glyph {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.cn-openings__eco-pill {
+  background: var(--cn-bg-surface-teal);
+  border: 1px solid var(--cn-border-teal);
+  color: var(--cn-text-teal);
+  font-family: var(--cn-font-mono);
+  letter-spacing: 0.02em;
+}
+
+.cn-openings__card-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--cn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.cn-openings__card-tagline {
+  margin: 0;
+  font-size: var(--cn-text-sm);
+  line-height: 1.48;
+  color: var(--cn-text-secondary);
+}
+
+/* ---- Mastery progress ---- */
+.cn-openings__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cn-openings__progress-track {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-subtle);
+  overflow: hidden;
+}
+
+.cn-openings__progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cn-forest-500), var(--cn-teal-400));
+  transition: width var(--cn-dur-slow, 320ms) var(--cn-ease-standard);
+}
+
+.cn-openings__progress-fill.is-complete {
+  background: linear-gradient(90deg, var(--cn-forest-500), var(--cn-acorn-500));
+}
+
+.cn-openings__progress-label {
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+}
+
+/* ---- Line pills ---- */
+.cn-openings__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cn-openings__line-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cn-openings__line-pill {
+  max-width: 100%;
+  min-height: var(--cn-touch-min);
+  padding: 6px 12px;
+  border-radius: var(--cn-radius-pill);
+  border: 1.5px solid var(--cn-border-strong);
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-openings__line-pill:hover {
+  border-color: var(--cn-border-teal);
+}
+
+.cn-openings__line-pill:active {
+  transform: scale(0.97);
+}
+
+.cn-openings__line-pill.is-mastered {
+  border-color: var(--cn-border-forest);
+  background: var(--cn-bg-surface-forest);
+}
+
+.cn-openings__line-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cn-openings__line-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-success);
+  color: var(--cn-wood-950);
+  font-size: 0.7rem;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+/* ---- Practice CTA ---- */
+.cn-openings__cta {
+  width: 100%;
+  min-height: var(--cn-touch-comfort);
+  padding: 11px var(--cn-space-4);
+  border: none;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-action-primary-bg);
+  color: var(--cn-action-primary-text);
+  box-shadow: var(--cn-shadow-tactile-primary);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    box-shadow var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-openings__cta.is-replay {
+  background: var(--cn-action-forest-bg);
+  color: var(--cn-action-forest-text);
+  box-shadow: var(--cn-shadow-tactile-forest);
+}
+
+.cn-openings__cta:hover {
+  filter: brightness(1.06);
+}
+
+.cn-openings__cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-acorn-700);
+}
+
+.cn-openings__cta.is-replay:active {
+  box-shadow: 0 1px 0 var(--cn-forest-800);
+}
+
+/* ---- Focus rings ---- */
+.cn-openings button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+/* ---- Narrow phones (360px) ---- */
+@media (max-width: 390px) {
+  .cn-openings {
+    padding-left: var(--cn-space-3);
+    padding-right: var(--cn-space-3);
+  }
+
+  .cn-openings__pill {
+    padding: 6px;
+    font-size: var(--cn-text-xs);
+  }
+
+  .cn-openings__card {
+    padding: var(--cn-space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-openings__pill,
+  .cn-openings__line-pill,
+  .cn-openings__cta,
+  .cn-openings__progress-fill {
+    transition: none;
+  }
+
+  .cn-openings__pill:active,
+  .cn-openings__line-pill:active,
+  .cn-openings__cta:active {
+    transform: none;
+  }
+}

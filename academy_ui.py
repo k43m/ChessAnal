@@ -15,6 +15,13 @@ ACADEMY_PATH = Path(__file__).parent / "mobile" / "academy_content.json"
 PIECES_DIR = Path(__file__).parent / "mobile" / "pieces" / "wood"
 LOGO_PATH = Path(__file__).parent / "mobile" / "logo.png"
 COACH_PATH = Path(__file__).parent / "mobile" / "coach_nutty.png"
+THEME_TOKENS_PATH = Path(__file__).parent / "src" / "theme" / "tokens.css"
+
+
+def _load_theme_host_css() -> str:
+    if not THEME_TOKENS_PATH.is_file():
+        return ""
+    return THEME_TOKENS_PATH.read_text(encoding="utf-8").replace(":root {", ":host {", 1)
 
 
 @st.cache_data(show_spinner=False)
@@ -46,48 +53,62 @@ def _load_coach_uri() -> str:
 
 _BLUNDER_CHECK_HTML = '<div id="bc-root" class="bc-shell"></div>'
 
-_BLUNDER_CHECK_CSS = """
-:host { display: block; font-family: var(--st-font, system-ui, -apple-system, sans-serif); }
+_BLUNDER_CHECK_CSS = _load_theme_host_css() + """
+:host { display: block; font-family: var(--cn-font-body); }
 * { box-sizing: border-box; }
+button:focus-visible { outline: 2px solid var(--cn-border-focus); outline-offset: 2px; }
 .bc-shell {
-  background: linear-gradient(165deg, #1a1511 0%, #120f0d 100%);
-  border: 1px solid #413426;
-  border-radius: 18px;
-  padding: 18px 20px;
-  color: #f6efe2;
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  border-radius: var(--cn-radius-lg);
+  padding: var(--cn-space-5);
+  color: var(--cn-text-primary);
+  box-shadow: var(--cn-shadow-card);
 }
-.bc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.bc-top { display: flex; align-items: center; justify-content: space-between; gap: var(--cn-space-3); flex-wrap: wrap; margin-bottom: var(--cn-space-3); }
 .bc-mascot { display: flex; align-items: center; gap: 10px; }
-.bc-mascot img { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #e8b85a; object-fit: cover; }
-.bc-title { margin: 0; font-size: 16.5px; font-weight: 850; color: #fcf6ea; }
-.bc-sub { margin: 2px 0 0; font-size: 12px; color: #bda991; }
-.bc-stats { display: flex; gap: 8px; }
-.bc-pill { padding: 5px 10px; border-radius: 999px; background: rgba(232,184,90,0.1); border: 1px solid rgba(232,184,90,0.28); font-size: 12px; font-weight: 800; color: #f5d78e; }
-.bc-timer-track { height: 9px; border-radius: 999px; background: #0e0b09; border: 1px solid #3c3024; overflow: hidden; margin-bottom: 12px; }
-.bc-timer-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #52b788, #e8b85a, #e07a3f); transition: width 60ms linear; }
-.bc-timer-fill.is-urgent { background: linear-gradient(90deg, #d9383a, #e07a3f); }
+.bc-mascot img {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--cn-radius-md);
+  border: 2px solid var(--cn-acorn-500);
+  background: var(--cn-bg-surface-elevated);
+  object-fit: cover;
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard), box-shadow var(--cn-dur-fast) var(--cn-ease-standard);
+}
+.bc-mascot img[data-mascot-state="happy"] { border-color: var(--cn-mascot-happy-ring); background: var(--cn-mascot-happy-bg); box-shadow: 0 0 18px var(--cn-mascot-happy-glow); }
+.bc-mascot img[data-mascot-state="shocked"] { border-color: var(--cn-mascot-shocked-ring); background: var(--cn-mascot-shocked-bg); box-shadow: 0 0 18px var(--cn-mascot-shocked-glow); }
+.bc-mascot img[data-mascot-state="thinking"] { border-color: var(--cn-mascot-thinking-ring); background: var(--cn-mascot-thinking-bg); box-shadow: 0 0 18px var(--cn-mascot-thinking-glow); }
+.bc-title { margin: 0; font-family: var(--cn-font-display); font-size: var(--cn-text-lg); font-weight: 700; color: var(--cn-text-primary); }
+.bc-sub { margin: 2px 0 0; font-size: var(--cn-text-xs); color: var(--cn-text-muted); }
+.bc-stats { display: flex; gap: var(--cn-space-2); }
+.bc-pill { padding: 5px 11px; border-radius: var(--cn-radius-pill); background: var(--cn-bg-surface-teal); border: 1px solid var(--cn-border-teal); font-family: var(--cn-font-mono); font-size: var(--cn-text-xs); font-weight: 700; color: var(--cn-text-teal); }
+.bc-timer-track { height: 9px; border-radius: var(--cn-radius-pill); background: var(--cn-bg-canvas); border: 1px solid var(--cn-border-default); overflow: hidden; margin-bottom: var(--cn-space-3); }
+.bc-timer-fill { height: 100%; width: 100%; border-radius: var(--cn-radius-pill); background: linear-gradient(90deg, var(--cn-forest-400), var(--cn-teal-400), var(--cn-acorn-500)); transition: width 60ms linear; }
+.bc-timer-fill.is-urgent { background: linear-gradient(90deg, var(--cn-danger), var(--cn-squirrel-400)); }
 .bc-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 720px) { .bc-grid { grid-template-columns: 1fr; } }
-.bc-board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 4px; overflow: hidden; border: 1px solid #526c43; box-shadow: 0 5px 16px #17211a24; user-select: none; }
+.bc-board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: var(--cn-radius-sm); overflow: hidden; border: 3px solid var(--cn-board-frame); box-shadow: var(--cn-shadow-card); user-select: none; }
 .bc-sq { position: relative; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; }
-.bc-sq.light { background: #eeeed2; }
-.bc-sq.dark { background: #769656; }
-.bc-sq.last { background: #c9d34a; }
-.bc-sq.hit { box-shadow: inset 0 0 0 5px #22c55e; background: #22c55e55; }
-.bc-sq.miss { box-shadow: inset 0 0 0 5px #ef4444; background: #ef444455; }
-.bc-sq.target-reveal { box-shadow: inset 0 0 0 5px #e8b85a; background: rgba(232,184,90,0.42); }
-.bc-sq img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 1px #0008); }
-.bc-coord { position: absolute; font: 700 10px/1 system-ui, sans-serif; pointer-events: none; }
+.bc-sq.light { background: var(--cn-board-light); }
+.bc-sq.dark { background: var(--cn-board-dark); }
+.bc-sq.last { box-shadow: inset 0 0 0 999px var(--cn-square-last-to); }
+.bc-sq.hit { box-shadow: inset 0 0 0 5px var(--cn-success); background-image: radial-gradient(circle, var(--cn-square-best) 0 100%); }
+.bc-sq.miss { box-shadow: inset 0 0 0 5px var(--cn-danger); background-image: radial-gradient(circle, var(--cn-square-blunder) 0 100%); }
+.bc-sq.target-reveal { box-shadow: inset 0 0 0 5px var(--cn-acorn-500); background-image: radial-gradient(circle, var(--cn-square-selected) 0 100%); }
+.bc-sq img { width: 88%; height: 88%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.5)); }
+.bc-coord { position: absolute; font: 700 10px/1 var(--cn-font-mono); pointer-events: none; }
 .bc-coord.r { top: 2px; left: 3px; }
 .bc-coord.f { bottom: 2px; right: 3px; }
-.bc-coord.on-d { color: #eeeed2; }
-.bc-coord.on-l { color: #769656; }
-.bc-side { display: flex; flex-direction: column; gap: 12px; }
-.bc-prompt { padding: 13px 14px; border-radius: 13px; background: #231c16; border: 1px solid #463729; font-size: 14px; font-weight: 750; color: #fbf4e6; line-height: 1.45; }
-.bc-prompt.is-ok { border-color: #52b788; background: rgba(82,183,136,0.12); color: #b7f5cf; }
-.bc-prompt.is-bad { border-color: #e05252; background: rgba(224,82,82,0.12); color: #ffc2c2; }
-.bc-btn { border: 0; border-radius: 11px; padding: 11px 16px; font-family: inherit; font-size: 14px; font-weight: 850; cursor: pointer; background: linear-gradient(90deg, #e07a3f, #e8b85a); color: #1b1106; }
-.bc-btn:hover { filter: brightness(1.06); }
+.bc-coord.on-d { color: var(--cn-board-coord-dark); }
+.bc-coord.on-l { color: var(--cn-board-coord-light); }
+.bc-side { display: flex; flex-direction: column; gap: var(--cn-space-3); }
+.bc-prompt { padding: 13px 14px; border-radius: var(--cn-radius-md); background: var(--cn-bg-surface-elevated); border: 1px solid var(--cn-border-default); font-size: var(--cn-text-sm); font-weight: 700; color: var(--cn-text-primary); line-height: 1.5; }
+.bc-prompt.is-ok { border-color: var(--cn-success); background: var(--cn-success-soft); color: var(--cn-forest-100); }
+.bc-prompt.is-bad { border-color: var(--cn-danger); background: var(--cn-danger-soft); color: var(--cn-danger-light); }
+.bc-btn { min-height: var(--cn-touch-comfort); border: 0; border-radius: var(--cn-radius-md); padding: 11px 16px; font-family: inherit; font-size: var(--cn-text-sm); font-weight: 800; cursor: pointer; background: var(--cn-action-primary-bg); color: var(--cn-action-primary-text); box-shadow: var(--cn-shadow-tactile-primary); transition: transform var(--cn-dur-instant) var(--cn-ease-snap), background-color var(--cn-dur-fast) var(--cn-ease-standard); }
+.bc-btn:hover { background: var(--cn-action-primary-hover); }
+.bc-btn:active { transform: translateY(2px); }
 """
 
 _BLUNDER_CHECK_JS = """
@@ -209,10 +230,13 @@ export default function (component) {
     const timeText = state === "playing" ? `${Math.max(0, (5000 - elapsedMs) / 1000).toFixed(1)}s` : state === "ready" ? "5.0s" : state === "hit" ? `${(elapsedMs / 1000).toFixed(1)}s` : "0.0s";
     const barPct = state === "ready" ? 100 : state === "playing" ? Math.max(0, 100 - (elapsedMs / 5000) * 100) : state === "hit" ? Math.max(8, 100 - (elapsedMs / 5000) * 100) : 0;
 
+    const mascotState = state === "hit" ? "happy" : (state === "miss" || state === "timeout") ? "shocked" : state === "playing" ? "thinking" : "idle";
+    const mascotAnim = `cn-mascot-${mascotState}`;
+
     root.innerHTML = `
       <div class="bc-top">
         <div class="bc-mascot">
-          ${logoUri ? `<img src="${logoUri}" alt="Maître Noisette">` : ""}
+          ${logoUri ? `<img src="${logoUri}" alt="Master Nutty" class="${mascotAnim}" data-mascot-state="${mascotState}">` : ""}
           <div>
             <h4 class="bc-title">⚡ Réflexe Anti-Gaffe · Maître Noisette (5s)</h4>
             <p class="bc-sub">Gland Pion sort sa loupe : repère la pièce en prise ou le mat en moins de 5 secondes !</p>
@@ -255,7 +279,7 @@ export default function (component) {
 """
 
 _BLUNDER_CHECK_COMPONENT = st.components.v2.component(
-    "chessanal_blunder_check_5s",
+    "chessnuts_blunder_check_5s",
     html=_BLUNDER_CHECK_HTML,
     css=_BLUNDER_CHECK_CSS,
     js=_BLUNDER_CHECK_JS,
@@ -268,10 +292,20 @@ def _render_cct_checklist(prefix: str) -> None:
     with st.container(border=True):
         st.markdown("**🔍 Check-up « Zéro Paresse » de Gland Pion (C.C.T.)**")
         st.caption("🥜 Gland Pion tapote sa loupe : « Attends ! Avant de bouger, as-tu vérifié ce que son Cavalier ou son Fou peut atteindre ? »")
+        st.markdown(
+            """
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--cn-cct-check-bg, #381818);color:var(--cn-danger-light, #FF8585);border:1px solid var(--cn-cct-check, #E55353);">C · Checks</span>
+              <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--cn-cct-capture-bg, #362213);color:var(--cn-squirrel-300, #F4B684);border:1px solid var(--cn-cct-capture, #EA9354);">C · Captures</span>
+              <span style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--cn-cct-threat-bg, #103234);color:var(--cn-teal-300, #7ADCD9);border:1px solid var(--cn-cct-threat, #4AC3C0);">T · Threats</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         c1, c2, c3 = st.columns(3)
-        c1.checkbox("C · Échecs", key=f"cct_c_{prefix}")
-        c2.checkbox("C · Prises", key=f"cct_cap_{prefix}")
-        c3.checkbox("T · Menaces", key=f"cct_t_{prefix}")
+        c1.checkbox("🔴 C · Échecs", key=f"cct_c_{prefix}")
+        c2.checkbox("🟠 C · Prises", key=f"cct_cap_{prefix}")
+        c3.checkbox("🟦 T · Menaces", key=f"cct_t_{prefix}")
 
 
 def _render_puzzle_runner(

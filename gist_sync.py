@@ -1,4 +1,4 @@
-"""Bidirectional private GitHub Gist sync for ChessAnal (PC <-> Android PWA)."""
+"""Bidirectional private GitHub Gist sync for ChessNuts (PC <-> Android PWA)."""
 
 from __future__ import annotations
 
@@ -26,6 +26,10 @@ def sanitize_profile(profile: str | None) -> str:
 
 
 def gist_filename(profile: str) -> str:
+    return f"chessnuts-progress-{sanitize_profile(profile).lower()}.json"
+
+
+def legacy_gist_filename(profile: str) -> str:
     return f"chessanal-progress-{sanitize_profile(profile).lower()}.json"
 
 
@@ -34,7 +38,7 @@ def _github_headers(token: str) -> dict[str, str]:
         "Authorization": f"Bearer {token.strip()}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "ChessAnal-Sync/1.0",
+        "User-Agent": "ChessNuts-Sync/1.0",
     }
 
 
@@ -54,7 +58,12 @@ def load_sync_config(path: Path = SYNC_CONFIG_PATH) -> dict[str, Any]:
         except (OSError, json.JSONDecodeError):
             pass
     if not cfg.get("token"):
-        env_token = os.environ.get("CHESSANAL_GIST_TOKEN") or os.environ.get("GITHUB_GIST_TOKEN") or ""
+        env_token = (
+            os.environ.get("CHESSNUTS_GIST_TOKEN")
+            or os.environ.get("CHESSANAL_GIST_TOKEN")
+            or os.environ.get("GITHUB_GIST_TOKEN")
+            or ""
+        )
         if env_token:
             cfg["token"] = env_token.strip()
     cfg["profile"] = sanitize_profile(cfg.get("profile"))
@@ -323,12 +332,13 @@ def find_or_create_gist(
     *,
     gist_id: str | None = None,
 ) -> tuple[str, dict[str, Any], bool]:
-    """Find an existing secret ChessAnal sync Gist or create a new one.
+    """Find an existing secret ChessNuts sync Gist or create a new one.
 
     Returns (gist_id, remote_history, was_created).
     """
     headers = _github_headers(token)
     filename = gist_filename(profile)
+    legacy_filename = legacy_gist_filename(profile)
 
     # 1. Try cached gist_id directly
     if gist_id:
@@ -336,22 +346,26 @@ def find_or_create_gist(
         if resp.status_code == 200:
             gist_obj = resp.json()
             remote = _extract_gist_content(gist_obj, filename, headers)
+            if remote is None:
+                remote = _extract_gist_content(gist_obj, legacy_filename, headers)
             if remote is not None:
                 return gist_obj["id"], remote, False
         elif resp.status_code in (401, 403):
             resp.raise_for_status()
 
-    # 2. Auto-discover among the user's gists
+    # 2. Auto-discover among the user's gists (prefer new filename, fall back to legacy)
     list_resp = requests.get(f"{GITHUB_API}/gists", headers=headers, params={"per_page": 100}, timeout=15)
     list_resp.raise_for_status()
-    for summary in list_resp.json():
-        files = summary.get("files") or {}
-        if filename in files:
-            full_resp = requests.get(f"{GITHUB_API}/gists/{summary['id']}", headers=headers, timeout=15)
-            full_resp.raise_for_status()
-            gist_obj = full_resp.json()
-            remote = _extract_gist_content(gist_obj, filename, headers) or {}
-            return gist_obj["id"], remote, False
+    summaries = list_resp.json()
+    for target_name in (filename, legacy_filename):
+        for summary in summaries:
+            files = summary.get("files") or {}
+            if target_name in files:
+                full_resp = requests.get(f"{GITHUB_API}/gists/{summary['id']}", headers=headers, timeout=15)
+                full_resp.raise_for_status()
+                gist_obj = full_resp.json()
+                remote = _extract_gist_content(gist_obj, target_name, headers) or {}
+                return gist_obj["id"], remote, False
 
     # 3. Create a brand-new secret Gist
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -364,7 +378,7 @@ def find_or_create_gist(
         f"{GITHUB_API}/gists",
         headers=headers,
         json={
-            "description": f"ChessAnal Sync ({sanitize_profile(profile)})",
+            "description": f"ChessNuts Sync ({sanitize_profile(profile)})",
             "public": False,
             "files": {
                 filename: {
@@ -476,4 +490,4 @@ def trigger_background_sync(history_snapshot: dict[str, Any], history_path: Path
             history_path=history_path,
         )
 
-    threading.Thread(target=_worker, daemon=True, name="chessanal-gist-sync").start()
+    threading.Thread(target=_worker, daemon=True, name="chessnuts-gist-sync").start()

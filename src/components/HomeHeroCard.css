@@ -1,0 +1,620 @@
+/* ==========================================================================
+   ChessNuts HomeHeroCard Component ("Today" Screen — Spec 01 & Spec 07)
+   Warm wood + deep forest green + rich teal + acorn gold, 360px safe
+   ========================================================================== */
+
+.cn-home {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cn-space-3) var(--cn-space-4) calc(84px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(circle at 18% 0%, var(--cn-bg-canvas-glow) 0%, transparent 52%),
+    var(--cn-bg-canvas);
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-body);
+  overflow-x: hidden;
+}
+
+.cn-home *,
+.cn-home *::before,
+.cn-home *::after {
+  box-sizing: border-box;
+}
+
+.cn-home__shell {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-4);
+}
+
+/* ---- Compact Top Bar ---- */
+.cn-home__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-2);
+  min-height: var(--cn-touch-comfort);
+}
+
+.cn-home__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cn-space-2);
+  min-width: 0;
+}
+
+.cn-home__brand-emblem {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--cn-radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--cn-border-subtle);
+  flex-shrink: 0;
+}
+
+.cn-home__brand-title {
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  color: var(--cn-text-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cn-home__counters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cn-home__stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  font-size: var(--cn-text-sm);
+  font-weight: 800;
+  color: var(--cn-text-primary);
+}
+
+.cn-home__stat-pill.is-streak.is-lit {
+  border-color: rgba(234, 147, 84, 0.55);
+  background: linear-gradient(135deg, rgba(217, 117, 56, 0.2), var(--cn-bg-surface));
+  color: var(--cn-squirrel-300);
+}
+
+[data-theme='light'] .cn-home__stat-pill.is-streak.is-lit {
+  color: var(--cn-squirrel-700);
+}
+
+.cn-home__stat-pill.is-nuts {
+  border-color: rgba(232, 184, 90, 0.45);
+  color: var(--cn-text-accent);
+}
+
+.cn-home__settings-btn {
+  min-width: var(--cn-touch-min);
+  min-height: var(--cn-touch-min);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--cn-radius-md);
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface);
+  color: var(--cn-text-secondary);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-home__settings-btn:hover {
+  background: var(--cn-bg-surface-elevated);
+  border-color: var(--cn-border-strong);
+}
+
+.cn-home__settings-btn:active {
+  transform: scale(0.95);
+}
+
+/* ---- Forest-to-Wood Gradient Hero Mascot Card ---- */
+.cn-home__hero-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-3);
+  padding: var(--cn-space-4);
+  border-radius: var(--cn-radius-xl);
+  background:
+    radial-gradient(circle at 14% 18%, var(--cn-stage-glow, rgba(91, 180, 125, 0.28)) 0%, transparent 56%),
+    linear-gradient(148deg, var(--cn-forest-900) 0%, var(--cn-wood-850) 58%, var(--cn-wood-800) 100%);
+  border: 1px solid var(--cn-border-forest);
+  box-shadow: var(--cn-shadow-card);
+  overflow: hidden;
+}
+
+[data-theme='light'] .cn-home__hero-card {
+  background:
+    radial-gradient(circle at 14% 18%, var(--cn-stage-glow, rgba(91, 180, 125, 0.22)) 0%, transparent 56%),
+    linear-gradient(148deg, var(--cn-forest-100) 0%, #ffffff 55%, var(--cn-parchment-100) 100%);
+}
+
+.cn-home__hero-main {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-3);
+}
+
+.cn-home__stage-frame {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  padding: 4px;
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 2px solid var(--cn-stage-border, var(--cn-acorn-500));
+  box-shadow: 0 0 22px var(--cn-stage-glow, rgba(232, 184, 90, 0.32));
+  flex-shrink: 0;
+}
+
+.cn-home__stage-frame.is-frame-gold-glasses {
+  border-color: var(--cn-acorn-400);
+  box-shadow: 0 0 0 2px rgba(232, 184, 90, 0.3), 0 0 24px rgba(232, 184, 90, 0.5);
+  animation: cn-frame-shimmer 3s var(--cn-ease-standard) infinite;
+}
+
+.cn-home__stage-frame.is-frame-oak-crown {
+  border-color: var(--cn-forest-400);
+  box-shadow: 0 0 0 2px rgba(232, 184, 90, 0.45), 0 0 26px rgba(91, 180, 125, 0.48);
+}
+
+.cn-home__stage-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: calc(var(--cn-radius-lg) - 5px);
+  object-fit: cover;
+}
+
+.cn-home__cosmetic-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-acorn-500);
+  border: 2px solid var(--cn-bg-surface);
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.cn-home__stage-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.cn-home__stage-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cn-home__stage-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xl);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--cn-text-primary);
+}
+
+.cn-home__elo-pill {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(15, 52, 54, 0.72);
+  border: 1px solid var(--cn-border-teal);
+  color: var(--cn-teal-300);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+}
+
+[data-theme='light'] .cn-home__elo-pill {
+  background: var(--cn-teal-100);
+  color: var(--cn-teal-800);
+}
+
+.cn-home__xp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cn-home__xp-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(18, 14, 11, 0.45);
+  border: 1px solid var(--cn-border-subtle);
+  overflow: hidden;
+}
+
+[data-theme='light'] .cn-home__xp-track {
+  background: var(--cn-parchment-200);
+}
+
+.cn-home__xp-fill {
+  height: 100%;
+  min-width: 6px;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(90deg, var(--cn-forest-400), var(--cn-acorn-400));
+  transition: width var(--cn-dur-slow) var(--cn-ease-standard);
+}
+
+.cn-home__xp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-2);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+}
+
+.cn-home__xp-next {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-home__xp-ratio {
+  font-family: var(--cn-font-mono);
+  color: var(--cn-text-accent);
+  flex-shrink: 0;
+}
+
+/* ---- Coach Daily Tip Bubble inside Hero Card ---- */
+.cn-home__coach-tip {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-2);
+  padding-top: var(--cn-space-2);
+  border-top: 1px solid var(--cn-border-subtle);
+}
+
+.cn-home__coach-mini {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--cn-radius-sm);
+  object-fit: cover;
+  border: 2px solid var(--cn-acorn-500);
+  flex-shrink: 0;
+}
+
+.cn-home__coach-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--cn-radius-md);
+  background: rgba(18, 14, 11, 0.36);
+  border: 1px solid var(--cn-border-subtle);
+}
+
+[data-theme='light'] .cn-home__coach-bubble {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.cn-home__coach-text {
+  margin: 0;
+  font-size: var(--cn-text-xs);
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--cn-text-primary);
+}
+
+/* ---- Primary Magnetic 3D CTA (DailyWorkoutCta) ---- */
+.cn-daily-cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.cn-daily-cta__completed-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-success-soft);
+  border: 1px solid var(--cn-forest-500);
+  color: var(--cn-forest-200);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+}
+
+[data-theme='light'] .cn-daily-cta__completed-badge {
+  background: var(--cn-forest-100);
+  color: var(--cn-forest-800);
+}
+
+.cn-daily-cta__btn {
+  width: 100%;
+  min-height: var(--cn-touch-large);
+  padding: var(--cn-space-3) var(--cn-space-5);
+  border: none;
+  border-radius: var(--cn-radius-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cn-space-2);
+  background: linear-gradient(180deg, var(--cn-acorn-400) 0%, var(--cn-action-primary-bg) 100%);
+  color: var(--cn-action-primary-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: var(--cn-shadow-tactile-primary), 0 10px 24px rgba(232, 184, 90, 0.22);
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    box-shadow var(--cn-dur-instant) var(--cn-ease-snap),
+    filter var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-daily-cta__btn:hover {
+  filter: brightness(1.05);
+}
+
+.cn-daily-cta__btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cn-acorn-700);
+}
+
+.cn-daily-cta__btn.is-bonus {
+  background: linear-gradient(180deg, var(--cn-forest-500) 0%, var(--cn-action-forest-bg) 100%);
+  color: var(--cn-action-forest-text);
+  box-shadow: var(--cn-shadow-tactile-forest), 0 10px 22px rgba(45, 117, 84, 0.24);
+}
+
+.cn-daily-cta__btn.is-bonus:active {
+  box-shadow: 0 1px 0 var(--cn-forest-800);
+}
+
+.cn-daily-cta__icon {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+/* ---- Daily Nut-Quests Strip ---- */
+.cn-home__quests {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.cn-home__section-title {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-base);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.cn-home__quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cn-space-2);
+}
+
+.cn-home__quest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+}
+
+.cn-home__quest-card.is-claimable {
+  border-color: var(--cn-acorn-500);
+  background: linear-gradient(135deg, rgba(232, 184, 90, 0.14), var(--cn-bg-surface));
+}
+
+.cn-home__quest-card.is-claimed {
+  opacity: 0.72;
+}
+
+.cn-home__quest-top {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-2);
+}
+
+.cn-home__quest-icon {
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.cn-home__quest-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  color: var(--cn-text-primary);
+  line-height: 1.3;
+}
+
+.cn-home__quest-pill {
+  padding: 3px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  border: 1px solid var(--cn-border-subtle);
+  color: var(--cn-text-accent);
+  font-size: var(--cn-text-xs);
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cn-home__quest-pill.is-claimed {
+  color: var(--cn-forest-400);
+  border-color: var(--cn-border-forest);
+}
+
+.cn-home__quest-claim-btn {
+  min-height: var(--cn-touch-min);
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-action-primary-bg);
+  color: var(--cn-action-primary-text);
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--cn-acorn-700);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+.cn-home__quest-claim-btn:active {
+  transform: translateY(2px);
+}
+
+.cn-home__quest-progress-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cn-space-2);
+}
+
+.cn-home__quest-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-surface-elevated);
+  overflow: hidden;
+}
+
+.cn-home__quest-bar-fill {
+  height: 100%;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(90deg, var(--cn-teal-500), var(--cn-forest-400));
+  transition: width var(--cn-dur-normal) var(--cn-ease-standard);
+}
+
+.cn-home__quest-count {
+  font-family: var(--cn-font-mono);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-muted);
+  flex-shrink: 0;
+}
+
+/* ---- Quick Launch Shelf ---- */
+.cn-home__quick-shelf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cn-home__quick-card {
+  min-height: 76px;
+  padding: var(--cn-space-3);
+  border-radius: var(--cn-radius-lg);
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface);
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-body);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap),
+    background var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-home__quick-card.is-opening {
+  background: linear-gradient(145deg, var(--cn-bg-surface-forest) 0%, var(--cn-bg-surface) 75%);
+  border-color: var(--cn-border-forest);
+}
+
+.cn-home__quick-card.is-reflex {
+  background: linear-gradient(145deg, var(--cn-bg-surface-teal) 0%, var(--cn-bg-surface) 75%);
+  border-color: var(--cn-border-teal);
+}
+
+.cn-home__quick-card:hover {
+  transform: translateY(-1px);
+}
+
+.cn-home__quick-card:active {
+  transform: scale(0.98);
+}
+
+.cn-home__quick-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.cn-home__quick-label {
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--cn-text-primary);
+}
+
+/* ---- Focus Accessibility ---- */
+.cn-home button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+@keyframes cn-frame-shimmer {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(232, 184, 90, 0.28), 0 0 20px rgba(232, 184, 90, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(242, 202, 116, 0.52), 0 0 28px rgba(232, 184, 90, 0.62);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-home__stage-frame.is-frame-gold-glasses {
+    animation: none;
+  }
+
+  .cn-daily-cta__btn:active,
+  .cn-home__quest-claim-btn:active,
+  .cn-home__quick-card:hover,
+  .cn-home__quick-card:active,
+  .cn-home__settings-btn:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,228 @@
+/* ==========================================================================
+   ChessNuts MascotCoachBar Component (Spec 02)
+   Docked above the interactive chessboard with 4 expressive mascotStates
+   ========================================================================== */
+
+.cn-coach-bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cn-space-3);
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+}
+
+.cn-coach-bar *,
+.cn-coach-bar *::before,
+.cn-coach-bar *::after {
+  box-sizing: border-box;
+}
+
+/* ---- Avatar Ring & Emotion Corner Micro-Badge ---- */
+.cn-coach-bar__avatar-slot {
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.cn-coach-bar__avatar-ring {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  padding: 3px;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 2.5px solid var(--cn-coach-ring, var(--cn-mascot-idle-ring));
+  box-shadow: 0 0 18px var(--cn-coach-glow, var(--cn-mascot-idle-glow));
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    box-shadow var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-coach-bar__avatar-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: calc(var(--cn-radius-md) - 4px);
+  object-fit: cover;
+}
+
+.cn-coach-bar__emotion-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-coach-badge-bg, var(--cn-wood-700));
+  color: var(--cn-coach-badge-text, var(--cn-parchment-50));
+  border: 2px solid var(--cn-bg-canvas);
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  line-height: 1;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.36);
+}
+
+.cn-coach-bar__emotion-badge[hidden] {
+  display: none;
+}
+
+/* ---- Speech Bubble with Pointer Tail (Fixed Height = Zero Vertical Board Shift) ---- */
+.cn-coach-bar__bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 118px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-mascot-idle-bg);
+  border: 1.5px solid var(--cn-coach-ring, var(--cn-border-default));
+  box-shadow: var(--cn-shadow-card);
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+.cn-coach-bar[data-state='idle'] .cn-coach-bar__bubble {
+  background: var(--cn-mascot-idle-bg);
+}
+
+.cn-coach-bar[data-state='happy'] .cn-coach-bar__bubble {
+  background: var(--cn-mascot-happy-bg);
+}
+
+.cn-coach-bar[data-state='shocked'] .cn-coach-bar__bubble {
+  background: var(--cn-mascot-shocked-bg);
+}
+
+.cn-coach-bar[data-state='thinking'] .cn-coach-bar__bubble {
+  background: var(--cn-mascot-thinking-bg);
+}
+
+.cn-coach-bar__bubble::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: -8px;
+  width: 13px;
+  height: 13px;
+  background: inherit;
+  border-left: 1.5px solid var(--cn-coach-ring, var(--cn-border-default));
+  border-bottom: 1.5px solid var(--cn-coach-ring, var(--cn-border-default));
+  transform: rotate(45deg);
+}
+
+.cn-coach-bar__bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cn-space-2);
+  margin-bottom: 4px;
+}
+
+.cn-coach-bar__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cn-coach-bar__name {
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-accent);
+  letter-spacing: 0.02em;
+}
+
+.cn-coach-bar__state-pill {
+  padding: 2px 8px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-coach-badge-bg, var(--cn-wood-700));
+  color: var(--cn-coach-badge-text, var(--cn-acorn-300));
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.cn-coach-bar__speak-btn {
+  min-width: var(--cn-touch-min);
+  min-height: var(--cn-touch-min);
+  margin: -8px -6px -8px 0;
+  padding: 0;
+  border: 1px solid var(--cn-border-subtle);
+  border-radius: var(--cn-radius-sm);
+  background: rgba(18, 14, 11, 0.25);
+  color: var(--cn-text-primary);
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard),
+    transform var(--cn-dur-instant) var(--cn-ease-snap);
+}
+
+[data-theme='light'] .cn-coach-bar__speak-btn {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.cn-coach-bar__speak-btn:hover:not(:disabled) {
+  background: var(--cn-bg-surface-elevated);
+}
+
+.cn-coach-bar__speak-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.cn-coach-bar__speak-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cn-coach-bar__speak-btn[hidden] {
+  display: none;
+}
+
+.cn-coach-bar__speak-btn:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+.cn-coach-bar__message {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--cn-text-primary);
+  word-break: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(232, 184, 90, 0.32) transparent;
+}
+
+@media (max-width: 390px) {
+  .cn-coach-bar__bubble {
+    height: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-coach-bar__avatar-ring,
+  .cn-coach-bar__bubble,
+  .cn-coach-bar__speak-btn {
+    transition: none;
+  }
+
+  .cn-coach-bar__speak-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

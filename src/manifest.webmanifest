@@ -1,0 +1,28 @@
+{
+  "name": "ChessNuts — Fun Chess Under 1400 Elo",
+  "short_name": "ChessNuts",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#120E0B",
+  "theme_color": "#120E0B",
+  "icons": [
+    {
+      "src": "../mobile/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../mobile/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../mobile/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -10,6 +10,13 @@ from typing import Any
 import streamlit as st
 
 _LOGO_ICON_PATH = Path(__file__).parent / "mobile" / "icon-192.png"
+_THEME_TOKENS_PATH = Path(__file__).parent / "src" / "theme" / "tokens.css"
+
+
+def _load_theme_host_css() -> str:
+    if not _THEME_TOKENS_PATH.is_file():
+        return ""
+    return _THEME_TOKENS_PATH.read_text(encoding="utf-8").replace(":root {", ":host {", 1)
 
 
 def _load_logo_data_uri() -> str:
@@ -25,32 +32,37 @@ _COURSE_HTML = """
 <div id="atelier-root" class="atelier-shell"></div>
 """
 
-_COURSE_CSS = """
+_COURSE_CSS = _load_theme_host_css() + """
 :host {
   display: block;
-  font-family: var(--st-font, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-family: var(--cn-font-body);
 }
 
 * {
   box-sizing: border-box;
 }
 
+button:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
 @keyframes emberPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 168, 76, 0.45), 0 8px 22px rgba(224, 122, 63, 0.32); }
-  50% { box-shadow: 0 0 0 8px rgba(232, 168, 76, 0), 0 10px 26px rgba(224, 122, 63, 0.48); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 195, 192, 0.42), 0 8px 22px rgba(26, 102, 105, 0.34); }
+  50% { box-shadow: 0 0 0 8px rgba(74, 195, 192, 0), 0 10px 26px rgba(44, 163, 166, 0.48); }
 }
 
 .atelier-shell {
   position: relative;
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(232, 184, 90, 0.11), transparent 52%),
-    radial-gradient(ellipse at 92% 100%, rgba(224, 122, 63, 0.09), transparent 50%),
-    linear-gradient(165deg, #171310 0%, #110e0c 100%);
-  border: 1px solid #3c3024;
-  border-radius: 22px;
+    radial-gradient(ellipse at 12% 0%, rgba(44, 163, 166, 0.14), transparent 52%),
+    radial-gradient(ellipse at 92% 100%, rgba(45, 117, 84, 0.14), transparent 50%),
+    var(--cn-bg-canvas);
+  border: 1px solid var(--cn-border-default);
+  border-radius: var(--cn-radius-xl);
   padding: 22px 24px 24px;
-  color: #f6efe2;
-  box-shadow: 0 22px 48px rgba(6, 4, 2, 0.5);
+  color: var(--cn-text-primary);
+  box-shadow: var(--cn-shadow-elevated);
   overflow: hidden;
 }
 
@@ -61,8 +73,8 @@ _COURSE_CSS = """
   left: 8%;
   right: 8%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #e8b85a 35%, #f5d78e 50%, #e07a3f 65%, transparent);
-  opacity: 0.85;
+  background: linear-gradient(90deg, transparent, var(--cn-forest-400) 28%, var(--cn-acorn-500) 52%, var(--cn-teal-400) 76%, transparent);
+  opacity: 0.9;
 }
 
 /* Top Gamification & Course Header */
@@ -74,7 +86,7 @@ _COURSE_CSS = """
   flex-wrap: wrap;
   margin-bottom: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid rgba(232, 184, 90, 0.14);
+  border-bottom: 1px solid var(--cn-border-subtle);
 }
 
 .atelier-brand {
@@ -87,13 +99,13 @@ _COURSE_CSS = """
 .atelier-crest {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #2d2319 0%, #1d1610 100%);
-  border: 1.5px solid #c99a45;
+  border-radius: var(--cn-radius-md);
+  background: var(--cn-bg-surface-elevated);
+  border: 1.5px solid var(--cn-acorn-500);
   display: grid;
   place-items: center;
   font-size: 26px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(245, 215, 142, 0.3);
+  box-shadow: var(--cn-shadow-card);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -107,16 +119,17 @@ _COURSE_CSS = """
 
 .atelier-title {
   margin: 0;
-  font-size: 21px;
-  font-weight: 800;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-xl);
+  font-weight: 700;
   letter-spacing: -0.02em;
-  color: #faf4e8;
+  color: var(--cn-text-primary);
 }
 
 .atelier-sub {
   margin: 4px 0 0;
-  font-size: 12.5px;
-  color: #b7a690;
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-muted);
 }
 
 .atelier-hud {
@@ -131,20 +144,20 @@ _COURSE_CSS = """
   align-items: center;
   gap: 7px;
   padding: 7px 12px;
-  border-radius: 12px;
-  background: rgba(255, 245, 225, 0.045);
-  border: 1px solid rgba(232, 184, 90, 0.22);
-  font-size: 12.5px;
-  font-weight: 750;
-  color: #f3e6cf;
+  border-radius: var(--cn-radius-sm);
+  background: var(--cn-bg-surface-teal);
+  border: 1px solid var(--cn-border-teal);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-primary);
 }
 
 .hud-pill strong {
-  color: #f3cb74;
+  color: var(--cn-text-teal);
 }
 
 .hud-pill.is-streak strong {
-  color: #f29452;
+  color: var(--cn-squirrel-400);
 }
 
 .hud-rank {
@@ -153,9 +166,9 @@ _COURSE_CSS = """
   gap: 4px;
   min-width: 155px;
   padding: 7px 12px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, rgba(232, 184, 90, 0.11), rgba(224, 122, 63, 0.06));
-  border: 1px solid rgba(232, 184, 90, 0.28);
+  border-radius: var(--cn-radius-sm);
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-border-forest);
 }
 
 .hud-rank-top {
@@ -165,20 +178,20 @@ _COURSE_CSS = """
   gap: 8px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #f7e4b6;
+  color: var(--cn-text-primary);
 }
 
 .hud-rank-bar {
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.42);
+  height: 6px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-bg-canvas);
   overflow: hidden;
 }
 
 .hud-rank-fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #e07a3f, #e8b85a, #f5df9c);
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(90deg, var(--cn-forest-500), var(--cn-teal-400), var(--cn-acorn-500));
 }
 
 .ring-wrap {
@@ -196,16 +209,16 @@ _COURSE_CSS = """
 
 .ring-bg {
   fill: none;
-  stroke: rgba(232, 184, 90, 0.16);
+  stroke: var(--cn-border-forest);
   stroke-width: 5;
 }
 
 .ring-fg {
   fill: none;
-  stroke: url(#atelierRingGrad);
+  stroke: var(--cn-forest-400);
   stroke-width: 5;
   stroke-linecap: round;
-  transition: stroke-dashoffset 320ms ease;
+  transition: stroke-dashoffset var(--cn-dur-normal) var(--cn-ease-standard);
 }
 
 .ring-label {
@@ -213,15 +226,16 @@ _COURSE_CSS = """
   inset: 0;
   display: grid;
   place-items: center;
+  font-family: var(--cn-font-mono);
   font-size: 12px;
-  font-weight: 850;
-  color: #f5d78e;
+  font-weight: 700;
+  color: var(--cn-text-accent);
 }
 
 /* Chapter Navigation Stage */
 .chapter-stage {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  grid-template-columns: var(--cn-touch-min) minmax(0, 1fr) var(--cn-touch-min);
   gap: 12px;
   align-items: start;
 }
@@ -231,29 +245,29 @@ _COURSE_CSS = """
     padding: 15px 14px 18px;
   }
   .chapter-stage {
-    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    grid-template-columns: var(--cn-touch-min) minmax(0, 1fr) var(--cn-touch-min);
     gap: 8px;
   }
 }
 
 .nav-arrow {
-  width: 40px;
-  height: 44px;
+  width: var(--cn-touch-min);
+  height: var(--cn-touch-min);
   margin-top: 12px;
-  border-radius: 12px;
-  border: 1px solid #3f3327;
-  background: #221b16;
-  color: #e9d7b9;
+  border-radius: var(--cn-radius-sm);
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-primary);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: all var(--cn-dur-fast) var(--cn-ease-standard);
 }
 
 .nav-arrow:hover:not(:disabled) {
-  background: #2e241c;
-  border-color: #d4a34a;
-  color: #fff6e5;
+  background: var(--cn-bg-surface-teal);
+  border-color: var(--cn-border-teal);
+  color: var(--cn-text-teal);
   transform: translateY(-1px);
 }
 
@@ -263,20 +277,20 @@ _COURSE_CSS = """
 }
 
 .chapter-card {
-  background: linear-gradient(180deg, #1f1914 0%, #171310 100%);
-  border: 1px solid #443527;
-  border-radius: 18px;
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  border-radius: var(--cn-radius-lg);
   overflow: hidden;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+  box-shadow: var(--cn-shadow-card);
 }
 
 .chapter-banner {
   background:
-    radial-gradient(circle at 50% -20%, rgba(232, 184, 90, 0.16), transparent 68%),
-    linear-gradient(180deg, #2b2118 0%, #201812 100%);
+    radial-gradient(circle at 50% -20%, rgba(91, 180, 125, 0.16), transparent 68%),
+    var(--cn-bg-surface-elevated);
   padding: 16px 20px 15px;
   text-align: center;
-  border-bottom: 1px solid rgba(232, 184, 90, 0.2);
+  border-bottom: 1px solid var(--cn-border-subtle);
 }
 
 .chapter-kicker {
@@ -284,27 +298,28 @@ _COURSE_CSS = """
   font-size: 10.5px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-weight: 850;
-  color: #e8b85a;
-  background: rgba(232, 184, 90, 0.1);
-  border: 1px solid rgba(232, 184, 90, 0.25);
+  font-weight: 800;
+  color: var(--cn-text-teal);
+  background: var(--cn-bg-surface-teal);
+  border: 1px solid var(--cn-border-teal);
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--cn-radius-pill);
   margin-bottom: 7px;
 }
 
 .chapter-title {
   margin: 0;
-  font-size: 18.5px;
-  font-weight: 800;
-  color: #fcf7ee;
+  font-family: var(--cn-font-display);
+  font-size: var(--cn-text-lg);
+  font-weight: 700;
+  color: var(--cn-text-primary);
 }
 
 .chapter-subtitle {
   margin: 6px auto 0;
   max-width: 580px;
-  font-size: 12.5px;
-  color: #cbbba5;
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-secondary);
   line-height: 1.45;
 }
 
@@ -316,23 +331,24 @@ _COURSE_CSS = """
 }
 
 .study-block {
-  border-radius: 14px;
+  border-radius: var(--cn-radius-md);
   overflow: hidden;
-  border: 1px solid #352b22;
-  background: #1a1511;
-  transition: border-color 160ms ease;
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface);
+  transition: border-color var(--cn-dur-fast) var(--cn-ease-standard);
 }
 
 .study-block.is-expanded {
-  border-color: rgba(232, 184, 90, 0.5);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  border-color: var(--cn-border-teal);
+  box-shadow: var(--cn-shadow-card);
 }
 
 .study-bar {
   width: 100%;
+  min-height: var(--cn-touch-comfort);
   border: 0;
-  background: linear-gradient(90deg, #251e18 0%, #1e1813 100%);
-  color: #f6efe2;
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-primary);
   padding: 12px 15px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -341,16 +357,16 @@ _COURSE_CSS = """
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  transition: background 140ms ease;
+  transition: background var(--cn-dur-fast) var(--cn-ease-standard);
 }
 
 .study-bar:hover {
-  background: linear-gradient(90deg, #2e241b 0%, #241d17 100%);
+  background: var(--cn-bg-surface-teal);
 }
 
 .study-block.is-expanded .study-bar {
-  background: linear-gradient(90deg, #32261a 0%, #251c14 100%);
-  border-bottom: 1px solid rgba(232, 184, 90, 0.22);
+  background: var(--cn-bg-surface-teal);
+  border-bottom: 1px solid var(--cn-border-teal);
 }
 
 .study-tag {
@@ -358,20 +374,20 @@ _COURSE_CSS = """
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 8px;
-  background: rgba(232, 184, 90, 0.12);
-  border: 1px solid rgba(232, 184, 90, 0.28);
+  border-radius: var(--cn-radius-xs);
+  background: var(--cn-bg-surface-forest);
+  border: 1px solid var(--cn-border-forest);
   font-size: 10.5px;
-  font-weight: 850;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: #f0c975;
+  color: var(--cn-forest-300);
   white-space: nowrap;
 }
 
 .study-name {
-  font-size: 14.5px;
-  font-weight: 750;
-  color: #fbf5ea;
+  font-size: var(--cn-text-sm);
+  font-weight: 700;
+  color: var(--cn-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -385,45 +401,41 @@ _COURSE_CSS = """
 .mini-dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
-  background: #3b3127;
-  border: 1px solid #574838;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-border-strong);
+  border: 1px solid var(--cn-border-default);
 }
 
 .mini-dot.is-done {
-  background: #e8b85a;
-  border-color: #f6dc9b;
-  box-shadow: 0 0 6px rgba(232, 184, 90, 0.55);
+  background: var(--cn-forest-400);
+  border-color: var(--cn-forest-300);
 }
 
 .mini-dot.is-current {
-  background: #e07a3f;
-  border-color: #f4a261;
+  background: var(--cn-teal-400);
+  border-color: var(--cn-teal-300);
 }
 
 .study-chevron {
   width: 26px;
   height: 26px;
-  border-radius: 999px;
+  border-radius: var(--cn-radius-pill);
   display: grid;
   place-items: center;
   font-size: 13px;
   font-weight: 900;
-  background: rgba(255, 245, 225, 0.08);
-  color: #d9c9b2;
+  background: var(--cn-bg-surface);
+  color: var(--cn-text-secondary);
 }
 
 .study-chevron.is-mastered {
-  background: linear-gradient(135deg, #56c288, #3b9c69);
-  color: #0b2416;
-  box-shadow: 0 0 10px rgba(86, 194, 136, 0.4);
+  background: var(--cn-forest-500);
+  color: var(--cn-wood-950);
 }
 
 /* Expanded Illuminated Pathway (Constellation / Horizontal Skill Trail) */
 .study-body {
-  background:
-    radial-gradient(circle at 50% 35%, rgba(232, 184, 90, 0.08), transparent 65%),
-    #15110e;
+  background: var(--cn-bg-canvas);
   padding: 18px 20px 20px;
 }
 
@@ -431,13 +443,13 @@ _COURSE_CSS = """
   margin: 0 auto 20px;
   max-width: 600px;
   text-align: center;
-  font-size: 13px;
-  color: #cbbba5;
+  font-size: var(--cn-text-sm);
+  color: var(--cn-text-secondary);
   line-height: 1.5;
 }
 
 .study-summary strong {
-  color: #f3cb74;
+  color: var(--cn-text-accent);
 }
 
 .pathway-wrap {
@@ -469,17 +481,17 @@ _COURSE_CSS = """
 
 .rail-seg {
   height: 4px;
-  background: repeating-linear-gradient(90deg, #4b3d30 0 6px, transparent 6px 12px);
-  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--cn-border-strong) 0 6px, transparent 6px 12px);
+  border-radius: var(--cn-radius-pill);
 }
 
 .rail-seg.is-lit {
-  background: linear-gradient(90deg, #e8b85a, #f5d88e);
-  box-shadow: 0 0 12px rgba(232, 184, 90, 0.55);
+  background: linear-gradient(90deg, var(--cn-forest-500), var(--cn-forest-300));
+  box-shadow: 0 0 12px var(--cn-mascot-happy-glow);
 }
 
 .rail-seg.is-active {
-  background: linear-gradient(90deg, #e8b85a 0%, #e07a3f 70%, #4b3d30 100%);
+  background: linear-gradient(90deg, var(--cn-forest-400) 0%, var(--cn-teal-400) 70%, var(--cn-border-strong) 100%);
 }
 
 .path-node {
@@ -495,21 +507,21 @@ _COURSE_CSS = """
   position: relative;
   width: 66px;
   height: 66px;
-  border-radius: 999px;
-  border: 2px solid #4d3f31;
-  background: #201a15;
+  border-radius: var(--cn-radius-pill);
+  border: 2px solid var(--cn-border-strong);
+  background: var(--cn-bg-surface-elevated);
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease;
+  transition: transform var(--cn-dur-fast) var(--cn-ease-standard), border-color var(--cn-dur-fast) var(--cn-ease-standard);
 }
 
 .medal-btn::after {
   content: "";
   position: absolute;
   inset: 5px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 245, 225, 0.12);
+  border-radius: var(--cn-radius-pill);
+  border: 1px solid var(--cn-border-subtle);
   pointer-events: none;
 }
 
@@ -522,34 +534,30 @@ _COURSE_CSS = """
 }
 
 .medal-btn.is-done {
-  background: linear-gradient(145deg, #f3d280 0%, #d49d3b 100%);
-  border-color: #fbe6ab;
-  color: #211508;
-  box-shadow: 0 8px 20px rgba(212, 157, 59, 0.36);
-}
-
-.medal-btn.is-done::after {
-  border-color: rgba(33, 21, 8, 0.22);
+  background: var(--cn-forest-600);
+  border-color: var(--cn-forest-300);
+  color: var(--cn-parchment-50);
+  box-shadow: var(--cn-shadow-tactile-forest);
 }
 
 .medal-btn.is-current {
-  background: linear-gradient(145deg, #2e2219 0%, #1d1510 100%);
-  border: 2.5px solid #e89b49;
-  color: #f6c46e;
+  background: var(--cn-teal-800);
+  border: 2.5px solid var(--cn-teal-400);
+  color: var(--cn-parchment-50);
   animation: emberPulse 2.3s infinite;
 }
 
 .medal-btn.is-open {
-  background: linear-gradient(145deg, #282018 0%, #1c1611 100%);
-  border-color: #9e7a43;
-  color: #e4c17a;
+  background: var(--cn-bg-surface-elevated);
+  border-color: var(--cn-acorn-500);
+  color: var(--cn-text-accent);
 }
 
 .medal-btn.is-locked {
-  background: #1b1714;
-  border-color: #383028;
-  color: #776a5d;
-  opacity: 0.78;
+  background: var(--cn-bg-surface);
+  border-color: var(--cn-border-default);
+  color: var(--cn-text-muted);
+  opacity: 0.72;
 }
 
 .medal-check {
@@ -558,10 +566,10 @@ _COURSE_CSS = """
   bottom: -2px;
   width: 21px;
   height: 21px;
-  border-radius: 999px;
-  background: #52b788;
-  color: #0b2416;
-  border: 2px solid #15110e;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-success);
+  color: var(--cn-wood-950);
+  border: 2px solid var(--cn-bg-canvas);
   font-size: 11px;
   font-weight: 900;
   display: grid;
@@ -573,38 +581,37 @@ _COURSE_CSS = """
   top: -24px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #d96b34 0%, #e8a748 100%);
-  color: #1c1106;
+  background: var(--cn-teal-500);
+  color: var(--cn-wood-950);
   font-size: 9.5px;
   font-weight: 900;
   letter-spacing: 0.08em;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--cn-radius-pill);
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(224, 122, 63, 0.45);
   pointer-events: none;
 }
 
 .node-step-num {
   margin-top: 9px;
   font-size: 10px;
-  font-weight: 850;
+  font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #a9957b;
+  color: var(--cn-text-muted);
 }
 
 .node-title {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--cn-text-sm);
   font-weight: 800;
-  color: #f8f1e4;
+  color: var(--cn-text-primary);
 }
 
 .node-sub {
   margin-top: 2px;
-  font-size: 11px;
-  color: #9f8e79;
+  font-size: var(--cn-text-xs);
+  color: var(--cn-text-muted);
   max-width: 150px;
   line-height: 1.3;
 }
@@ -620,9 +627,9 @@ _COURSE_CSS = """
     text-align: left;
     gap: 14px;
     padding: 8px 10px;
-    border-radius: 12px;
-    background: rgba(255, 245, 225, 0.025);
-    border: 1px solid rgba(232, 184, 90, 0.1);
+    border-radius: var(--cn-radius-sm);
+    background: var(--cn-bg-surface);
+    border: 1px solid var(--cn-border-subtle);
   }
   .medal-btn { width: 54px; height: 54px; flex-shrink: 0; }
   .active-crest { top: -11px; left: 27px; }
@@ -639,31 +646,35 @@ _COURSE_CSS = """
 }
 
 .cta-btn {
+  min-height: var(--cn-touch-min);
   border: 0;
-  border-radius: 11px;
-  padding: 10px 20px;
+  border-radius: var(--cn-radius-md);
+  padding: 0 20px;
   font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 850;
+  font-size: var(--cn-text-sm);
+  font-weight: 800;
   cursor: pointer;
-  transition: transform 120ms ease, filter 120ms ease;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap), background-color var(--cn-dur-fast) var(--cn-ease-standard);
 }
 
-.cta-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
+.cta-btn:active {
+  transform: translateY(2px);
 }
 
 .cta-primary {
-  background: linear-gradient(90deg, #e07a3f 0%, #e8b85a 100%);
-  color: #1b1207;
-  box-shadow: 0 8px 20px rgba(224, 145, 65, 0.34);
+  background: var(--cn-action-primary-bg);
+  color: var(--cn-action-primary-text);
+  box-shadow: var(--cn-shadow-tactile-primary);
+}
+
+.cta-primary:hover {
+  background: var(--cn-action-primary-hover);
 }
 
 .cta-secondary {
-  background: #272019;
-  color: #ebdcc5;
-  border: 1px solid #493b2d;
+  background: var(--cn-action-secondary-bg);
+  color: var(--cn-action-secondary-text);
+  border: 1px solid var(--cn-action-secondary-border);
 }
 
 .chapter-dots {
@@ -675,27 +686,33 @@ _COURSE_CSS = """
 }
 
 .chapter-pill {
-  border: 1px solid #3d3226;
-  background: #1f1914;
-  color: #baa992;
-  border-radius: 999px;
-  padding: 6px 13px;
+  min-height: var(--cn-touch-min);
+  border: 1px solid var(--cn-border-default);
+  background: var(--cn-bg-surface-elevated);
+  color: var(--cn-text-secondary);
+  border-radius: var(--cn-radius-pill);
+  padding: 0 14px;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 750;
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: all var(--cn-dur-fast) var(--cn-ease-standard);
 }
 
 .chapter-pill:hover {
-  border-color: #d4a34a;
-  color: #fff6e5;
+  border-color: var(--cn-border-teal);
+  color: var(--cn-text-primary);
 }
 
 .chapter-pill.is-active {
-  background: linear-gradient(90deg, rgba(224, 122, 63, 0.24), rgba(232, 184, 90, 0.24));
-  border-color: #e8b85a;
-  color: #fff5df;
+  background: var(--cn-bg-surface-teal);
+  border-color: var(--cn-border-teal);
+  color: var(--cn-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medal-btn.is-current { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 """
 
@@ -974,8 +991,8 @@ export default function (component) {
 }
 """
 
-_CHESSLY_COURSE_COMPONENT = st.components.v2.component(
-    "chessanal_chessly_course",
+_COURSE_COMPONENT = st.components.v2.component(
+    "chessnuts_course_navigator",
     html=_COURSE_HTML,
     css=_COURSE_CSS,
     js=_COURSE_JS,
@@ -983,19 +1000,23 @@ _CHESSLY_COURSE_COMPONENT = st.components.v2.component(
 )
 
 
-def chessly_course_navigator(
+def chessnuts_course_navigator(
     course_data: dict[str, Any],
     *,
-    key: str = "chessly_course_nav",
+    key: str = "chessnuts_course_nav",
     on_action_change: Callable[[], None] | None = None,
 ) -> dict[str, Any] | None:
-    """Render the Atelier Course -> Chapter -> Study progression pathway and return any triggered action."""
+    """Render the ChessNuts Course -> Chapter -> Study progression pathway and return any triggered action."""
     if on_action_change is None:
         on_action_change = lambda: None
     payload = {**course_data, "logoUri": _LOGO_DATA_URI}
-    result = _CHESSLY_COURSE_COMPONENT(
+    result = _COURSE_COMPONENT(
         data=payload,
         key=key,
         on_action_change=on_action_change,
     )
     return getattr(result, "action", None)
+
+
+# Backward-compatible alias for legacy callers
+chessly_course_navigator = chessnuts_course_navigator

@@ -1,0 +1,1219 @@
+{
+  "meta": {
+    "locale": "fr",
+    "language_name": "Français"
+  },
+  "app": {
+    "name": "ChessNuts",
+    "tagline": "Casse les codes des échecs sans te casser la noisette."
+  },
+  "onboarding": {
+    "common": {
+      "skip": "Passer",
+      "back": "Retour",
+      "continue": "Continuer",
+      "step_progress": "Étape {current} sur {total}"
+    },
+    "welcome": {
+      "eyebrow": "Des échecs en bouchées pour les joueurs sous 1400 Elo",
+      "title": "Fini les pièces données. Place aux coups gagnants.",
+      "subtitle": "Des exercices fun et sans stress de 3 minutes pour transformer tes gaffes en réflexes en béton.",
+      "coach_greeting": "Salut, la Recrue ! Prêt à faire pousser cette petite graine en Grand Chêne ? Attrape ta loupe — on passe à l'action !",
+      "cta_start": "C'est parti !",
+      "cta_existing": "J'ai déjà un compte"
+    },
+    "meet_the_team": {
+      "title": "Rencontre ton équipe de la forêt",
+      "subtitle": "Zéro cours soporifique, zéro moteur intimidant — juste du plaisir et des tactiques affûtées.",
+      "coach_name": "Maître Noisette",
+      "coach_role": "Coach Écureuil",
+      "coach_bio": "Ton mentor en gilet de tweed armé de son presse-papiers. Un brin taquin, toujours encourageant et allergique aux dames laissées en prise.",
+      "rookie_name": "La Recrue",
+      "rookie_role": "Graine de Pion",
+      "rookie_bio": "C'est toi ! Équipé de lunettes rondes et d'une loupe, prêt à passer de petite graine à Grand Chêne (1400+ Elo).",
+      "cta_next": "Enchanté !"
+    },
+    "skill_check": {
+      "title": "Où en es-tu sur l'arbre des échecs ?",
+      "subtitle": "Aucun jugement ici — Maître Noisette veut juste te servir des noisettes à la bonne taille.",
+      "options": {
+        "brand_new": {
+          "label": "Graine toute fraîche (Débutant)",
+          "description": "Je me demande encore comment bouge le petit cheval."
+        },
+        "under_800": {
+          "label": "Pousse curieuse (Moins de 800 Elo)",
+          "description": "Je connais les règles, et mes pièces adorent disparaître gratuitement."
+        },
+        "800_to_1100": {
+          "label": "Jeune arbuste (800–1100 Elo)",
+          "description": "Je repère quelques tactiques, puis j'oublie aussitôt ma tour."
+        },
+        "1100_to_1400": {
+          "label": "Futur Chêne (1100–1400 Elo)",
+          "description": "Je tiens bien la partie… jusqu'à ce qu'un coup sournois vienne tout gâcher."
+        }
+      },
+      "cta_next": "Valider mon niveau"
+    },
+    "goal_setup": {
+      "title": "Choisis ta dose quotidienne",
+      "subtitle": "Quelques minutes par jour battent toujours les marathons d'étude.",
+      "coach_prompt": "Combien de minutes par jour peut-on mettre de côté pour les échecs ? Tu pourras changer d'avis quand tu veux !",
+      "daily_options": {
+        "casual": {
+          "label": "Petite grignote",
+          "duration": "3 min / jour",
+          "description": "Un petit échauffement anti-gaffes avec ton café."
+        },
+        "regular": {
+          "label": "Réserve régulière",
+          "duration": "5 min / jour",
+          "description": "Le rythme idéal pour dépasser les 1400 Elo."
+        },
+        "serious": {
+          "label": "Mode Écureuil Turbo",
+          "duration": "10 min / jour",
+          "description": "Prêt à stocker des tactiques comme si l'hiver arrivait demain."
+        }
+      },
+      "cta_next": "Fixer mon objectif"
+    },
+    "core_promise": {
+      "title": "Comment ton jeu va grandir",
+      "subtitle": "Trois habitudes simples qui éliminent 90 % des erreurs sous 1400 Elo.",
+      "pillars": {
+        "no_blunders": {
+          "title": "Repère les gaffes avant qu'elles n'arrivent",
+          "description": "Entraîne ton Radar à Gaffes avec Échecs, Prises et Menaces (E.P.M.) pour garder toutes tes pièces."
+        },
+        "bite_sized": {
+          "title": "Des exercices courts et sans stress",
+          "description": "Des puzzles interactifs pensés pour de vraies parties sous 1400 Elo — sans théorie indigeste de 20 coups."
+        },
+        "grow_mighty": {
+          "title": "Grandis de graine à Grand Chêne",
+          "description": "Récolte des noisettes, garde ta série allumée et regarde ta Recrue évoluer à chaque palier."
+        }
+      },
+      "cta_start_first_drill": "Tenter mon premier exercice"
+    },
+    "first_move_tip": {
+      "title": "La règle d'or de Maître Noisette",
+      "coach_prompt": "Avant de jouer, fais un scan rapide : Échecs, Prises, Menaces. Ta loupe est prête — joue ton premier coup !",
+      "tooltip_cct": "E.P.M. = Échecs, Prises, Menaces. Ton bouclier anti-gaffes n° 1 !",
+      "cta_got_it": "Compris, à moi de jouer !"
+    }
+  },
+  "mascot": {
+    "names": {
+      "coach_squirrel": "Maître Noisette",
+      "acorn_pawn": "La Recrue"
+    },
+    "state": {
+      "idle": "Prêt",
+      "happy": "À fond !",
+      "shocked": "Oups !",
+      "thinking": "Analyse…"
+    },
+    "reactions": {
+      "blunder": [
+        "Holà, lâche pas tes noisettes ! Tu viens vraiment d'emballer cette pièce en cadeau pour ton adversaire ?",
+        "Mon presse-papiers vient de craquer en deux. Faisons comme si ce coup n'avait jamais existé et on retente !",
+        "Doucement, la Recrue ! Les pièces, on les garde au chaud pour l'hiver, on ne les distribue pas !",
+        "Aïe ! Même un écureuil les yeux fermés l'aurait vue venir, cette fourchette. Secoue-toi les moustaches et regarde mieux !",
+        "Rebondissement : ton adversaire n'a même pas eu à se fatiguer. Vite, sors ta loupe !",
+        "Saperlipopette — enfin, sapristi-noisette ! Cette case était défendue ! Pense aux Échecs, Prises et Menaces d'abord.",
+        "Stratégie audacieuse… si ton but est de faire un don caritatif ! On rembobine et on protège notre magot.",
+        "Oups ! Ma queue vient de doubler de volume. Pas de panique : même les Grands Chênes perdent quelques feuilles.",
+        "Oh la noix ! Cette pièce a foncé droit dans le piège. Un petit coup d'œil sur l'échiquier et tu l'as !",
+        "Attends… c'était un doigt qui a glissé ou un excès de générosité ? Allez, on rattrape cette gaffe !"
+      ],
+      "brilliant": [
+        "Coup À CROQUER !! Une vraie énergie de grand maître — mon gilet en tweed n'en revient pas !",
+        "Boum ! Tu n'as pas seulement trouvé le meilleur coup, tu as complètement craqué la position !",
+        "Arrêtez tout ! T'es sûr d'être sous les 1400 Elo ? Ce coup est complètement dingue !",
+        "OUAH ! Ta loupe fait des merveilles ! Ton adversaire cherche déjà un arbre où se cacher !",
+        "Du grand art — un vrai trésor d'écureuil ! C'est avec des coups pareils qu'on devient un Grand Chêne !",
+        "Dans le mille ! Je colle une noisette dorée sur mon presse-papiers pour ce bijou !",
+        "Réflexes d'écureuil, puissance d'un chêne ! Tu viens de repérer une tactique que presque tout le monde rate !",
+        "Voilà ce que j'appelle faire tourner la noisette ! Propre, malin et totalement imparable !",
+        "Alerte dans toute la forêt ! La Recrue vient de poser un coup de génie sur l'échiquier !",
+        "Coup brillant débloqué !! Continue à casser des noix comme ça et les 1400 Elo n'auront qu'à bien se tenir !"
+      ],
+      "thinking": [
+        "Hmm, on sort la loupe — repère d'abord les pièces sans défense !",
+        "Respire un bon coup ! Fais un petit scan E.P.M. : Échecs, Prises, Menaces.",
+        "Mes moustaches frétillent… il y a un coup forçant bien caché sur cet échiquier !",
+        "Pas de précipitation, la Recrue ! Regarde ce que le dernier coup adverse vient d'ouvrir.",
+        "Psst — pose-toi la question : peux-tu faire échec ou croquer une pièce gratuite ici ?",
+        "Un chêne ne pousse pas à la va-vite ! Jette un œil aux cases du roi et suis l'indice."
+      ]
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "close": "Fermer",
+    "language": {
+      "label": "Langue"
+    },
+    "appearance": {
+      "title": "Apparence",
+      "mode_dark": "Sombre",
+      "mode_light": "Clair"
+    },
+    "audio": {
+      "sfx_label": "Effets sonores",
+      "voice_label": "Voix du coach",
+      "voice_configure": "Configurer la voix"
+    },
+    "advanced": {
+      "title": "Avancé",
+      "sync_label": "Synchronisation Cloud",
+      "unlock_all_label": "Tout débloquer (Dev)"
+    },
+    "opening_tier": {
+      "label": "Niveau d'ouvertures"
+    }
+  },
+  "theme": {
+    "board": {
+      "woodland": "Sous-bois",
+      "oakWood": "Chêne doré",
+      "tealClub": "Club Sarcelle"
+    }
+  },
+  "nav": {
+    "today": "Aujourd'hui",
+    "train": "Entraîner",
+    "openings": "Ouvertures",
+    "oak": "Mon Chêne",
+    "review": "Réviser"
+  },
+  "home": {
+    "daily_session": {
+      "cta_start": "Lancer ma séance ({minutes} min)",
+      "cta_bonus": "Jouer une séance bonus",
+      "completed_badge": "Récolte du jour validée !"
+    },
+    "quests": {
+      "section_title": "Quêtes Noisettes du jour"
+    },
+    "quick_launch": {
+      "resume_opening": "Reprendre mon ouverture",
+      "blunder_reflex": "Réflexe Anti-Gaffe 5s"
+    },
+    "coach_daily_greetings": [
+      "De retour, la Recrue ! Prêt à craquer quelques tactiques avant que ton café refroidisse ?",
+      "Mon presse-papiers est prêt et mes noisettes sont comptées — on protège nos pièces aujourd'hui !",
+      "Trois petites minutes maintenant, zéro dame en prise plus tard. En piste !",
+      "Salut la Recrue ! Ton Grand Chêne attend sa dose quotidienne de coups bien affûtés.",
+      "Attrape ta loupe ! Une nouvelle fournée de positions piégeuses vient de tomber."
+    ]
+  },
+  "board": {
+    "hint": "Indice",
+    "retry": "Réessayer",
+    "next": "Suivant",
+    "quit": "Quitter",
+    "continue": "Continuer",
+    "promote_prompt": "Choisis une pièce de promotion",
+    "aria_label": "Échiquier interactif ChessNuts"
+  },
+  "cct": {
+    "checks": {
+      "label": "Échecs"
+    },
+    "captures": {
+      "label": "Prises"
+    },
+    "threats": {
+      "label": "Menaces"
+    },
+    "prompt": "Fais ton scan E.P.M. avant de jouer !",
+    "scan_bonus": "Scan E.P.M. complet ! Bonus +5 🌰",
+    "guided_hint_check": "Radar Échecs : peux-tu mettre le roi adverse sous pression ?",
+    "guided_hint_capture": "Radar Prises : repère les pièces juteuses sans défense !",
+    "guided_hint_threat": "Radar Menaces : que manigance ton adversaire au prochain coup ?"
+  },
+  "session": {
+    "header_title": "Séance du jour",
+    "combo_badge": "Combo x{count}",
+    "quit_confirm_title": "Quitter la séance ?",
+    "quit_confirm_body": "Ta progression sur cette séance sera perdue — Maître Noisette sait que tu peux la finir !",
+    "step_types": {
+      "reflex": "Réflexe Anti-Gaffe",
+      "cct": "Scan Tactique E.P.M.",
+      "opening": "Survie d'Ouverture",
+      "revenge": "Revanche sur Erreur",
+      "endgame": "Finale Essentielle"
+    }
+  },
+  "reflex": {
+    "title": "Réflexe Anti-Gaffe 5s",
+    "ready_prompt": "Observe le coup adverse, puis touche la pièce en prise ou la case de mat avant la fin du chrono !",
+    "cta_start": "Lancer le chrono 5s",
+    "hit_banner": "Réflexes d'éclair ! Repéré en {seconds} s !",
+    "miss_banner": "Presque ! Regarde la case lumineuse pour voir le vrai danger.",
+    "timeout_banner": "Temps écoulé ! Même un écureuil vif cligne parfois des yeux — regarde la case cible !"
+  },
+  "train_hub": {
+    "title": "Terrain d'Entraînement",
+    "subtitle": "Choisis ton parcours et forge des réflexes solides sous 1400 Elo.",
+    "start_cta": "Lancer l'exercice",
+    "blunder_radar": {
+      "title": "Radar à Gaffes",
+      "desc": "Affûte tes réflexes 5s, tes scans E.P.M. et ton flair anti-pièces en prise."
+    },
+    "opening_survival": {
+      "title": "Survie en Ouverture",
+      "desc": "Maîtrise des lignes solides sous 1400 Elo et esquive les pièges d'ouverture."
+    },
+    "skills_lab": {
+      "title": "Labo Tactique",
+      "desc": "Travaille les finales clés, l'évaluation rapide et le sparring sans pression."
+    },
+    "opening_tier": {
+      "label": "Parcours ouvertures",
+      "under_1000": "<1000 Anti-Chaos",
+      "1000_to_1400": "1000–1400 Répertoire"
+    }
+  },
+  "progression": {
+    "stage": {
+      "acorn": {
+        "title": "Graine d'Échecs",
+        "elo_range": "0 – 600 Elo",
+        "goal": "Arrêter de donner des pièces gratuites et adopter le réflexe E.P.M."
+      },
+      "sprout": {
+        "title": "Jeune Pousse",
+        "elo_range": "600 – 900 Elo",
+        "goal": "Repérer les menaces en 1 coup, les fourchettes simples et les pièges."
+      },
+      "sapling": {
+        "title": "Arbuste Solide",
+        "elo_range": "900 – 1200 Elo",
+        "goal": "Sortir proprement de l'ouverture et punir les gaffes adverses."
+      },
+      "mightyOak": {
+        "title": "Grand Chêne",
+        "elo_range": "1200 – 1400+ Elo",
+        "goal": "Jouer des échecs solides, sans gaffes et en toute confiance."
+      }
+    },
+    "streak": {
+      "days_count": "Série : {count} j",
+      "shield_saved_banner": "Ouf ! Ton Bouclier Noisette a sauvé ta série de {count} jours !"
+    },
+    "xp_to_next": "{xp} XP avant le prochain palier"
+  },
+  "quests": {
+    "pins_puzzles": {
+      "title": "Réussis 3 scans tactiques E.P.M."
+    },
+    "blunder_reflex": {
+      "title": "Sauve 3 pièces en Réflexe 5s"
+    },
+    "opening_survival": {
+      "title": "Survis à un chapitre d'ouverture"
+    },
+    "claim_cta": "Récupérer +{reward} 🌰",
+    "claimed_badge": "Récupéré !"
+  },
+  "victory": {
+    "title_great": "Séance à croquer !",
+    "title_flawless": "Zéro gaffe, 100 % noisette !",
+    "stat_accuracy": "Précision",
+    "stat_nuts": "ChessNuts",
+    "stat_streak": "Série",
+    "stage_up_banner": "Nouveau palier ! Tu deviens {stage} !",
+    "cta_home": "Retour à l'accueil",
+    "cta_bonus": "Faire un exercice bonus",
+    "cta_next_lesson": "Leçon suivante"
+  },
+  "blunder_jar": {
+    "title": "Bocal Anti-Gaffes",
+    "subtitle": "Pièces sauvées du danger cette semaine : {count}",
+    "coach_quote": "Chaque pièce sauvée, c'est une noisette de plus au chaud — fini les cadeaux gratuits pour tes adversaires !"
+  },
+  "shop": {
+    "title": "Boutique du Chêne",
+    "buy_cta": "Débloquer · {cost} 🌰",
+    "equip_cta": "Équiper",
+    "equipped_badge": "Équipé",
+    "insufficient_nuts": "Il te manque quelques ChessNuts — fais encore un petit exercice !",
+    "items": {
+      "frame_classic": {
+        "name": "Cadre Bois Classique",
+        "desc": "Ta bordure en chêne de départ — chaleureuse, robuste et prête à jouer."
+      },
+      "frame_gold_glasses": {
+        "name": "Anneau Doré de Maître Noisette",
+        "desc": "Une aura dorée étincelante ornée du sceau en tweed de Coach Écureuil."
+      },
+      "board_oak_wood": {
+        "name": "Échiquier Chêne Doré",
+        "desc": "Des cases en chêne chaleureux au charme d'un grand club d'échecs."
+      },
+      "board_teal_club": {
+        "name": "Échiquier Club Sarcelle",
+        "desc": "Des cases sarcelle profondes pour une clarté tactique redoutable."
+      },
+      "frame_oak_crown": {
+        "name": "Couronne du Grand Chêne",
+        "desc": "Une couronne forêt et or réservée aux vrais champions anti-gaffes."
+      },
+      "acorn_shield": {
+        "name": "Bouclier Noisette (Gel de série)",
+        "desc": "Protège automatiquement ta série si tu manques une journée (jusqu'à 2 en stock)."
+      }
+    }
+  },
+  "achievements": {
+    "section_title": "Trophées de la Forêt",
+    "unlocked_badge": "Débloqué",
+    "items": {
+      "first_crack": {
+        "name": "Première Noisette Craquée",
+        "desc": "Termine ton tout premier exercice ChessNuts."
+      },
+      "no_hang_streak": {
+        "name": "Fini les Cadeaux",
+        "desc": "Termine une séance du jour complète sans la moindre gaffe."
+      },
+      "cct_scout": {
+        "name": "Éclaireur E.P.M.",
+        "desc": "Réalise 10 scans complets Échecs, Prises et Menaces."
+      },
+      "reflex_ninja": {
+        "name": "Réflexes d'Écureuil",
+        "desc": "Repère une pièce en prise en moins de 2 secondes en mode Réflexe 5s."
+      },
+      "opening_survivor": {
+        "name": "Esquiveur de Pièges",
+        "desc": "Survis sans accroc à ton premier chapitre d'ouverture."
+      },
+      "mistake_crusher": {
+        "name": "Briseur de Gaffes",
+        "desc": "Maîtrise 5 anciennes erreurs dans ta file de révision."
+      },
+      "acorn_collector": {
+        "name": "Pro du Garde-Manger",
+        "desc": "Récolte 250 ChessNuts au fil de tes séances d'entraînement."
+      },
+      "mighty_oak": {
+        "name": "Grand Chêne Accompli",
+        "desc": "Fais grandir la Recrue jusqu'au palier ultime du Grand Chêne."
+      }
+    }
+  },
+  "oak": {
+    "title": "Mon Grand Chêne",
+    "stages_section_title": "Évolution vers le Grand Chêne",
+    "current_stage_badge": "Palier actuel",
+    "locked_stage_badge": "Verrouillé",
+    "shields_count": "{count} Boucliers Noisette prêts",
+    "shop_section_subtitle": "Dépense tes ChessNuts pour des cadres, échiquiers et boucliers de série.",
+    "frame_equipped_toast": "Nouveau style équipé ! La Recrue rayonne !"
+  },
+  "review": {
+    "title": "File de Révision",
+    "subtitle": "Transforme les gaffes d'hier en réflexes en béton aujourd'hui.",
+    "revenge_cta": "Lancer la Revanche ({count})",
+    "empty_title": "Échiquier Impeccable !",
+    "empty_body": "Zéro gaffe en attente — le presse-papiers de Maître Noisette brille de fierté !",
+    "empty_cta": "Faire une nouvelle séance",
+    "item_retry_cta": "Revanche",
+    "mastered_progress": "{done}/{total} réussis",
+    "due_badge": "À réviser"
+  },
+  "drills": {
+    "cct_back_rank_mate": {
+      "title": "Mat du Couloir",
+      "prompt": "Scanne les Échecs d'abord ! Le roi adverse est coincé derrière ses pions — fais échec et mat !",
+      "hint": "Envoie ta tour ou ta dame tout au fond sur la dernière rangée — le roi adverse n'a aucune case de fuite !",
+      "explain_best": "Boum ! Mat du couloir ! Vérifie toujours si le roi adverse a oublié de s'ouvrir une porte de sortie.",
+      "explain_blunder": "Pas tout à fait ! Ne joue pas un coup tranquille quand un échec sur la dernière rangée gagne tout de suite."
+    },
+    "cct_royal_fork": {
+      "title": "La Fourchette Royale",
+      "prompt": "Maître Noisette repère un saut de cavalier sournois ! Attaque le Roi et la Dame adverses en même temps.",
+      "hint": "Cherche une case d'Échec où ton Cavalier saute en L pour menacer à la fois le Roi et la Dame !",
+      "explain_best": "Superbe fourchette ! Le Roi doit fuir et abandonne la Dame adverse directement dans ta réserve.",
+      "explain_blunder": "Attention — ton Cavalier peut forcer le Roi à bouger tout en attaquant la Dame ! Refais ton scan Échecs."
+    },
+    "cct_hanging_queen": {
+      "title": "Dame Gratuite en Liberté",
+      "prompt": "Fais un scan Prises rapide ! Ton adversaire s'est emballé et a laissé sa Dame sans défense.",
+      "hint": "Regarde la pastille Prises — trouve quelle pièce peut croquer gratuitement la Dame adverse non défendue !",
+      "explain_best": "Et hop, dans la poche ! Repérer les pièces sans défense est le raccourci n° 1 vers les 1400 Elo.",
+      "explain_blunder": "Holà ! On ne laisse jamais passer une Dame gratuite — vérifie tes Prises avant de jouer autre chose."
+    },
+    "reflex_free_bishop": {
+      "title": "Réflexe 5s : Fou en Prise",
+      "prompt": "Touche le Fou sans défense que ton adversaire vient d'oublier avant la fin des 5 secondes !",
+      "hint": "Jette un œil sur la diagonale — un Fou adverse vient d'atterrir sur une case sans aucun défenseur !",
+      "explain_best": "Vision d'écureuil ! Tu as repéré le Fou en prise instantanément.",
+      "explain_blunder": "Cette diagonale t'a échappé ! Demande-toi toujours : « La pièce qui vient de bouger est-elle protégée ? »"
+    },
+    "reflex_mate_threat": {
+      "title": "Réflexe 5s : Alerte sur f7",
+      "prompt": "Alerte générale ! Touche la case faible f7 menacée de mat avant la fin du chrono !",
+      "hint": "Regarde juste à côté du roi sur f7 — cette case n'est défendue que par le Roi !",
+      "explain_best": "Œil de lynx ! La case f7 est le point faible n° 1 en début de partie — fini de tomber dans le mat du berger !",
+      "explain_blunder": "Surveille f7 ! En début de partie, f7 n'est défendue que par le Roi — zone de pièges garantie."
+    },
+    "reflex_trapped_rook": {
+      "title": "Réflexe 5s : Tour Égarée",
+      "prompt": "Vite ! Touche la Tour en prise que ton adversaire vient d'exposer avant la fin du chrono !",
+      "hint": "Scanne les colonnes et rangées ouvertes — une Tour adverse s'est éloignée de ses défenseurs !",
+      "explain_best": "Clac ! Cette Tour file droit dans ton Bocal Anti-Gaffes — rien n'échappe à ta loupe !",
+      "explain_blunder": "Bien caché ! Les Tours adorent les lignes ouvertes : vérifie toujours qui les protège quand elles avancent."
+    },
+    "opening_london_bf4": {
+      "title": "Système de Londres : Ff4",
+      "prompt": "Lance le solide Système de Londres ! Développe ton Fou de cases noires hors de la chaîne de pions en f4.",
+      "hint": "Sors ton Fou de cases noires en f4 avant de refermer la diagonale avec e3 !",
+      "explain_best": "Du pur Londres ! Ff4 contrôle une belle diagonale avant même de bâtir ta pyramide de pions.",
+      "explain_blunder": "Prudence ! Si tu enfermes ton Fou trop tôt, il reste coincé derrière tes pions — joue Ff4 d'abord !"
+    },
+    "opening_carokann_d5": {
+      "title": "Caro-Kann : Contre-attaque d5",
+      "prompt": "Ton pion c6 est prêt en renfort ! Conteste proprement le centre blanc avec d5.",
+      "hint": "Avance ton pion d de deux cases en d5 — il est solidement soutenu par ton pion c6 !",
+      "explain_best": "Caro-Kann en béton ! Pousser d5 conteste le centre tout en gardant ton Fou de cases blanches bien libre.",
+      "explain_blunder": "Ne reste pas passif après c6 — tout l'intérêt de c6 est de soutenir la poussée centrale d5 !"
+    },
+    "endgame_ladder_mate": {
+      "title": "Le Mat de l'Escalier",
+      "prompt": "Le Roi adverse est collé au bord ! Coordonne tes Tours pour porter le coup de grâce de l'escalier.",
+      "hint": "Une Tour coupe déjà la retraite — envoie l'autre Tour sur la rangée du bord pour faire mat !",
+      "explain_best": "Mat de l'escalier d'école ! Deux Tours qui coopèrent transforment la finale en balade en forêt.",
+      "explain_blunder": "Holà, ne laisse pas le Roi s'échapper ! Garde une Tour pour bloquer sa fuite pendant que l'autre fait échec."
+    },
+    "endgame_pawn_promote": {
+      "title": "Promotion : Graine en Dame",
+      "prompt": "Ton pion passé est à un pas de la gloire ! Pousse-le sur la dernière rangée et couronne une nouvelle Dame.",
+      "hint": "Fais avancer ce courageux pion sur la dernière case et choisis la Dame pour dominer l'échiquier !",
+      "explain_best": "Vive la Dame ! Comme La Recrue qui devient un Grand Chêne, chaque petit pion peut devenir immense !",
+      "explain_blunder": "Reste concentré ! Quand ton pion passé peut se transformer en Dame sans danger, fonce vers la promotion !"
+    },
+    "open_u1000_stop_wayward_e5": {
+      "title": "Dame Vagabonde : Garde ton Calme",
+      "prompt": "Les Blancs sortent leur Dame dès le 2e coup ! Ton pion e5 est attaqué — défends-le tranquillement tout en développant une pièce.",
+      "hint": "Ne pousse pas g6 tout de suite ! Ton pion e5 resterait en prise à un échec royal qui rafle ta Tour du coin. Sors d'abord un Cavalier pour protéger e5.",
+      "explain_best": "Sang-froid total ! Cc6 développe un Cavalier ET protège e5. La Dame blanche n'est plus qu'une grosse cible que tu vas chasser gratuitement !",
+      "explain_blunder": "Minute ! Ne te précipite jamais sur g6 quand e5 est sans défense — Dxe5+ fourchette ton Roi et ta Tour h8 ! Défends e5 avec Cc6 d'abord."
+    },
+    "open_u1000_crush_scholars_mate": {
+      "title": "Stoppe le Coup du Berger",
+      "prompt": "Alerte rouge ! Les Blancs menacent Dxf7# mat au prochain coup. Bloque le mat ET chasse cette Dame gourmande de ton jardin !",
+      "hint": "Ton pion e5 est déjà à l'abri — pousse un pion pour claquer la porte sur f7 et attaquer la Dame blanche en même temps !",
+      "explain_best": "Boum ! Comme Cc6 protège déjà e5, g6 bloque le mat ET force la Dame à déguerpir. Voilà comment on dégomme le Coup du Berger !",
+      "explain_blunder": "Surveille f7 ! Jouer Cf6 ou ignorer la menace permet aux Blancs de mater sur-le-champ avec Dxf7#. Claque la porte avec g6 !"
+    },
+    "open_u1000_defend_fried_liver": {
+      "title": "Éteins le Foie Frit",
+      "prompt": "Le Cavalier et le Fou blancs s'acharnent sur ton point faible f7 ! Coupe la diagonale du Fou immédiatement.",
+      "hint": "Défendre f7 passivement ne suffit pas — pousse ton pion d de deux cases pour bloquer le Fou c4 et te battre pour le centre !",
+      "explain_best": "Du grand art ! d5 claque la diagonale du Fou et stoppe net Cxf7. Tu viens de désamorcer le piège n° 1 sous 1000 Elo !",
+      "explain_blunder": "Danger ! Des coups comme Fc5 ou h6 foncent droit dans Cxf7, qui fourchette ta Dame et ta Tour. Coupe toujours le Fou avec d5 !"
+    },
+    "open_u1000_punish_damiano": {
+      "title": "Règle n° 1 : Punis f6 !",
+      "prompt": "Les Noirs viennent de briser la règle d'or en défendant e5 avec leur pion f ! Prends le pion quand même — s'ils reprennent, Dh5+ les démolit.",
+      "hint": "Regarde ton Cavalier f3 : croquer e5 paraît fou, mais si les Noirs reprennent avec fxe5, ta Dame débarque en h5 avec un échec ravageur !",
+      "explain_best": "Cxe5 ! Punition exemplaire ! Si les Noirs jouent fxe5, Dh5+ récupère le pion e5 avec une attaque écrasante (et gagne la Tour h8 s'ils jouent g6 !).",
+      "explain_blunder": "Trop poli ! Quand ton adversaire ouvre la diagonale dangereuse à côté de son Roi avec f6, frappe tout de suite avec Cxe5 !"
+    },
+    "open_u1000_crush_englund": {
+      "title": "Pas de Pilote Auto ! Croque le Pion Gratuit",
+      "prompt": "Tu voulais une partie tranquille avec d4, et les Noirs te balancent e5 en pleine figure ! Ne joue pas Ff4 en pilote auto — regarde ce qui est vraiment en prise.",
+      "hint": "Le pion e5 noir n'a aucun défenseur, et il attaque ton pion d4 ! Prends-le gratuitement, tout simplement.",
+      "explain_best": "Et hop, dans la poche ! Ne joue jamais l'ouverture en pilote auto — avec Ff4 à l'aveugle, les Noirs prenaient ton pion d4 gratuitement. Joue dxe5 et souris !",
+      "explain_blunder": "Alerte pilote auto ! Jouer Ff4 ou Cf3 ici laisse les Noirs prendre exd4 gratuitement. Vérifie toujours ce qu'attaque le dernier coup adverse !"
+    },
+    "open_u1000_golden_castle": {
+      "title": "Règle d'Or : Roque et Sécurité",
+      "prompt": "Ton Cavalier et ton Fou sont sortis, et les Noirs viennent de jouer Fc5. Mets ton Roi au chaud dans sa forteresse — et résiste aux sauts de Cavalier téméraires !",
+      "hint": "La voie entre ton Roi et ta Tour h1 est totalement dégagée. Roque côté roi maintenant !",
+      "explain_best": "Du manuel ! Le roque met ton Roi à l'abri et fait entrer ta Tour dans la partie. Bonus : tu n'es pas tombé dans 4. Cg5?? qui laisse le Cavalier en prise à Dxg5 !",
+      "explain_blunder": "Holà, prudence ! Sauter en g5 ici laisse ton Cavalier en prise à la Dame noire (Dxg5 !), et les poussées de pions sur l'aile font perdre du temps. Roque avec O-O !"
+    },
+    "open_1000_london_vs_c5": {
+      "title": "Pyramide de Londres contre c5",
+      "prompt": "Les Noirs frappent ton centre avec c5 — le test n° 1 contre le Londres ! Renforce ton pion d4 et bâtis ta pyramide en béton.",
+      "hint": "Pas d'échange paniqué avec dxc5, et ne bloque pas ton pion c avec Cc3 ! Soutiens d4 avec ton pion c.",
+      "explain_best": "En béton armé ! c3 complète le triangle de pions classique du Londres (c3-d4-e3). Si les Noirs échangent cxd4, tu reprends exd4 et tu domines l'échiquier.",
+      "explain_blunder": "Garde ta structure ! Échanger dxc5 abandonne ton centre et développe le Fou noir gratuitement, et Cc3 bloque ton pion c. Joue c3 !"
+    },
+    "open_1000_london_vs_qb6": {
+      "title": "Bouclier de Londres : Contre Db6",
+      "prompt": "Ton Fou de cases noires a laissé b2 sans défense, et la Dame noire bondit dessus ! Défends b2 proprement sans affaiblir tes pions.",
+      "hint": "Oublie b3 (ça crée des trous !). Sors ta propre Dame en b3 pour protéger b2 et défier la Dame noire en face-à-face.",
+      "explain_best": "Validé par les Grands Maîtres ! Db3 protège b2 proprement — et si les Noirs échangent les Dames (Dxb3 axb3), ta Tour a1 se réveille sur une colonne grande ouverte !",
+      "explain_blunder": "Attention ! Laisser b2 en prise perd un pion et ravage ton aile dame, et pousser b3 affaiblit tes cases blanches. Réponds à Db6 par Db3 !"
+    },
+    "open_1000_carokann_advance_bf5": {
+      "title": "Caro-Kann : Libère le Fou !",
+      "prompt": "Les Blancs ont poussé e5 pour gagner de l'espace (la variante d'avance). N'enferme pas ton Fou de cases blanches derrière e6 — sors-le d'abord de la chaîne de pions !",
+      "hint": "Avant de jouer e6 dans la Caro-Kann, fais glisser ton Fou c8 sur une diagonale active !",
+      "explain_best": "Là, c'est de la vraie Caro-Kann ! Ff5 sort ton Fou de la chaîne de pions pour que tu joues e6 ensuite sans aucune pièce enfermée.",
+      "explain_blunder": "Alerte piège ! Jouer e6 tout de suite enferme ton Fou c8 derrière tes propres pions pour la moitié de la partie. Joue Ff5 d'abord !"
+    },
+    "open_1000_carokann_vs_hillbilly": {
+      "title": "Caro-Kann : Écrase l'Attaque Hillbilly",
+      "prompt": "Les Blancs ont zappé d4 et balancé leur Fou en c4 en espérant des coups faciles ! Frappe au centre et chasse ce Fou tout de suite.",
+      "hint": "Ton pion c6 n'attend que de soutenir une frappe centrale — pousse d5 pour attaquer le Fou blanc avec gain de temps !",
+      "explain_best": "Renvoyé à l'expéditeur ! d5 prend le centre ET force le Fou blanc à rebouger. Après exd5 cxd5, les Noirs ont un centre de rêve !",
+      "explain_blunder": "Ne sois pas timide ! Le Fou blanc en c4 est une cible juteuse — frappe le centre tout de suite avec d5 et prends les commandes !"
+    },
+    "cct_pin_win_knight": {
+      "title": "Cloue et croque le Cavalier",
+      "prompt": "Scanne les Menaces ! Le Cavalier noir est aligné pile devant son Roi — glisse ta Tour pour le clouer et le gagner gratuitement !",
+      "hint": "Envoie ta Tour sur la colonne e ! Le Cavalier est figé devant son Roi et n'a aucun défenseur.",
+      "explain_best": "Gelé sur place ! Te1 cloue le Cavalier droit sur le Roi — les Noirs ne peuvent ni le bouger NI le défendre. Pièce gratuite !",
+      "explain_blunder": "Regarde la colonne e ! Aligner ta Tour avec le Cavalier et le Roi noirs fige le Cavalier sur place — joue Te1 !"
+    },
+    "cct_skewer_rook": {
+      "title": "La Brochette Royale du Fou",
+      "prompt": "Scanne les Échecs d'abord ! Le Roi et la Tour noirs sont alignés sur une diagonale de cases blanches — fais-en une brochette !",
+      "hint": "Glisse ton Fou en c4 pour faire échec au Roi ET transpercer la Tour cachée derrière en g8 !",
+      "explain_best": "En brochette ! Fc4+ oblige le Roi à s'écarter et abandonne la Tour g8 gratuite pour ton garde-manger !",
+      "explain_blunder": "Scanne toujours les Échecs en premier ! Fc4+ embroche le Roi sur la Tour g8 et gagne une Tour entière !"
+    },
+    "cct_discovered_attack": {
+      "title": "Échec à la découverte : Dame capturée !",
+      "prompt": "Ta Tour se cache derrière ton Fou en visant le Roi noir ! Déplace le Fou pour déclencher un échec à la découverte ET attaquer la Dame noire !",
+      "hint": "Recule ton Fou e5 en c3 — il attaque la Dame noire en a5 pendant que ta Tour e1 crie ÉCHEC !",
+      "explain_best": "Tactique diabolique ! Fc3+ déclenche un échec à la découverte de ta Tour : les Noirs DOIVENT bouger leur Roi et tu ramasses la Dame !",
+      "explain_blunder": "Ta Tour e1 ne demande qu'à faire échec au Roi ! Recule ton Fou en c3 pour attaquer la Dame noire avec échec à la découverte !"
+    },
+    "cct_cluttered_free_knight": {
+      "title": "Radar Milieu de Jeu : Cavalier Gratuit",
+      "prompt": "Pas de vision tunnel sur un échiquier chargé ! Fais un scan Prises rapide — les Noirs viennent d'oublier un Cavalier pile devant ton Fou.",
+      "hint": "Regarde ton Fou de cases noires en c1 — un Cavalier noir sans défense traîne droit sur sa diagonale !",
+      "explain_best": "Œil de lynx ! Fxf4 croque un Cavalier totalement gratuit en plein milieu de jeu. Ne rate jamais les pièces offertes quand ça s'agite !",
+      "explain_blunder": "Ralentis et vérifie les Prises ! Le Cavalier noir en f4 n'a aucun défenseur — croque-le avec Fxf4 !"
+    },
+    "reflex_hanging_queen": {
+      "title": "Réflexe 5s : Dame gratuite en g5 !",
+      "prompt": "Vite ! Touche la case où ton adversaire vient de jeter sa Dame en pâture avant la fin des 5 secondes !",
+      "hint": "La Dame noire vient d'atterrir en g5 — pile dans le viseur de ton Fou c1 ET de ton Cavalier f3 !",
+      "explain_best": "Pattes d'éclair ! Fxg5 comme Cxg5 gagnent une Dame gratuite — gaffe classique sous 1000 Elo punie sur-le-champ !",
+      "explain_blunder": "Vérifie toujours où la Dame adverse vient d'atterrir ! En g5, elle est attaquée à la fois par ton Fou et ton Cavalier !"
+    },
+    "reflex_back_rank_drop": {
+      "title": "Réflexe 5s : Couloir abandonné !",
+      "prompt": "La Tour noire vient de quitter la 8e rangée sans défense ! Touche la case de mat instantané avant la fin du chrono !",
+      "hint": "Le Roi noir est coincé derrière ses propres pions — touche la case où ta Tour inflige le mat du couloir !",
+      "explain_best": "Mat à vitesse d'écureuil ! Dès qu'un défenseur quitte la dernière rangée, claque Te8# sur l'échiquier !",
+      "explain_blunder": "Surveille la 8e rangée ! Quand la Tour noire est partie en d3, e8 est devenu un mat immédiat !"
+    },
+    "reflex_free_knight": {
+      "title": "Réflexe 5s : Cavalier dans un pion !",
+      "prompt": "Ton adversaire a oublié ton pion h3 ! Touche le Cavalier gratuit qu'il vient d'envoyer droit au piège !",
+      "hint": "Regarde la diagonale de ton pion h3 — le Cavalier noir vient d'atterrir juste devant lui en g4 !",
+      "explain_best": "Clac ! hxg4 gagne un Cavalier gratuit ! Sous 1000 Elo, les joueurs sautent dans les pions h3 toute la journée.",
+      "explain_blunder": "Ne rate jamais une prise de pion ! Ton pion h3 gardait g4 depuis le début — Cavalier gratuit !"
+    },
+    "endgame_kq_mate": {
+      "title": "K.-O. Roi + Dame",
+      "prompt": "Ton Roi a déjà coupé toutes les cases de fuite noires ! Glisse ta Dame sur la dernière rangée pour faire mat en 1.",
+      "hint": "Ton Roi en e6 garde d7, e7 et f7 — envoie l'échec sur la 8e rangée avec ta Dame !",
+      "explain_best": "Mat Roi + Dame d'école ! Da8# verrouille toute la 8e rangée pendant que ton Roi bloque chaque sortie !",
+      "explain_blunder": "Ne fais pas tourner le Roi en rond — ton Roi garde déjà la 7e rangée, donc Da8# fait mat tout de suite !"
+    },
+    "endgame_king_escort": {
+      "title": "Ton Roi en tête !",
+      "prompt": "Règle d'or des finales : fais avancer ton Roi DEVANT ton pion sur la 6e rangée pour garantir une nouvelle Dame !",
+      "hint": "Ne pousse pas e5 tout de suite (ça laisse les Noirs faire nulle !). Avance ton Roi en diagonale en f6 ou d6 pour dégager la piste !",
+      "explain_best": "Technique de Grand Maître ! Aller en f6 ou d6 prend les cases clés devant ton pion — la promotion est maintenant imparable !",
+      "explain_blunder": "Prudence ! Pousser e5 trop tôt permet aux Noirs de jouer Re7 et d'arracher la nulle. Passe toujours devant avec ton Roi en f6 ou d6 d'abord !"
+    },
+    "endgame_avoid_stalemate": {
+      "title": "Pas de Pat ! Fais Mat !",
+      "prompt": "Danger de crève-cœur ! Le Roi noir est coincé dans le coin — fais échec et mat proprement sans faire pat par erreur !",
+      "hint": "Ne joue PAS Dg6 (c'est pat !). Pose ta Dame juste devant le Roi en g7 — protégée par ton Roi en f6 !",
+      "explain_best": "Boum ! Dg7# est échec et mat ! Bonus : tu as évité 1. Dg6?? qui aurait gâché une partie gagnée par un pat !",
+      "explain_blunder": "Attention au pat ! Aller en g6 laisse les Noirs sans aucun coup légal (partie nulle !). Conclus proprement avec Dg7# !"
+    }
+  },
+  "openings": {
+    "title": "Bibliothèque d'ouvertures",
+    "subtitle": "Des lignes pratiques sous 1400 Elo que tu croises vraiment — zéro théorie de 20 coups.",
+    "filter": {
+      "all": "Toutes",
+      "white": "Blancs",
+      "black": "Noirs"
+    },
+    "side": {
+      "white": "Blancs",
+      "black": "Noirs"
+    },
+    "mastery_progress": "{done}/{total} lignes maîtrisées",
+    "practice_cta": "S'entraîner",
+    "replay_cta": "Rejouer",
+    "step_counter": "Coup {current} sur {total}",
+    "course": {
+      "back": "Retour à la bibliothèque",
+      "chapter_label": "CHAPITRE {number}",
+      "chapter_core": "Plan de base & survie",
+      "chapter_traps": "Coups bizarres & Variantes",
+      "study_badge": "ÉTUDE {number}",
+      "you_are_here": "VOUS ÊTES ICI",
+      "node_learn": "Leçon guidée",
+      "node_drill": "Drill mémoire",
+      "node_quiz": "Quiz Boss",
+      "node_locked": "Termine l'étape précédente pour débloquer",
+      "chest_bonus": "Coffre +40 🌰 !",
+      "mode_learn_banner": "📖 Mode guidé — Suis la flèche verte !",
+      "mode_drill_banner": "🏋️ Drill mémoire — Joue de mémoire !",
+      "mode_quiz_banner": "🎓 Quiz Boss — Zéro indice, gagne le coffre !"
+    },
+    "items": {
+      "italian_starter": {
+        "title": "Partie Italienne : Règles d'Or",
+        "tagline": "Développe vite, roque tôt et punis les gaffes de pions gourmandes — zéro par cœur."
+      },
+      "scotch_game": {
+        "title": "L'Écossaise",
+        "tagline": "Fais sauter le centre dès le 3e coup, libère vite tes deux Fous et mets les Noirs sous pression !"
+      },
+      "anti_scholars_defense": {
+        "title": "Anti-Coup du Berger & Dame Vagabonde",
+        "tagline": "Stoppe les adeptes du mat en 4 coups et fais courir leur Dame gourmande partout sur l'échiquier."
+      },
+      "fried_liver_shield": {
+        "title": "Bouclier Anti-Foie Frit",
+        "tagline": "Fini la fourchette sur f7 — contre-attaque avec d5 + Ca5 ! ou esquive tranquillement avec 3...Fc5."
+      },
+      "london_system": {
+        "title": "Le Système de Londres",
+        "tagline": "Une pyramide en béton avec les Blancs — apprends à écraser les deux tests noirs les plus vicieux : ...c5 et ...Db6."
+      },
+      "caro_kann": {
+        "title": "Défense Caro-Kann",
+        "tagline": "L'arme anti-gaffes ultime avec les Noirs contre 1. e4 — pions solides, Fou actif, zéro panique."
+      },
+      "queens_gambit_slav": {
+        "title": "Défense Slave contre 1. d4",
+        "tagline": "La jumelle de la Caro-Kann contre 1. d4 — défends d5 avec c6, garde ton Fou libre et zéro panique."
+      }
+    },
+    "lines": {
+      "italian_castle_safe": {
+        "name": "Développe et roque comme un chef",
+        "step1_prompt": "Lance la Partie Italienne ! Prends possession du centre et ouvre des lignes pour ta Dame et ton Fou.",
+        "step1_hint": "Pousse ton pion roi de deux cases en e4 !",
+        "step1_best": "Boum ! 1. e4 s'empare immédiatement du cœur de l'échiquier.",
+        "step1_blunder": "Démarre avec audace en plein centre — ouvre la Partie Italienne avec 1. e4 !",
+        "step2_prompt": "Les Noirs ont répondu au centre avec e5 ! Sors ton Cavalier de l'aile roi pour attaquer e5 et préparer le roque.",
+        "step2_hint": "Les Cavaliers avant les Fous ! Fais bondir ton Cavalier g1 vers le centre pour mettre la pression sur e5.",
+        "step2_best": "Propre et classique ! Cf3 développe une pièce, attaque e5 et libère la voie pour le roque.",
+        "step2_blunder": "Ne pousse pas des pions de bord au hasard et ne sors pas ta Dame trop tôt — développe ton Cavalier en f3 avec tempo !",
+        "step3_prompt": "Les Noirs ont défendu e5 avec Cc6. Sors maintenant ton Fou de cases blanches pour viser la case faible f7 !",
+        "step3_hint": "Fais glisser ton Fou f1 sur la diagonale active italienne — en visant f7 et en dégageant ta première rangée.",
+        "step3_best": "Ambiance italienne ! Fc4 s'empare d'une diagonale redoutable et te met à un coup du roque.",
+        "step3_blunder": "Continue un développement fluide ! Ne bloque pas ton Fou avec d3 tout de suite — active-le d'abord en c4 !",
+        "step4_prompt": "Les Noirs t'imitent avec Fc5 ! Mets ton Roi au chaud dans sa forteresse — et résiste aux sauts de Cavalier téméraires.",
+        "step4_hint": "Ton aile roi est totalement dégagée. Roque côté roi tout de suite !",
+        "step4_best": "Les Règles d'Or du manuel ! O-O met ton Roi en sécurité, réveille ta Tour et évite la gaffe 4. Cg5?? Dxg5 !",
+        "step4_blunder": "Prudence ! Sauter en g5 ici laisse ton Cavalier en prise à la Dame noire (Dxg5 !). Roque tranquillement avec O-O !",
+        "step5_prompt": "Le Cavalier noir vient d'attaquer ton pion e4 ! Défends e4 solidement ET ouvre la diagonale de ton Fou de cases noires.",
+        "step5_hint": "Pousse ton pion d d'une case en d3 — simple, solide, et ça libère ton Fou c1 !",
+        "step5_best": "En béton ! d3 protège e4 comme un bouclier et permet à ton Fou c1 de rejoindre la fête.",
+        "step5_blunder": "Surveille ton pion e4 ! Défends-le calmement avec d3 pour ne pas le laisser aux Noirs gratuitement !",
+        "step6_prompt": "Termine ta mise en place italienne comme un pro ! Offre à ton Fou c4 une cachette douillette en b3 et prépare la poussée d4.",
+        "step6_hint": "Pousse ton pion c d'une case en c3 — le coup signature de l'Italienne !",
+        "step6_best": "Du grand art ! c3 met ton Fou à l'abri de ...Ca5, contrôle d4 et t'offre un milieu de jeu tout confort !",
+        "step6_blunder": "Garde une structure souple — pousse c3 pour soutenir d4 et offrir une retraite sûre à ton Fou !"
+      },
+      "italian_punish_damiano": {
+        "name": "Punis le « Ne joue jamais f6 ! » et gagne la Tour",
+        "step1_prompt": "Les Noirs ont défendu e5 avec leur pion f — en brisant la règle de survie n° 1 aux échecs ! Punis-les en prenant e5 quand même.",
+        "step1_hint": "Ton Cavalier a l'air sacrifié en e5, mais si les Noirs reprennent, ta Dame débarque en h5 avec échec !",
+        "step1_best": "Boum ! Cxe5 ! Si les Noirs sont gourmands et capturent ton Cavalier, leur Roi fonce droit dans le mur.",
+        "step1_blunder": "Trop poli ! Quand ton adversaire affaiblit la diagonale de son Roi avec f6, frappe immédiatement avec Cxe5 !",
+        "step2_prompt": "Les Noirs ont mordu à l'hameçon ! Libère ta Dame sur la diagonale grande ouverte à côté du Roi noir !",
+        "step2_hint": "Fais échec au Roi noir depuis h5 — en attaquant le Roi tout en visant le pion e5 !",
+        "step2_best": "Écrasant ! Dh5+ met les Noirs dans le pétrin — bloquer avec g6 fonce droit dans une fourchette royale !",
+        "step2_blunder": "Ne laisse pas les Noirs s'en tirer ! Envoie l'échec fatal en h5 tout de suite !",
+        "step3_prompt": "Les Noirs ont bloqué avec g6 — laissant leur pion e5 ET leur Tour h8 grands ouverts ! Fais une fourchette avec échec !",
+        "step3_hint": "Prends le pion e5 avec ta Dame — ça fait échec ET ça attaque la Tour en h8 !",
+        "step3_best": "BOUM ! Dxe5+ fourchette le Roi et la Tour h8 ! Les Noirs n'ont aucun moyen de sauver les deux !",
+        "step3_blunder": "Ne rate pas la fourchette ! Croque e5 avec ta Dame pour faire échec au Roi et gagner la Tour h8 !",
+        "step4_prompt": "Encaisse ton butin ! Ramasse la Tour noire sans défense dans le coin !",
+        "step4_hint": "Fais glisser ta Dame tout au bout de la diagonale en h8 pour empocher la Tour gratuite !",
+        "step4_best": "Et hop ! Dxh8 ! Tu viens de gagner une Tour entière dès le 6e coup — reste juste vigilant sur un dernier échec sournois !",
+        "step4_blunder": "Prends la Tour gratuite ! Glisse ta Dame en h8 pour savourer ta punition de la Damiano !",
+        "step5_prompt": "Les Noirs tentent un échec désespéré en e4 ! Pare-le calmement tout en développant une pièce pour pouvoir roquer ensuite.",
+        "step5_hint": "Glisse ton Fou f1 en e2 — il pare l'échec, garde g2 et préserve ton droit au roque !",
+        "step5_best": "Sang-froid total ! Fe2 bloque l'échec proprement, garde le roque prêt et te laisse avec une Tour d'avance !",
+        "step5_blunder": "Pas de panique ! Pare l'échec avec Fe2 pour garder ton Roi en sécurité et filer vers une victoire facile !"
+      },
+      "scotch_open_center": {
+        "name": "Fais sauter le centre et blinde d4",
+        "step1_prompt": "Lance l'Écossaise ! Prends le centre et ouvre des autoroutes pour ta Dame et ton Fou.",
+        "step1_hint": "Pousse ton pion roi de deux cases en e4 !",
+        "step1_best": "Boum ! 1. e4 s'empare tout de suite du centre — voyons comment les Noirs répondent.",
+        "step1_blunder": "Démarre fort en plein centre — ouvre l'Écossaise avec 1. e4 !",
+        "step2_prompt": "Les Noirs ont répondu e5 ! Développe ton Cavalier de l'aile roi pour attaquer e5 sans attendre.",
+        "step2_hint": "Fais bondir ton Cavalier g1 vers le centre en f3 !",
+        "step2_best": "Propre ! Cf3 développe avec tempo et oblige les Noirs à défendre leur pion e5.",
+        "step2_blunder": "Suis les Règles d'Or — développe ton Cavalier en f3 pour attaquer e5 !",
+        "step3_prompt": "Zappe la mise en place tranquille de l'Italienne ! Lance l'Écossaise en faisant exploser le centre dès le 3e coup.",
+        "step3_hint": "Pousse ton pion d de deux cases droit au centre — ta Dame et ton Cavalier le soutiennent tous les deux !",
+        "step3_best": "Boum ! 3. d4 ! Tu ouvres aussitôt les lignes pour tes deux Fous et tu forces les Noirs à réagir sur-le-champ.",
+        "step3_blunder": "Ne sois pas timide ! Tout le sel de l'Écossaise, c'est de frapper le centre tout de suite avec d4 !",
+        "step4_prompt": "Les Noirs ont échangé leur pion central ! Reprends proprement avec ton Cavalier pour régner au milieu de l'échiquier.",
+        "step4_hint": "Amène ton Cavalier f3 en d4 — garde ta Dame bien au chaud pour l'instant.",
+        "step4_best": "De l'Écossaise d'école ! Cxd4 installe un Cavalier monstrueux en plein cœur de l'échiquier.",
+        "step4_blunder": "Reprends avec ton Cavalier (Cxd4 !) pour garder ta Dame à l'abri et dominer le centre !",
+        "step5_prompt": "Le Fou et le Cavalier noirs visent tous les deux ton Cavalier d4 ! Défends-le calmement tout en développant une nouvelle pièce.",
+        "step5_hint": "Développe ton Fou de cases noires en e3 pour qu'il protège ton Cavalier d4 comme un garde du corps !",
+        "step5_best": "Défense impeccable ! Fe3 développe avec un vrai plan et tient d4 comme un roc.",
+        "step5_blunder": "Surveille d4 ! Ignorer le Fou noir donne ton Cavalier gratuitement. Développe et défends avec Fe3 !",
+        "step6_prompt": "Alerte générale ! La Dame noire rejoint l'assaut — TROIS pièces attaquent maintenant ton Cavalier d4 ! Bétonne d4 avec un pion.",
+        "step6_hint": "Pousse ton pion c d'une case en c3 pour transformer d4 en forteresse imprenable !",
+        "step6_best": "Blindé ! c3 coule d4 dans le béton — la suite, c'est Fc4/Fe2 et O-O avec une Écossaise de rêve !",
+        "step6_blunder": "Attention — les Noirs ont trois attaquants sur d4 ! Renforce-le solidement avec c3 tout de suite !"
+      },
+      "scotch_kick_with_e5": {
+        "name": "Échange en c6, chasse avec e5 et domine l'espace",
+        "step1_prompt": "Le Cavalier noir vient d'attaquer ton pion e4 ! Avant de sauver e4, échange les Cavaliers en c6 pour saboter les pions noirs à l'aile dame.",
+        "step1_hint": "Capture le Cavalier c6 noir avec ton Cavalier d4 — tu forces les Noirs à doubler leurs pions !",
+        "step1_best": "Vicieux ! Cxc6 force bxc6 et ruine la structure de pions noire — place maintenant au vrai uppercut !",
+        "step1_blunder": "Pas de panique, ne lâche pas e4 ! Prends d'abord en c6 pour casser les pions noirs et préparer ta contre-attaque e5 !",
+        "step2_prompt": "Ton pion e4 est toujours attaqué par le Cavalier f6 noir — sauve-le en fonçant devant et en chassant ce Cavalier !",
+        "step2_hint": "Pousse ton pion e d'une case en e5 ! Il échappe à l'attaque ET bouscule le Cavalier f6 noir.",
+        "step2_best": "BOUM ! e5 sauve ton pion, avale un maximum d'espace et met le Cavalier noir en fuite !",
+        "step2_blunder": "Ne laisse pas ton pion e4 en prise ! Pousse e5 pour le sauver ET chasser le Cavalier noir avec tempo !",
+        "step3_prompt": "Malin ! Les Noirs clouent ton pion e5 sur ton Roi pour éviter de bouger leur Cavalier tout de suite. Décloue et défends e5 calmement !",
+        "step3_hint": "Avance ta Dame d'une case en e2 — e5 devient incassable et le Cavalier noir DOIT fuir !",
+        "step3_best": "Sang-froid total ! De2 brise le clouage, protège e5 et force le Cavalier noir à reculer !",
+        "step3_blunder": "Prudence — ton pion e5 est cloué sur ton Roi ! Défends-le et brise le clouage proprement avec De2 !",
+        "step4_prompt": "Le Cavalier noir a sauté au centre en d5 — ne le laisse pas s'installer ! Chasse-le encore et prends un espace énorme !",
+        "step4_hint": "Pousse ton pion c de deux cases en c4 pour déloger ce Cavalier de d5 !",
+        "step4_best": "Implacable ! c4 renvoie le Cavalier noir jusqu'au bord et t'offre un centre gigantesque !",
+        "step4_blunder": "Maintiens la pression ! Chasse le Cavalier central noir tout de suite avec c4 !",
+        "step5_prompt": "Les pièces noires s'emmêlent à l'aile dame ! Termine en beauté en développant ton Cavalier vers le centre.",
+        "step5_hint": "Sors ton Cavalier b1 en c3 — tu contrôles d5 et tu prépares Ff4/Fd2 et le roque !",
+        "step5_best": "Domination totale ! Tu as cassé les pions noirs, chassé leur Cavalier deux fois et développé avec fluidité — cap sur le milieu de jeu !",
+        "step5_blunder": "Ne perds pas ton élan — développe ton Cavalier de l'aile dame en c3 pour garder les Noirs étouffés !"
+      },
+      "scholars_three_move_shutdown": {
+        "name": "Stoppe le Coup du Berger et roque à l'abri",
+        "step1_prompt": "Les Blancs ouvrent avec e4 ! Plante aussitôt ton drapeau au centre en réponse.",
+        "step1_hint": "Pousse ton pion roi de deux cases en e5 !",
+        "step1_best": "Solide ! 1...e5 conteste le centre dès le début — maintenant, méfie-toi des sorties de Dame précoces !",
+        "step1_blunder": "Bats-toi pour le centre tout de suite — réponds à 1. e4 par 1...e5 !",
+        "step2_prompt": "Les Blancs ont balancé leur Dame dès le 2e coup ! Ton pion e5 est attaqué — reste calme et défends-le en te développant.",
+        "step2_hint": "Ne pousse PAS g6 tout de suite ! Ça laisse e5 ET ta Tour h8 en prise. Sors d'abord un Cavalier pour protéger e5.",
+        "step2_best": "Sang-froid total ! Cc6 défend e5 proprement et développe une pièce. La Dame blanche n'est plus qu'une cible géante.",
+        "step2_blunder": "Alerte piège ! Pousser g6 maintenant tombe droit dans Dxe5+, qui fourchette ton Roi et ta Tour du coin ! Joue Cc6 d'abord.",
+        "step3_prompt": "Alerte rouge ! Les Blancs menacent Dxf7# mat au prochain coup. Bloque le mat ET chasse cette Dame !",
+        "step3_hint": "Comme Cc6 garde déjà e5, tu peux pousser ton pion g sans danger pour bloquer f7 et attaquer la Dame blanche !",
+        "step3_best": "Dans le mille ! g6 bloque le mat et force la Dame blanche à détaler comme un écureuil effrayé.",
+        "step3_blunder": "Surveille f7 ! Des coups comme Cf6 ou Fc5 se font mater sur-le-champ par Dxf7#. Claque la porte avec g6 !",
+        "step4_prompt": "La Dame blanche a reculé en f3 et menace TOUJOURS Dxf7# mat ! Bloque la colonne f et développe ton autre Cavalier.",
+        "step4_hint": "Fais sauter ton Cavalier g8 pile entre la Dame blanche et ton pion f7 !",
+        "step4_best": "Le Coup du Berger est officiellement enterré ! Cf6 bloque f7, développe tranquillement et laisse la Dame blanche toute penaude.",
+        "step4_blunder": "Attention — les Blancs visent toujours droit sur f7 ! Coupe proprement la route à la Dame avec Cf6.",
+        "step5_prompt": "Mets maintenant ton pion g6 au travail ! Gare ton Fou de cases noires en g7 pour protéger ton Roi et régner sur la grande diagonale.",
+        "step5_hint": "Glisse ton Fou f8 d'une case en g7 (un fianchetto !) pour pouvoir roquer au coup suivant.",
+        "step5_best": "Magnifiquement solide ! Fg7 sert de bouclier à ton Roi, contrôle toute la diagonale et libère la voie du roque !",
+        "step5_blunder": "Termine proprement ton développement à l'aile roi — place ton Fou en g7 pour pouvoir roquer !",
+        "step6_prompt": "Finis le travail ! Roque côté roi et profite d'un milieu de jeu en béton, 100 % anti-pièges.",
+        "step6_hint": "Roque côté roi avec O-O pour verrouiller ton Roi bien à l'abri derrière Fg7 !",
+        "step6_best": "Survie parfaite ! Tu as écrasé le Coup du Berger, tout développé et roqué dans une vraie forteresse !",
+        "step6_blunder": "Ne laisse pas ton Roi au centre — roque côté roi avec O-O maintenant !"
+      },
+      "scholars_kick_and_develop": {
+        "name": "Punis Fc4 + Df3 tôt et écrase le centre",
+        "step1_prompt": "Les Blancs sortent leur Fou très tôt, en quête de pièges sur f7. Développe ton Cavalier pour attaquer e4 ET surveiller h5 !",
+        "step1_hint": "Sors ton Cavalier g8 en f6 — il attaque le pion e4 blanc et rend 3. Dh5?? impossible sous peine de perdre la Dame !",
+        "step1_best": "Malin ! Cf6 attaque e4 et coupe court à Dh5 avant même que ça commence.",
+        "step1_blunder": "Ne joue pas de coups de pions passifs — active ton Cavalier en f6 pour contester le centre et couvrir h5 !",
+        "step2_prompt": "Les Blancs ont quand même sorti leur Dame en f3 (bloquée par ton Cavalier f6 !). Développe ton second Cavalier et vise la savoureuse case d4.",
+        "step2_hint": "Sors ton Cavalier b8 en c6 — de là, il cible directement d4 !",
+        "step2_best": "Super ! Les deux Cavaliers sont sortis, f7 est en sécurité totale et la Dame blanche va vite regretter sa sortie prématurée.",
+        "step2_blunder": "Continue de développer tes pièces ! Sors ton autre Cavalier en c6 pour pouvoir bousculer la Dame blanche.",
+        "step3_prompt": "Les Blancs ont oublié de garder la case d4 ! Fais bondir ton Cavalier pour attaquer la Dame blanche ET menacer une fourchette en c2 !",
+        "step3_hint": "Saute avec ton Cavalier c6 en plein cœur de l'échiquier, sur d4 !",
+        "step3_best": "BOUM ! Cd4 attaque la Dame et menace Cxc2+ en fourchettant Roi et Tour ! La Dame blanche doit rentrer à la maison !",
+        "step3_blunder": "Tu as une énorme attaque avec tempo ! Fais bondir ton Cavalier en d4 pour chasser la Dame et menacer c2 !",
+        "step4_prompt": "La Dame blanche a battu en retraite jusqu'en d1 ! Fais maintenant exploser le centre ET attaque le Fou c4 blanc avec tempo !",
+        "step4_hint": "Pousse ton pion d de deux cases en d5 — ta Dame et ton Cavalier le soutiennent !",
+        "step4_best": "Écrasant ! d5 éventre le centre pendant que les pièces blanches dorment encore sur la première rangée !",
+        "step4_blunder": "Frappe tant que tu as une énorme avance de développement — pousse d5 pour attaquer le Fou blanc et prendre le centre !",
+        "step5_prompt": "Reprends avec ton Cavalier et plante DEUX Cavaliers monstrueux en plein milieu de l'échiquier !",
+        "step5_hint": "Reprends en d5 avec ton Cavalier f6 — tu gardes ta Dame à l'abri et tu domines tout l'échiquier !",
+        "step5_best": "Démolition totale ! Deux Cavaliers centraux, une avance de développement géante, et les Blancs ont perdu deux coups avec leur Dame !",
+        "step5_blunder": "Ne donne pas un pion gratuit — reprends proprement avec Cxd5 et règne sur tout le centre !"
+      },
+      "fried_liver_na5_counter": {
+        "name": "Le contre-punch complet d5 + Ca5 !",
+        "step1_prompt": "Le Cavalier et le Fou blancs s'acharnent à deux sur f7 ! Claque immédiatement la diagonale du Fou.",
+        "step1_hint": "Pousse ton pion d de deux cases pour bloquer le Fou c4 et te battre pour le centre !",
+        "step1_best": "Pile poil ! d5 coupe le Fou et stoppe net Cxf7. Première étape du Bouclier Anti-Foie Frit validée !",
+        "step1_blunder": "Danger ! Des coups comme Fc5 ou h6 autorisent Cxf7, qui fourchette ta Dame et ta Tour ! Bloque toujours la diagonale avec d5 !",
+        "step2_prompt": "STOP ! Ne reprends PAS Cxd5 (ça fonce droit dans Cxf7 ! le Foie Frit !). Fais plutôt bondir ton Cavalier c6 au bord pour chasser le Fou blanc !",
+        "step2_hint": "Ignore le pion d5 une seconde — fais sauter ton Cavalier c6 attaqué en a5 pour attaquer le Fou c4 !",
+        "step2_best": "Du grand art ! Ca5 sauve ton Cavalier, attaque le Fou c4 et esquive totalement le piège du Foie Frit !",
+        "step2_blunder": "Holà — Cxd5?? tombe droit dans 6. Cxf7 ! Rxf7 7. Df3+ ! Contre-attaque toujours avec Ca5 à la place !",
+        "step3_prompt": "Les Blancs font échec avec Fb5+ ! Pare l'échec avec un pion ET attaque le Fou blanc au même instant.",
+        "step3_hint": "Pousse ton pion c d'une case en c6 — tu bloques l'échec et tu attaques à la fois le Fou et le pion d5 !",
+        "step3_best": "Sans trembler ! c6 bloque l'échec et remet aussitôt le Fou blanc sous le feu !",
+        "step3_blunder": "Pare l'échec activement — pousse c6 pour chasser le Fou blanc et contre-attaquer !",
+        "step4_prompt": "Reprends avec ton pion b — maintenant le Fou blanc est TOUJOURS attaqué et doit encore fuir !",
+        "step4_hint": "Reprends en c6 avec ton pion b pour chasser immédiatement le Fou b5 !",
+        "step4_best": "Boum ! bxc6 oblige le Fou blanc à courir et ouvre toutes les lignes pour tes pièces !",
+        "step4_blunder": "Ne laisse pas les Blancs avec deux pions d'avance — reprends proprement avec bxc6 en attaquant leur Fou !",
+        "step5_prompt": "Chasse maintenant cet agaçant Cavalier g5 hors de ton jardin ! Tu as une activité folle et zéro cauchemar du Foie Frit.",
+        "step5_hint": "Pousse ton pion h d'une case en h6 pour renvoyer le Cavalier g5 blanc chez lui !",
+        "step5_best": "Défense Polerio maîtrisée ! h6 renvoie le Cavalier à la maison : pièces actives, lignes ouvertes et zéro stress !",
+        "step5_blunder": "Expulse cet intrus ! Pousse h6 pour chasser définitivement le Cavalier g5 blanc !"
+      },
+      "fried_liver_italian_solid": {
+        "name": "Esquive le Foie Frit avec 3...Fc5 et roque",
+        "step1_prompt": "Les Blancs ont ouvert avec e4 ! Réponds-leur droit au milieu de l'échiquier.",
+        "step1_hint": "Pousse ton pion e de deux cases en e5 !",
+        "step1_best": "Propre ! 1...e5 revendique autant d'espace au centre.",
+        "step1_blunder": "Bats-toi pour le centre tout de suite — réponds à 1. e4 par 1...e5 !",
+        "step2_prompt": "Le Cavalier blanc attaque e5 ! Défends-le naturellement en développant ton Cavalier de l'aile dame.",
+        "step2_hint": "Fais bondir ton Cavalier b8 en c6 pour protéger e5 proprement.",
+        "step2_best": "D'école ! Cc6 protège e5 et développe une pièce vers le centre.",
+        "step2_blunder": "Ne pousse pas f6 et ne laisse pas e5 en prise — défends-le proprement en développant Cc6 !",
+        "step3_prompt": "Envie d'éviter complètement les migraines du Foie Frit ? Développe ton Fou de cases noires D'ABORD pour que ta Dame garde g5 !",
+        "step3_hint": "Imite le Fou blanc avec Fc5 — si les Blancs tentent 4. Cg5??, tu croques tout simplement avec Dxg5 !",
+        "step3_best": "Raccourci de génie ! Fc5 développe activement ET garde g5 sous l'œil de ta Dame. Zéro Foie Frit autorisé !",
+        "step3_blunder": "Développe d'abord ton Fou en c5 — il prend une superbe diagonale et prépare un roque rapide !",
+        "step4_prompt": "Les Blancs ont joué un d3 tranquille. Tu peux maintenant sortir ton second Cavalier sans risque et dégager la dernière rangée pour roquer !",
+        "step4_hint": "Développe ton Cavalier g8 sur sa case naturelle en f6.",
+        "step4_best": "Comme sur des roulettes ! Cf6 contrôle le centre et ouvre la porte au roque dès le prochain coup.",
+        "step4_blunder": "Continue de suivre les Règles d'Or — développe ton Cavalier en f6 pour que ton Roi puisse roquer !",
+        "step5_prompt": "Tes pièces sont sorties et la voie est libre. Mets ton Roi bien au chaud dans son coin !",
+        "step5_hint": "Roque côté roi pour sécuriser ton Roi et faire entrer ta Tour dans la bataille.",
+        "step5_best": "Solide comme un chêne ! Ton Roi est à l'abri, ta Tour est réveillée et le Foie Frit n'a jamais eu la moindre chance !",
+        "step5_blunder": "Ne laisse pas ton Roi traîner au centre — roque côté roi avec O-O maintenant !",
+        "step6_prompt": "Un dernier coup plein de classe : cimente ton pion e5 et ouvre la diagonale de ton Fou de cases blanches !",
+        "step6_hint": "Pousse ton pion d d'une case en d6 pour que ton Fou c8 puisse entrer en jeu.",
+        "step6_best": "Défense italienne de carte postale ! Zéro piège, Roi roqué et toutes tes pièces prêtes à foncer !",
+        "step6_blunder": "Libère ta dernière pièce mineure — pousse d6 pour soutenir e5 et réveiller ton Fou c8 !"
+      },
+      "london_pyramid_vs_c5": {
+        "name": "Bâtis toute la Pyramide de Londres contre c5",
+        "step1_prompt": "Lance le Système de Londres ! Prends la case d'ancrage d4 dès le 1er coup.",
+        "step1_hint": "Pousse ton pion dame de deux cases en d4 !",
+        "step1_best": "Départ solide ! 1. d4 pose la pierre angulaire du Système de Londres.",
+        "step1_blunder": "Lance ton Système de Londres comme il faut — pousse 1. d4 pour prendre le centre !",
+        "step2_prompt": "Sors ton Fou de cases noires HORS de ta chaîne de pions AVANT de jamais pousser e3 !",
+        "step2_hint": "Fais glisser ton Fou c1 en f4 pour qu'il ne reste jamais coincé derrière tes propres pions.",
+        "step2_best": "La signature du Londres ! Ff4 s'empare d'une belle diagonale avant même de bâtir ta pyramide.",
+        "step2_blunder": "N'enferme pas ton Fou c1 derrière e3 — sors-le d'abord en f4 !",
+        "step3_prompt": "Ton Fou est bien dehors ! Bâtis maintenant le premier mur de ta pyramide et ouvre la diagonale de ton Fou de cases blanches.",
+        "step3_hint": "Pousse ton pion e d'une case en e3 pour soutenir d4.",
+        "step3_best": "Douillet et solide ! e3 cimente d4 et prépare Fd3.",
+        "step3_blunder": "Construis ta structure du Londres proprement — soutiens d4 avec e3 !",
+        "step4_prompt": "Les Noirs frappent ton centre avec c5 ! Renforce d4 et complète la célèbre pyramide de pions du Londres.",
+        "step4_hint": "N'échange pas dxc5 et ne bloque pas ton pion c avec Cc3 — pousse c3 pour verrouiller d4 !",
+        "step4_best": "En béton armé ! c3 achève le triangle c3-d4-e3. Si les Noirs prennent cxd4, tu reprends exd4 en gardant le contrôle total.",
+        "step4_blunder": "Tiens ton centre ! Échanger dxc5 développe le Fou noir gratuitement, et Cc3 bloque ton pion c. Joue c3 !",
+        "step5_prompt": "Fais entrer ton Cavalier de l'aile dame sur sa case signature du Londres — en soutenant le centre sans bloquer c3 !",
+        "step5_hint": "Place proprement ton Cavalier b1 en d2, juste derrière ton pion c3.",
+        "step5_best": "Harmonie londonienne classique ! Cd2 soutient le centre, épaule ton autre Cavalier et garde c3 libre.",
+        "step5_blunder": "Garde tes pièces du Londres bien coordonnées — développe tranquillement ton Cavalier b1 en d2 !",
+        "step6_prompt": "Termine ta mise en place du Londres ! Développe ton Cavalier de l'aile roi pour dominer l'avant-poste clé e5 et préparer Fd3 + O-O.",
+        "step6_hint": "Sors ton Cavalier g1 en f3 — il contrôle e5 et dégage la route du roque.",
+        "step6_best": "Un Londres de carte postale ! Ta pyramide est incassable, tes Cavaliers sont actifs, et Fd3 + O-O arrivent juste après.",
+        "step6_blunder": "Termine proprement le développement de ton aile roi — saute en f3 pour régner sur la case e5 !"
+      },
+      "london_shield_vs_qb6": {
+        "name": "Pare ...Db6 et règne sur la colonne a",
+        "step1_prompt": "Ton Fou de cases noires a laissé b2 sans défense, et la Dame noire vient de bondir dessus ! Défends b2 sans créer de faiblesses de pions.",
+        "step1_hint": "Oublie b3 ! Sors ta propre Dame en b3 pour garder b2 et défier la Dame noire en face-à-face.",
+        "step1_best": "Validé par les Grands Maîtres ! Db3 protège b2 proprement et met les Noirs au défi d'échanger les Dames selon tes conditions.",
+        "step1_blunder": "Prudence ! Laisser b2 en prise perd un pion, et pousser b3 affaiblit tes cases blanches. Réponds par Db3 !",
+        "step2_prompt": "Les Noirs ont accepté l'échange des Dames ! Reprends et admire ta Tour a1 se réveiller sur une autoroute grande ouverte.",
+        "step2_hint": "Reprends avec ton pion a — ta Tour en a1 domine aussitôt toute la colonne a !",
+        "step2_best": "C'est du velours ! axb3 ouvre gratuitement la colonne a pour ta Tour — voilà pourquoi les joueurs de Londres ADORENT voir ...Db6 !",
+        "step2_blunder": "Ne laisse pas ton adversaire avec une Dame d'avance ! Reprends immédiatement avec axb3 !",
+        "step3_prompt": "Les Noirs ont échangé au centre ! Reprends avec ton pion e pour garder une structure en béton à l'aile dame et ouvrir la colonne e.",
+        "step3_hint": "Reprends en d4 avec ton pion e — ton pion c3 continue de verrouiller b4 !",
+        "step3_best": "Structure impeccable ! exd4 garde b4 sous clé et offrira une deuxième colonne ouverte à ta Tour.",
+        "step3_blunder": "Ne laisse pas filer un pion central — reprends proprement avec exd4 !",
+        "step4_prompt": "Développe maintenant avec fluidité ! Amène ton Cavalier de l'aile dame sur sa case naturelle du Londres.",
+        "step4_hint": "Développe ton Cavalier b1 en d2 — solide, souple et prêt à soutenir le centre.",
+        "step4_best": "Tout en douceur ! Cd2 garde tes pièces en parfaite harmonie, sans la moindre faiblesse.",
+        "step4_blunder": "Continue de développer tes pièces mineures — sors ton Cavalier en d2 !",
+        "step5_prompt": "Complète ta paire de Cavaliers ! Saute en f3 pour contrôler e5 et préparer Fd3 + O-O.",
+        "step5_hint": "Développe ton Cavalier g1 en f3 — pour dominer le centre et préparer le roque.",
+        "step5_best": "Avantage de finale d'école dans le Londres ! Colonne a ouverte, zéro faiblesse et développement sans effort !",
+        "step5_blunder": "Termine proprement ton développement — sors ton Cavalier de l'aile roi en f3 !"
+      },
+      "caro_kann_advance_setup": {
+        "name": "Contre l'Avance (3. e5) dès le 1er coup",
+        "step1_prompt": "Lance la Défense Caro-Kann ! Prépare une contre-attaque centrale en béton sur d5.",
+        "step1_hint": "Pousse ton pion c d'une case en c6 pour soutenir d5 au coup suivant !",
+        "step1_best": "Calme et redoutable ! 1...c6 pose les fondations de la Caro-Kann.",
+        "step1_blunder": "Démarre la Caro-Kann proprement — joue 1...c6 pour préparer 2...d5 !",
+        "step2_prompt": "Ton pion c6 est prêt en renfort ! Frappe immédiatement le centre blanc avec d5.",
+        "step2_hint": "Pousse ton pion d de deux cases en d5 — en attaquant le pion e4 blanc !",
+        "step2_best": "D'école ! 2...d5 conteste le centre blanc tout en laissant ton Fou de cases blanches bien libre.",
+        "step2_blunder": "Ne reste pas passif après c6 — frappe le centre tout de suite avec 2...d5 !",
+        "step3_prompt": "Les Blancs poussent e5 pour prendre de l'espace ! Avant de jamais jouer e6, sors ton Fou de cases blanches HORS de ta chaîne de pions.",
+        "step3_hint": "Fais glisser ton Fou c8 en f5 pour qu'il ne reste jamais coincé derrière tes propres pions !",
+        "step3_best": "Pure énergie Caro-Kann ! Ff5 libère ton Fou avant de verrouiller le centre. Zéro Fou triste ici !",
+        "step3_blunder": "Alerte piège ! Jouer e6 tout de suite enferme ton Fou c8 en prison pour la moitié de la partie. Joue Ff5 d'abord !",
+        "step4_prompt": "Ton Fou de cases blanches est bien dehors ! Verrouille MAINTENANT ta chaîne de pions en béton et ouvre la porte à ton Fou de cases noires.",
+        "step4_hint": "Avance ton pion e d'une case en e6 pour bâtir une forteresse incassable.",
+        "step4_best": "Du solide ! e6 cimente d5, laisse sortir ton Fou f8 et laisse ton Fou f5 rôder en toute liberté !",
+        "step4_blunder": "Maintenant que Ff5 est sorti, renforce proprement ton pion d5 avec e6 !",
+        "step5_prompt": "Les Blancs se préparent tranquillement à roquer. Place au contre-punch signature de la Caro-Kann : attaque la base de la chaîne blanche en d4 !",
+        "step5_hint": "Pousse ton pion c en c5 pour contester immédiatement le centre blanc !",
+        "step5_best": "Boum ! c5 frappe droit au cœur du centre blanc et offre aux Noirs un jeu actif et sans effort !",
+        "step5_blunder": "Ne reste pas les bras croisés — attaque le pion d4 blanc au bon moment avec c5 !",
+        "step6_prompt": "Monte la pression d'un cran ! Développe ton Cavalier de l'aile dame pour accentuer l'assaut sur le pion d4 blanc.",
+        "step6_hint": "Fais bondir ton Cavalier b8 en c6 — droit braqué sur d4 !",
+        "step6_best": "Caro-Kann niveau club maîtrisée ! Fou actif, énorme pression sur d4 et zéro faiblesse !",
+        "step6_blunder": "Continue d'empiler la pression sur le centre blanc — développe proprement ton Cavalier en c6 !"
+      },
+      "caro_kann_smash_hillbilly": {
+        "name": "Écrase l'Attaque Hillbilly (2. Fc4) et prends le contrôle",
+        "step1_prompt": "Les Blancs ont zappé d4 et balancé leur Fou en c4 ! Frappe au centre et attaque ce Fou avec tempo dès maintenant.",
+        "step1_hint": "Ton pion c6 est là en soutien — pousse d5 pour attaquer à la fois le pion e4 et le Fou c4 !",
+        "step1_best": "Renvoyé dans les cordes ! d5 s'empare du centre et met le Fou blanc en fuite immédiatement.",
+        "step1_blunder": "Ne sois pas timide ! Le Fou blanc en c4 est une cible juteuse — frappe tout de suite avec d5 !",
+        "step2_prompt": "Les Blancs ont échangé les pions. Reprends avec ton pion c pour bâtir un centre monstrueux ET chasser ce Fou une seconde fois !",
+        "step2_hint": "Reprends avec cxd5 — tu attaques le Fou c4 ENCORE une fois gratuitement !",
+        "step2_best": "Caro-Kann de rêve ! cxd5 t'offre un superbe centre et oblige le Fou blanc à perdre un autre coup en reculant !",
+        "step2_blunder": "Reprends avec ton pion c (cxd5 !) pour garder ta Dame en sécurité et chasser le Fou c4 avec tempo !",
+        "step3_prompt": "Le Fou blanc a filé se cacher en b3 ! Développe maintenant ton Cavalier de l'aile dame vers le cœur de l'échiquier.",
+        "step3_hint": "Fais bondir ton Cavalier b8 en c6 — en contrôlant d4 et e5 !",
+        "step3_best": "Sans effort ! Cc6 se développe avec puissance pendant que le Fou blanc regarde un mur de briques en d5.",
+        "step3_blunder": "Continue de te développer vite — sors ton Cavalier b8 en c6 !",
+        "step4_prompt": "Sors ton second Cavalier ! Contrôle e4, renforce d5 et prépare-toi à roquer.",
+        "step4_hint": "Développe ton Cavalier g8 sur sa case naturelle en f6.",
+        "step4_best": "Les deux Cavaliers sortis, un centre géant, zéro souci — allons maintenant clouer le Cavalier blanc !",
+        "step4_blunder": "Ne perds pas de temps — développe tranquillement ton Cavalier de l'aile roi en f6 !",
+        "step5_prompt": "Libère ton Fou de cases blanches AVANT de jouer e6 — cloue le Cavalier f3 blanc droit sur sa Dame !",
+        "step5_hint": "Fais glisser ton Fou c8 en g4 pour poser un clouage très gênant sur le Cavalier f3 blanc !",
+        "step5_best": "Hillbilly pulvérisée ! Fg4 cloue le Cavalier, la suite c'est ...e6, ...Fe7/Fd6 et ...O-O dans une partie de rêve !",
+        "step5_blunder": "Active ton Fou c8 avant e6 — cloue le Cavalier f3 blanc avec Fg4 !"
+      },
+      "slav_solid_triangle": {
+        "name": "Bâtis toute la Forteresse Semi-Slave",
+        "step1_prompt": "Les Blancs ont ouvert avec 1. d4 ! Plante ton drapeau en plein centre avec d5.",
+        "step1_hint": "Pousse ton pion dame de deux cases en d5 !",
+        "step1_best": "Solide ! 1...d5 empêche les Blancs de jouer e4 gratuitement.",
+        "step1_blunder": "Revendique ta part du centre tout de suite avec 1...d5 !",
+        "step2_prompt": "Les Blancs te proposent le Gambit Dame ! Soutiens solidement ton pion d5 SANS bloquer ton Fou de cases blanches.",
+        "step2_hint": "Pousse ton pion c d'une case en c6 — comme dans la Caro-Kann, il soutient d5 proprement !",
+        "step2_best": "Solide comme un chêne ! c6 défend d5 et laisse la diagonale de ton Fou c8 grande ouverte.",
+        "step2_blunder": "Ne croque pas c4 à l'aveugle sans plan — renforce proprement ton pion d5 avec c6 !",
+        "step3_prompt": "Les Blancs ajoutent de la pression sur d5 avec Cc3. Développe ton Cavalier de l'aile roi pour défendre d5 et empêcher les Blancs de jouer e4 !",
+        "step3_hint": "Saute avec ton Cavalier g8 en f6 — il renforce ton centre et contrôle e4.",
+        "step3_best": "Slave d'école ! Cf6 développe activement, épaule d5 et garde le centre blanc sous contrôle.",
+        "step3_blunder": "Sors ton Cavalier en f6 pour renforcer d5 et empêcher les Blancs de prendre tout le centre !",
+        "step4_prompt": "Les Blancs sont bien développés. Complète ton triangle Semi-Slave en béton pour pouvoir sortir ton Fou f8 et roquer ensuite !",
+        "step4_hint": "Pousse e6 pour former le solide triangle c6-d5-e6 et ouvrir la diagonale de ton Fou de cases noires.",
+        "step4_best": "Incassable ! Tu viens de bâtir le célèbre triangle Semi-Slave — zéro faiblesse !",
+        "step4_blunder": "Ne laisse pas b7 en prise et ne t'étends pas trop — complète proprement ton triangle solide avec e6 !",
+        "step5_prompt": "Développe maintenant ton Cavalier de l'aile dame derrière ton pion c6 — pour soutenir f6 et préparer une rupture centrale plus tard !",
+        "step5_hint": "Place ton Cavalier b8 en d7 — sans jamais bloquer ton pion c !",
+        "step5_best": "Harmonie de Grand Maître ! Cbd7 soutient les poussées ...e5 ou ...c5 et garde ta position ultra souple.",
+        "step5_blunder": "Garde tes pièces Semi-Slaves bien coordonnées — développe tranquillement ton Cavalier de l'aile dame en d7 !",
+        "step6_prompt": "Réponds en miroir au Fou actif blanc ! Vise droit l'aile roi blanche et ouvre la voie au roque dès le prochain coup.",
+        "step6_hint": "Glisse ton Fou f8 en d6 — actif, fier et prêt pour O-O !",
+        "step6_best": "Semi-Slave complète maîtrisée ! Prochaine étape : O-O, avec une arme de club solide et prête à contre-attaquer !",
+        "step6_blunder": "Active ton Fou de cases noires en d6 pour pouvoir roquer en sécurité au coup suivant !"
+      },
+      "slav_exchange_bishop_free": {
+        "name": "Développement libre contre la Slave d'Échange (3. cxd5)",
+        "step1_prompt": "Les Blancs ont échangé en d5 ! Reprends avec ton pion pour garder un centre symétrique et ouvrir la colonne c pour ta Tour.",
+        "step1_hint": "Reprends avec cxd5 — ne sors jamais ta Dame trop tôt quand une reprise de pion t'attend !",
+        "step1_best": "Propre et équilibré ! cxd5 garde ton centre solide comme un roc et ouvre de belles autoroutes à ton Fou c8 et ta Tour a8.",
+        "step1_blunder": "Ne lâche pas ton pion d5 et ne sors pas ta Dame prématurément — reprends proprement avec cxd5 !",
+        "step2_prompt": "Développe avec fluidité ! Sors d'abord ton Cavalier de l'aile roi pour contrôler le centre et préparer le roque.",
+        "step2_hint": "Développe ton Cavalier g8 en f6.",
+        "step2_best": "Naturel et fort ! Cf6 contrôle e4 et fait tourner ton développement à plein régime.",
+        "step2_blunder": "Reste simple et fidèle aux principes — développe d'abord ton Cavalier en f6 !",
+        "step3_prompt": "Maintenant que ton pion c s'est échangé, la case c6 est grande ouverte ! Sors ton Cavalier de l'aile dame sur sa meilleure case.",
+        "step3_hint": "Fais bondir ton Cavalier b8 en c6 — en contrôlant d4 et e5 !",
+        "step3_best": "Les deux Cavaliers sortis en un temps record ! Allons maintenant libérer ton Fou de cases blanches !",
+        "step3_blunder": "Profite de cette case c6 toute fraîche — développe ton Cavalier en c6 !",
+        "step4_prompt": "Comme dans la Caro-Kann : sors ton Fou de cases blanches HORS de ta chaîne de pions AVANT de jouer e6 !",
+        "step4_hint": "Glisse ton Fou c8 en f5 — actif et fier !",
+        "step4_best": "D'école ! Ff5 prend une superbe diagonale pour ne jamais te retrouver avec un Fou passif !",
+        "step4_blunder": "N'enferme pas ton Fou c8 derrière e6 — sors-le d'abord en f5 !",
+        "step5_prompt": "Scelle maintenant ton centre avec e6 pour laisser sortir ton Fou de cases noires et roquer au coup suivant !",
+        "step5_hint": "Pousse ton pion e d'une case en e6 — pour parachever une Slave d'Échange en béton.",
+        "step5_best": "Égalité sans effort ! Les deux Cavaliers sortis, Ff5 actif, e6 solide — la suite, c'est Fd6/Fe7 et O-O !",
+        "step5_blunder": "Renforce d5 et libère proprement ton Fou f8 avec e6 !"
+      },
+      "italian_vs_early_qh4": {
+        "name": "Punis les raids précoces ...Dh4?!",
+        "step1_prompt": "Les Noirs balancent leur Dame dès le 2e coup pour attaquer e4 ! Garde ton sang-froid — défends e4 proprement sans paniquer.",
+        "step1_hint": "Pousse d3 (ou développe Cc3) pour protéger e4 solidement et libérer ton Fou c1 !",
+        "step1_best": "Sang-froid total ! d3 garde e4 comme un roc — voyons si les Noirs tentent le Coup du Berger !",
+        "step1_blunder": "Ne pousse pas g3 tant que e4 est sans défense (Dxe4+ fourchette Roi et Tour !). Défends e4 d'abord avec d3 !",
+        "step2_prompt": "Alerte rouge ! Les Noirs menacent Dxf2# mat ! Maintenant que e4 est à l'abri, bloque le mat ET chasse cette Dame !",
+        "step2_hint": "Pousse ton pion g d'une case en g3 — ça verrouille f2 et bouscule la Dame noire !",
+        "step2_best": "Boum ! g3 stoppe le mat et met la Dame noire en fuite !",
+        "step2_blunder": "Surveille f2 ! Ignorer Fc5 + Dh4 laisse les Noirs faire mat avec Dxf2# ! Claque la porte avec g3 !",
+        "step3_prompt": "Les Noirs ont reculé en f6 et visent TOUJOURS le mat sur f2 ! Bloque proprement la colonne f tout en développant ton Cavalier.",
+        "step3_hint": "Fais sauter ton Cavalier g1 pile entre la Dame noire et f2 !",
+        "step3_best": "Fermeture complète ! Cf3 bloque f2, développe une pièce et laisse la Dame noire toute penaude.",
+        "step3_blunder": "Ne cligne pas des yeux — les Noirs visent toujours f2 ! Bloque proprement la Dame avec Cf3 !",
+        "step4_prompt": "Tu as une grosse avance de développement ! Sors ton Cavalier de l'aile dame — en lorgnant un bond vicieux en d5.",
+        "step4_hint": "Développe ton Cavalier b1 en c3 pour contrôler le centre et menacer Cd5 !",
+        "step4_best": "Super ! Cc3 développe avec fluidité et met la Dame noire sous la menace constante de Cd5 !",
+        "step4_blunder": "Continue de mobiliser ton armée — sors ton Cavalier de l'aile dame en c3 !",
+        "step5_prompt": "Termine ta leçon anti-chaos ! Mets ton Roi bien au chaud dans son coin.",
+        "step5_hint": "Roque côté roi avec O-O pour sécuriser totalement ton Roi et réveiller ta Tour !",
+        "step5_best": "Impeccable ! Roi roqué, développement complet : le raid précoce de la Dame noire s'est retourné contre eux !",
+        "step5_blunder": "Ne laisse pas ton Roi au milieu — roque côté roi avec O-O maintenant !"
+      },
+      "scotch_vs_passive_d6": {
+        "name": "Écrase le passif 3...d6?! et gagne un pion",
+        "step1_prompt": "Les Noirs ont refusé de prendre en d4 et joué le passif d6 ! Échange tout de suite les pions pour ouvrir la colonne d.",
+        "step1_hint": "Prends en e5 avec ton pion d4 — ça force les Noirs à échanger et ça ouvre la colonne d !",
+        "step1_best": "Tranchant ! dxe5 ouvre la colonne d droit vers la Dame noire et le Roi pas encore roqué !",
+        "step1_blunder": "Punis le jeu passif ! Prends en e5 tout de suite pour ouvrir le centre !",
+        "step2_prompt": "La colonne d est grande ouverte ! Échange les Dames avec échec pour priver les Noirs du roque ou détourner leur Cavalier c6 !",
+        "step2_hint": "Capture la Dame noire en d8 avec échec !",
+        "step2_best": "Boum ! Dxd8+ ! Si les Noirs reprennent Rxd8 ils perdent le roque — et s'ils reprennent Cxd8, regarde ce qui arrive à e5 !",
+        "step2_blunder": "Ne rate pas la colonne d ouverte ! Échange immédiatement les Dames avec Dxd8+ !",
+        "step3_prompt": "AHA ! Le Cavalier c6 noir vient d'abandonner le pion e5 pour reprendre ta Dame ! Empoche ce pion central gratuit !",
+        "step3_hint": "Capture le pion e5 noir sans défense avec ton Cavalier f3 !",
+        "step3_best": "ET HOP ! Cxe5 gagne un pion central totalement gratuit dès le 6e coup ! Punition écossaise classique !",
+        "step3_blunder": "Cadeau en vue ! Le pion e5 noir n'a aucun défenseur — croque-le avec Cxe5 !",
+        "step4_prompt": "Le Fou noir attaque ton Cavalier ! Sauve-le activement en sautant en c4 pour contre-attaquer le Fou noir !",
+        "step4_hint": "Fais bondir ton Cavalier e5 en c4 — à l'abri ET en attaquant le Fou d6 noir !",
+        "step4_best": "Fluide ! Cc4 garde ton Cavalier actif et renvoie aussitôt la pression sur le Fou noir !",
+        "step4_blunder": "Ne laisse pas ton Cavalier e5 en prise ! Fais-le sauter activement en c4 !",
+        "step5_prompt": "Le Cavalier noir attaque ton pion e4 ! Défends e4 proprement tout en développant ton Cavalier de l'aile dame.",
+        "step5_hint": "Développe ton Cavalier b1 en c3 pour garder e4 comme un roc !",
+        "step5_best": "Un pion net d'avance, des pièces actives, zéro faiblesse — 3...d6?! officiellement écrasé !",
+        "step5_blunder": "Protège ton pion e4 en te développant — sors ton Cavalier en c3 !"
+      },
+      "scholars_vs_bc4_qf3": {
+        "name": "Contre l'ordre sournois 2. Df3 + 3. Fc4",
+        "step1_prompt": "Les Blancs sortent leur Dame en f3 dès le 2e coup pour préparer le Coup du Berger ! Stoppe-le AVANT même l'arrivée de Fc4.",
+        "step1_hint": "Développe ton Cavalier g8 en f6 — ça bloque définitivement la colonne f pour rendre Dxf7# impossible !",
+        "step1_best": "Malin ! Cf6 coupe sur-le-champ la route de la Dame vers f7 et développe proprement.",
+        "step1_blunder": "Stoppe la menace sur f7 tout de suite — saute avec ton Cavalier en f6 pour bloquer la Dame blanche !",
+        "step2_prompt": "Ton Cavalier f6 protège déjà f7 ! Continue de te développer vite et vise la savoureuse case d4.",
+        "step2_hint": "Sors ton Cavalier b8 en c6 — en menaçant ...Cd4 ! pour bousculer la Dame blanche !",
+        "step2_best": "Super ! Tes deux Cavaliers sont sortis pendant que la Dame blanche bloque son propre Cavalier g1 !",
+        "step2_blunder": "Garde ton avance de développement — sors ton Cavalier de l'aile dame en c6 !",
+        "step3_prompt": "Les Blancs ont empêché Cd4, alors continue de développer tes pièces ! Sors ton Fou de cases noires sur une diagonale active.",
+        "step3_hint": "Glisse ton Fou f8 en c5 — ça dégage la route pour roquer côté roi !",
+        "step3_best": "D'école ! Fc5 contrôle le centre et te met à un coup du roque.",
+        "step3_blunder": "Développe ton Fou de cases noires en c5 pour pouvoir roquer rapidement !",
+        "step4_prompt": "Cimente ton pion e5 et ouvre la diagonale de ton Fou de cases blanches !",
+        "step4_hint": "Pousse ton pion d d'une case en d6.",
+        "step4_best": "Propre et solide ! d6 protège e5 et libère ton Fou c8 pour rejoindre la fête.",
+        "step4_blunder": "Libère proprement ta dernière pièce mineure — pousse d6 !",
+        "step5_prompt": "Termine ton développement comme un pro — mets ton Roi à l'abri !",
+        "step5_hint": "Roque côté roi avec O-O !",
+        "step5_best": "Survie sans effort ! Roi roqué, pièces actives, et le raid précoce de la Dame blanche n'a servi à rien !",
+        "step5_blunder": "Ne laisse pas ton Roi au centre — roque côté roi avec O-O !"
+      },
+      "fried_liver_vs_quiet_d3": {
+        "name": "Bats la calme Italienne 4. d3",
+        "step1_prompt": "Pas de Foie Frit aujourd'hui — les Blancs ont joué un d3 tranquille ! Développe activement ton Fou de cases noires et prépare le roque.",
+        "step1_hint": "Glisse ton Fou f8 en c5 — en visant f2 et en dégageant ton aile roi !",
+        "step1_best": "Italienne classique ! Fc5 développe activement et prépare le roque de ton Roi.",
+        "step1_blunder": "Sors ton Fou de cases noires en c5 pour pouvoir roquer dès le prochain coup !",
+        "step2_prompt": "Les Blancs ont roqué — fais pareil et mets ton Roi bien au chaud !",
+        "step2_hint": "Roque côté roi avec O-O tout de suite !",
+        "step2_best": "Sain et sauf ! Ton Roi est bien installé et ta Tour est prête à entrer en jeu.",
+        "step2_blunder": "Mets ton Roi en sécurité — roque côté roi avec O-O !",
+        "step3_prompt": "Renforce ton pion e5 et ouvre la diagonale de ton Fou de cases blanches.",
+        "step3_hint": "Pousse ton pion d d'une case en d6 !",
+        "step3_best": "Solide ! d6 protège e5 et réveille ton Fou c8.",
+        "step3_blunder": "Soutiens ton pion e5 et libère proprement ton Fou c8 avec d6 !",
+        "step4_prompt": "Les Blancs viennent de clouer ton Cavalier f6 avec Fg5 ! Pose tout de suite la question à ce Fou.",
+        "step4_hint": "Pousse ton pion h d'une case en h6 pour forcer le Fou blanc à décider !",
+        "step4_best": "Assuré ! h6 donne de l'air à ton Roi et oblige le Fou à reculer.",
+        "step4_blunder": "Ne laisse pas ce clouage s'installer confortablement — interroge le Fou avec h6 !",
+        "step5_prompt": "Termine le développement de ta dernière pièce mineure ET défie le puissant Fou c4 blanc !",
+        "step5_hint": "Amène ton Fou c8 en e6 pour neutraliser le Fou italien blanc !",
+        "step5_best": "Solide comme un chêne ! Toutes les pièces développées, Roi à l'abri et zéro faiblesse !",
+        "step5_blunder": "Développe proprement ton Fou c8 en e6 pour neutraliser le Fou c4 blanc !"
+      },
+      "london_vs_noob_nc6": {
+        "name": "Écrase le « Setup Débutant » (2...Cc6?!)",
+        "step1_prompt": "Les Noirs ont joué le « Setup Débutant » (2...Cc6?!), en bloquant leur propre pion c ! Pose ta fondation du Londres en béton.",
+        "step1_hint": "Pousse e3 pour cimenter d4 et ouvrir la diagonale de ton Fou de cases blanches.",
+        "step1_best": "Calme et fort ! Comme les Noirs ne peuvent pas jouer ...c5, tu vas bientôt prendre tout le centre !",
+        "step1_blunder": "Construis d'abord proprement ta structure du Londres — soutiens d4 avec e3 !",
+        "step2_prompt": "Développe ton Cavalier de l'aile roi pour contrôler la case e5 et te préparer à prendre de l'espace.",
+        "step2_hint": "Fais bondir ton Cavalier g1 en f3.",
+        "step2_best": "D'école ! Cf3 verrouille e5 — prépare-toi maintenant à un grand coup au centre !",
+        "step2_blunder": "Continue un développement fluide — sors ton Cavalier de l'aile roi en f3 !",
+        "step3_prompt": "Comme les Noirs ont bloqué leur pion c avec Cc6, ils ne peuvent pas répondre ...c5 ! Punis-les en frappant le centre avec c4 !",
+        "step3_hint": "Pousse ton pion c de DEUX cases en c4 pour attaquer d5 et prendre un espace géant !",
+        "step3_best": "BOUM ! c4 punit directement 2...Cc6?! — les Blancs prennent le centre et visent b7 au coup suivant !",
+        "step3_blunder": "Ne joue pas un timide c3 quand les Noirs ont bloqué leur pion c — frappe avec audace avec c4 !",
+        "step4_prompt": "Ajoute encore plus de pression sur d5 ! Développe ton Cavalier de l'aile dame sur sa case la plus active.",
+        "step4_hint": "Fais bondir ton Cavalier b1 en c3 — maintenant que c4 est poussé, c3 est grand ouvert !",
+        "step4_best": "Pression maximale ! Cc3 domine d5 et prépare Db3 juste derrière !",
+        "step4_blunder": "Profite de cette case c3 libre — envoie ton Cavalier dans la bataille avec Cc3 !",
+        "step5_prompt": "Punis l'absence du Fou c8 noir ! Sors ta Dame pour soutenir c3 ET attaquer le pion faible b7 !",
+        "step5_hint": "Glisse ta Dame en b3 — tu défends c3 et tu cibles b7 en même temps !",
+        "step5_best": "Setup Débutant pulvérisé ! Db3 vise b7, garde c3 et donne aux Blancs un énorme avantage de club !",
+        "step5_blunder": "Vise le pion b7 sans défense et soutiens c3 proprement avec Db3 !"
+      },
+      "caro_kann_exchange_plan": {
+        "name": "Bats la Caro-Kann d'Échange (3. exd5)",
+        "step1_prompt": "Les Blancs choisissent la variante d'Échange de la Caro-Kann ! Reprends avec ton pion pour garder un centre symétrique et ouvrir la colonne c.",
+        "step1_hint": "Reprends en d5 avec ton pion c — ne sors jamais ta Dame trop tôt ici !",
+        "step1_best": "Propre ! cxd5 offre une colonne c ouverte à ta Tour et libère c6 pour ton Cavalier.",
+        "step1_blunder": "Ne sors pas ta Dame prématurément — reprends proprement avec cxd5 !",
+        "step2_prompt": "Ta case c6 est grande ouverte ! Développe ton Cavalier de l'aile dame et mets aussitôt la pression sur le pion d4 blanc.",
+        "step2_hint": "Fais bondir ton Cavalier b8 en c6 — en attaquant d4 tout de suite !",
+        "step2_best": "Actif ! Cc6 oblige les Blancs à défendre d4 avec c3.",
+        "step2_blunder": "Profite de la case c6 libre — développe ton Cavalier en c6 pour mettre la pression sur d4 !",
+        "step3_prompt": "Sors ton second Cavalier ! Contrôle e4 et garde un développement fluide.",
+        "step3_hint": "Développe ton Cavalier g8 en f6.",
+        "step3_best": "Les deux Cavaliers sortis en douceur — maintenant, active ton Fou de cases blanches !",
+        "step3_blunder": "Développe naturellement ton Cavalier de l'aile roi en f6 !",
+        "step4_prompt": "Règle d'or de la Caro-Kann : sors ton Fou de cases blanches HORS de ta chaîne de pions avant de jouer e6 !",
+        "step4_hint": "Glisse ton Fou c8 en g4 — actif, gênant et jamais enfermé derrière e6 !",
+        "step4_best": "Caro-Kann d'Échange d'école ! Fg4 active ton Fou avec tempo avant de jouer e6 !",
+        "step4_blunder": "N'enferme pas ton Fou c8 derrière e6 — sors-le d'abord activement en g4 !",
+        "step5_prompt": "La Dame blanche a bondi pour attaquer ton pion b7 ! Défends b7 proprement sans affaiblir tes pions de l'aile dame.",
+        "step5_hint": "Avance ta Dame d'une case en d7 — ça garde b7 proprement et ça connecte tes Tours !",
+        "step5_best": "Sang-froid total ! Dd7 défend b7 sans aucune faiblesse — la suite, c'est ...e6, ...Fe7 et ...O-O !",
+        "step5_blunder": "Ne laisse pas b7 en prise et ne pousse pas un b6 douteux ! Défends b7 proprement avec Dd7 !"
+      },
+      "slav_vs_quiet_e3": {
+        "name": "Libère ton Fou contre le calme 3. e3",
+        "step1_prompt": "Les Blancs ont joué un calme 3. e3. Développe ton Cavalier de l'aile roi pour contrôler le centre et renforcer d5.",
+        "step1_hint": "Fais bondir ton Cavalier g8 en f6.",
+        "step1_best": "Solide ! Cf6 développe naturellement et garde tout bien en place.",
+        "step1_blunder": "Développe tranquillement vers le centre — sors ton Cavalier en f6 !",
+        "step2_prompt": "Comme les Blancs n'ont pas joué Db3, ton pion b7 est à l'abri — sors ton Fou de cases blanches HORS de ta chaîne de pions AVANT de jouer e6 !",
+        "step2_hint": "Glisse ton Fou c8 en f5 pour qu'il reste actif toute la partie !",
+        "step2_best": "Du grand art ! Ff5 libère ton Fou avant e6 — la raison n° 1 pour laquelle on adore la Slave !",
+        "step2_blunder": "N'enferme pas ton Fou c8 en prison derrière e6 — sors-le d'abord en f5 !",
+        "step3_prompt": "Ton Fou de cases blanches est bien dehors ! Scelle MAINTENANT ton triangle de pions en béton avec e6.",
+        "step3_hint": "Pousse ton pion e d'une case en e6 pour cimenter d5 et libérer ton Fou f8 !",
+        "step3_best": "Incassable ! e6 verrouille d5 pendant que ton Fou f5 rôde en liberté.",
+        "step3_blunder": "Maintenant que Ff5 est sorti, complète proprement ton centre en béton avec e6 !",
+        "step4_prompt": "Les Blancs proposent d'échanger leur Fou de cases blanches actif ! Accepte l'échange avec le sourire et garde une structure impeccable.",
+        "step4_hint": "Capture le Fou blanc en d3 !",
+        "step4_best": "Échange propre ! Fxd3 élimine le meilleur Fou d'attaque blanc sans aucune faiblesse de pions.",
+        "step4_blunder": "Ne donne pas ton Fou f5 gratuitement — échange proprement avec Fxd3 !",
+        "step5_prompt": "Termine le développement de ton Cavalier de l'aile dame derrière ton pion c6 — en préparant Fd6 et O-O ensuite !",
+        "step5_hint": "Développe ton Cavalier b8 en d7 pour soutenir f6 et garder c6 en béton.",
+        "step5_best": "Défense Slave maîtrisée ! Zéro Fou enfermé, développement fluide et égalité sans effort !",
+        "step5_blunder": "Garde tes pièces bien coordonnées — développe tranquillement ton Cavalier de l'aile dame en d7 !"
+      }
+    }
+  }
+}

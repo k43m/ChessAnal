@@ -1,0 +1,1219 @@
+{
+  "meta": {
+    "locale": "en",
+    "language_name": "English"
+  },
+  "app": {
+    "name": "ChessNuts",
+    "tagline": "Crack chess without going nuts."
+  },
+  "onboarding": {
+    "common": {
+      "skip": "Skip",
+      "back": "Back",
+      "continue": "Continue",
+      "step_progress": "Step {current} of {total}"
+    },
+    "welcome": {
+      "eyebrow": "Bite-sized chess for players under 1400 Elo",
+      "title": "Stop hanging pieces. Start cracking games.",
+      "subtitle": "Fun, stress-free 3-minute drills designed to turn clumsy blunders into rock-solid habits.",
+      "coach_greeting": "Hey there, Rookie! Ready to turn that tiny acorn into a Mighty Oak? Grab your magnifying glass—let's get cracking!",
+      "cta_start": "Let's get cracking",
+      "cta_existing": "I already have an account"
+    },
+    "meet_the_team": {
+      "title": "Meet your forest squad",
+      "subtitle": "No dry lectures, no scary engines—just good vibes and sharp tactics.",
+      "coach_name": "Master Nutty",
+      "coach_role": "Coach Squirrel",
+      "coach_bio": "Your tweed-wearing, clipboard-toting mentor. Slightly cheeky, endlessly supportive, and allergic to hanging queens.",
+      "rookie_name": "The Rookie",
+      "rookie_role": "Acorn Pawn",
+      "rookie_bio": "That's you! Armed with round glasses and a magnifying glass, leveling up from Acorn to Mighty Oak (1400+ Elo).",
+      "cta_next": "Nice to meet you!"
+    },
+    "skill_check": {
+      "title": "Where are you on the chess tree?",
+      "subtitle": "Zero judgment here—Master Nutty just wants to serve the right size of acorns.",
+      "options": {
+        "brand_new": {
+          "label": "Fresh Acorn (Brand New)",
+          "description": "I'm still figuring out how the horsey moves."
+        },
+        "under_800": {
+          "label": "Curious Sprout (Under 800 Elo)",
+          "description": "I know the rules, and my pieces love disappearing for free."
+        },
+        "800_to_1100": {
+          "label": "Growing Sapling (800–1100 Elo)",
+          "description": "I spot some tactics, then immediately blunder my rook."
+        },
+        "1100_to_1400": {
+          "label": "Rising Oak (1100–1400 Elo)",
+          "description": "I'm solid most of the game—until one sneaky move ruins my day."
+        }
+      },
+      "cta_next": "Lock in my level"
+    },
+    "goal_setup": {
+      "title": "Pick your daily crunch",
+      "subtitle": "Small daily bites beat marathon study sessions every single time.",
+      "coach_prompt": "How many minutes a day can we stash away for chess? You can always change this later!",
+      "daily_options": {
+        "casual": {
+          "label": "Light Nibble",
+          "duration": "3 min / day",
+          "description": "A quick blunder warm-up with your coffee."
+        },
+        "regular": {
+          "label": "Steady Stash",
+          "duration": "5 min / day",
+          "description": "The sweet spot for climbing past 1400 Elo."
+        },
+        "serious": {
+          "label": "Full Squirrel Mode",
+          "duration": "10 min / day",
+          "description": "Ready to hoard tactics like winter is tomorrow."
+        }
+      },
+      "cta_next": "Set my daily goal"
+    },
+    "core_promise": {
+      "title": "How we'll grow your game",
+      "subtitle": "Three simple habits that crush 90% of under-1400 mistakes.",
+      "pillars": {
+        "no_blunders": {
+          "title": "Spot blunders before they happen",
+          "description": "Train your Blunder Radar with Checks, Captures, and Threats (C.C.T.) so free pieces stay yours."
+        },
+        "bite_sized": {
+          "title": "Bite-sized, stress-free drills",
+          "description": "Short interactive puzzles built for real under-1400 games—no 20-move grandmaster theory."
+        },
+        "grow_mighty": {
+          "title": "Grow from Acorn to Mighty Oak",
+          "description": "Earn acorns, keep your streak glowing, and watch your Rookie evolve with every milestone."
+        }
+      },
+      "cta_start_first_drill": "Try my first drill"
+    },
+    "first_move_tip": {
+      "title": "Master Nutty's Golden Rule",
+      "coach_prompt": "Before you move, do a quick C.C.T. scan: look for Checks, Captures, and Threats. Your magnifying glass is ready—make your first move!",
+      "tooltip_cct": "C.C.T. = Checks, Captures, Threats. Your #1 anti-blunder shield!",
+      "cta_got_it": "Got it, let's play!"
+    }
+  },
+  "mascot": {
+    "names": {
+      "coach_squirrel": "Master Nutty",
+      "acorn_pawn": "The Rookie"
+    },
+    "state": {
+      "idle": "Ready",
+      "happy": "Hyped!",
+      "shocked": "Whoa!",
+      "thinking": "Scanning…"
+    },
+    "reactions": {
+      "blunder": [
+        "Whoa, hold your acorns! Did you just gift-wrap that piece for your opponent?",
+        "My clipboard just cracked in half. Let's pretend that move never happened and try again!",
+        "Easy there, Rookie! You're supposed to hoard your pieces like winter nuts, not toss them away!",
+        "Oof! Even a squirrel with its eyes closed saw that fork coming. Shake it off and look closer!",
+        "Plot twist: your opponent didn't even have to work for that one. Quick, grab your magnifying glass!",
+        "Bananas—I mean, acorns! That square was guarded! Check for Checks, Captures, and Threats first.",
+        "Bold strategy... if your goal was donating to charity! Let's rewind and protect our stash.",
+        "Yikes! My tail just puffed up to twice its size. Don't panic—every Mighty Oak drops a few leaves.",
+        "Oh nuts! That piece just walked straight into a trap. One quick scan of the board and you've got this!",
+        "Wait a sec—was that a mouse slip or an act of extreme generosity? Let's patch that blunder!"
+      ],
+      "brilliant": [
+        "CRACKING move!! That was pure grandmaster energy—my tweed vest can barely contain the hype!",
+        "Boom! You didn't just find the best move, you cracked the whole position wide open!",
+        "Hold everything! Are you sure you're under 1400? That move was straight-up nutty!",
+        "WHOA! Look at that magnifying glass paying off! Your opponent is scrambling for cover!",
+        "Chef's kiss—or should I say, squirrel's stash! That's the kind of move that grows a Mighty Oak!",
+        "Nailed it! I'm putting a gold acorn sticker on my clipboard for that beauty!",
+        "Squirrel-level reflexes, oak-level power! You spotted a tactic most players totally miss!",
+        "Now THAT'S using your noggin! Crisp, sneaky, and completely unstoppable!",
+        "Alert the forest! The Rookie just dropped a certified banger on the chessboard!",
+        "Brilliance unlocked!! Keep cracking moves like that and 1400 Elo won't know what hit it!"
+      ],
+      "thinking": [
+        "Hmm, let's zoom in with that magnifying glass—check every undefended piece first!",
+        "Hold your acorns and breathe! Run a quick C.C.T. scan: Checks, Captures, Threats.",
+        "My whiskers are tingling… there's a sneaky forcing move hiding on this board!",
+        "Don't rush, Rookie! Look at what your opponent's last move just left behind.",
+        "Psst—ask yourself: can you give a check or snag a free piece right now?",
+        "Oak trees aren't rushed! Peek at the king's escape squares and follow the clue."
+      ]
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "language": {
+      "label": "Language"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "mode_dark": "Dark",
+      "mode_light": "Light"
+    },
+    "audio": {
+      "sfx_label": "Sound Effects",
+      "voice_label": "Voice Coach",
+      "voice_configure": "Configure voice"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "sync_label": "Cloud Sync",
+      "unlock_all_label": "Unlock all drills (Dev)"
+    },
+    "opening_tier": {
+      "label": "Opening Level"
+    }
+  },
+  "theme": {
+    "board": {
+      "woodland": "Woodland",
+      "oakWood": "Oak Wood",
+      "tealClub": "Teal Club"
+    }
+  },
+  "nav": {
+    "today": "Today",
+    "train": "Train",
+    "openings": "Openings",
+    "oak": "My Oak",
+    "review": "Review"
+  },
+  "home": {
+    "daily_session": {
+      "cta_start": "Start Today's Session ({minutes} min)",
+      "cta_bonus": "Play a Bonus Session",
+      "completed_badge": "Daily Stash Complete!"
+    },
+    "quests": {
+      "section_title": "Daily Nut-Quests"
+    },
+    "quick_launch": {
+      "resume_opening": "Resume Opening Path",
+      "blunder_reflex": "5-Sec Blunder Reflex"
+    },
+    "coach_daily_greetings": [
+      "Welcome back, Rookie! Ready to crack a few tactics before your coffee cools?",
+      "My clipboard is dusted and my acorns are counted—let's protect those pieces today!",
+      "Three quick minutes now, zero hanging queens later. Let's get cracking!",
+      "Hey Rookie! Your Mighty Oak is waiting for its daily dose of sharp moves.",
+      "Grab your magnifying glass! A fresh batch of sneaky positions just dropped."
+    ]
+  },
+  "board": {
+    "hint": "Hint",
+    "retry": "Retry",
+    "next": "Next",
+    "quit": "Quit",
+    "continue": "Continue",
+    "promote_prompt": "Choose a promotion piece",
+    "aria_label": "Interactive ChessNuts chessboard"
+  },
+  "cct": {
+    "checks": {
+      "label": "Checks"
+    },
+    "captures": {
+      "label": "Captures"
+    },
+    "threats": {
+      "label": "Threats"
+    },
+    "prompt": "Scan C.C.T. before you commit your move!",
+    "scan_bonus": "Full C.C.T. scan! +5 🌰 bonus",
+    "guided_hint_check": "Check radar: can you put the enemy king in hot water?",
+    "guided_hint_capture": "Capture radar: spot any juicy undefended or under-protected pieces!",
+    "guided_hint_threat": "Threat radar: what is your opponent plotting next move?"
+  },
+  "session": {
+    "header_title": "Daily Workout",
+    "combo_badge": "{count}x Combo",
+    "quit_confirm_title": "Leave this workout?",
+    "quit_confirm_body": "Your unfinished session progress won't be saved—Master Nutty believes you've got this!",
+    "step_types": {
+      "reflex": "5s Blunder Reflex",
+      "cct": "C.C.T. Tactical Scan",
+      "opening": "Opening Survival",
+      "revenge": "Mistake Revenge",
+      "endgame": "Essential Endgame"
+    }
+  },
+  "reflex": {
+    "title": "5-Second Blunder Reflex",
+    "ready_prompt": "Watch the opponent's move, then tap the hanging piece or mating square before time runs out!",
+    "cta_start": "Start 5s Timer",
+    "hit_banner": "Lightning paws! Spotted in {seconds}s!",
+    "miss_banner": "Close nibble! Check the glowing square to see the real danger.",
+    "timeout_banner": "Time's up! Even fast squirrels blink sometimes—check the target square!"
+  },
+  "train_hub": {
+    "title": "Training Grounds",
+    "subtitle": "Pick a track and crack sharp under-1400 habits in minutes.",
+    "start_cta": "Start Practice",
+    "blunder_radar": {
+      "title": "Blunder Radar",
+      "desc": "Sharpen your 5s reflexes, C.C.T. scans, and piece-saving instincts."
+    },
+    "opening_survival": {
+      "title": "Opening Survival",
+      "desc": "Master practical under-1400 lines and dodge sneaky early traps."
+    },
+    "skills_lab": {
+      "title": "Skills Lab",
+      "desc": "Practice essential endgames, quick eval checks, and stress-free sparring."
+    },
+    "opening_tier": {
+      "label": "Opening track",
+      "under_1000": "<1000 Anti-Chaos",
+      "1000_to_1400": "1000–1400 Repertoire"
+    }
+  },
+  "progression": {
+    "stage": {
+      "acorn": {
+        "title": "Fresh Acorn",
+        "elo_range": "0 – 600 Elo",
+        "goal": "Stop gifting free pieces and learn the C.C.T. habit."
+      },
+      "sprout": {
+        "title": "Curious Sprout",
+        "elo_range": "600 – 900 Elo",
+        "goal": "Spot 1-move threats, simple forks, and early traps."
+      },
+      "sapling": {
+        "title": "Growing Sapling",
+        "elo_range": "900 – 1200 Elo",
+        "goal": "Survive openings cleanly and punish opponent blunders."
+      },
+      "mightyOak": {
+        "title": "Mighty Oak",
+        "elo_range": "1200 – 1400+ Elo",
+        "goal": "Play rock-solid, blunder-proof chess with confidence."
+      }
+    },
+    "streak": {
+      "days_count": "{count}d streak",
+      "shield_saved_banner": "Phew! Your Acorn Shield saved your {count}-day streak!"
+    },
+    "xp_to_next": "{xp} XP to next stage"
+  },
+  "quests": {
+    "pins_puzzles": {
+      "title": "Crack 3 C.C.T. tactical scans"
+    },
+    "blunder_reflex": {
+      "title": "Save 3 pieces in 5s Blunder Reflex"
+    },
+    "opening_survival": {
+      "title": "Survive an Opening chapter"
+    },
+    "claim_cta": "Claim +{reward} 🌰",
+    "claimed_badge": "Claimed!"
+  },
+  "victory": {
+    "title_great": "Cracking Session!",
+    "title_flawless": "Flawless Nut-Sweep!",
+    "stat_accuracy": "Accuracy",
+    "stat_nuts": "ChessNuts",
+    "stat_streak": "Streak",
+    "stage_up_banner": "Stage Up! You evolved into {stage}!",
+    "cta_home": "Back to Home",
+    "cta_bonus": "Play Bonus Drill",
+    "cta_next_lesson": "Next Lesson"
+  },
+  "blunder_jar": {
+    "title": "Weekly Blunder Jar",
+    "subtitle": "Pieces rescued from danger this week: {count}",
+    "coach_quote": "Every saved piece is another acorn in the bank—your opponents are running out of free lunches!"
+  },
+  "shop": {
+    "title": "Oak Cosmetics Shop",
+    "buy_cta": "Unlock · {cost} 🌰",
+    "equip_cta": "Equip",
+    "equipped_badge": "Equipped",
+    "insufficient_nuts": "Need a few more ChessNuts—crack another drill!",
+    "items": {
+      "frame_classic": {
+        "name": "Woodland Classic Frame",
+        "desc": "Your cozy starter oak border—sturdy, warm, and ready for action."
+      },
+      "frame_gold_glasses": {
+        "name": "Master Nutty's Gold Ring",
+        "desc": "A shimmering golden aura with Coach Squirrel's signature tweed seal."
+      },
+      "board_oak_wood": {
+        "name": "Oak Wood Board",
+        "desc": "Rich toasted-oak squares carved for classic parlor vibes."
+      },
+      "board_teal_club": {
+        "name": "Teal Club Board",
+        "desc": "Crisp deep-teal squares for razor-sharp tactical clarity."
+      },
+      "frame_oak_crown": {
+        "name": "Mighty Oak Laurel",
+        "desc": "A lush forest-and-gold wreath worn by true anti-blunder champions."
+      },
+      "acorn_shield": {
+        "name": "Acorn Shield (Streak Freeze)",
+        "desc": "Auto-protects your daily streak if life gets nutty for a day (holds up to 2)."
+      }
+    }
+  },
+  "achievements": {
+    "section_title": "Forest Trophies",
+    "unlocked_badge": "Unlocked",
+    "items": {
+      "first_crack": {
+        "name": "First Nut Cracked",
+        "desc": "Complete your very first ChessNuts drill."
+      },
+      "no_hang_streak": {
+        "name": "No Free Lunches",
+        "desc": "Finish a full daily session without a single blunder."
+      },
+      "cct_scout": {
+        "name": "C.C.T. Scout",
+        "desc": "Complete 10 full Checks, Captures & Threats scans."
+      },
+      "reflex_ninja": {
+        "name": "Squirrel-Speed Reflex",
+        "desc": "Spot a hanging piece in under 2 seconds during 5s Reflex."
+      },
+      "opening_survivor": {
+        "name": "Trap Dodger",
+        "desc": "Survive your first Opening Survival chapter cleanly."
+      },
+      "mistake_crusher": {
+        "name": "Blunder Crusher",
+        "desc": "Master 5 past mistakes in your Review Queue."
+      },
+      "acorn_collector": {
+        "name": "Winter Stash Pro",
+        "desc": "Earn 250 ChessNuts across your training sessions."
+      },
+      "mighty_oak": {
+        "name": "Mighty Oak Ascended",
+        "desc": "Grow The Rookie all the way to the Mighty Oak stage."
+      }
+    }
+  },
+  "oak": {
+    "title": "My Mighty Oak",
+    "stages_section_title": "Acorn-to-Oak Evolution",
+    "current_stage_badge": "Current Stage",
+    "locked_stage_badge": "Locked",
+    "shields_count": "{count} Acorn Shields ready",
+    "shop_section_subtitle": "Spend your hard-earned ChessNuts on frames, custom boards, and streak shields.",
+    "frame_equipped_toast": "Fresh look equipped! The Rookie is glowing!"
+  },
+  "review": {
+    "title": "Mistake Review Queue",
+    "subtitle": "Turn yesterday's blunders into today's rock-solid reflexes.",
+    "revenge_cta": "Start Revenge Session ({count})",
+    "empty_title": "Squeaky-Clean Board!",
+    "empty_body": "Zero unmastered blunders waiting—Master Nutty's clipboard is beaming with pride!",
+    "empty_cta": "Crack a Fresh Workout",
+    "item_retry_cta": "Revenge",
+    "mastered_progress": "{done}/{total} clean",
+    "due_badge": "Due now"
+  },
+  "drills": {
+    "cct_back_rank_mate": {
+      "title": "Back-Rank Knock-Out",
+      "prompt": "Scan Checks first! The enemy king is trapped behind its own pawns—deliver checkmate!",
+      "hint": "Slide your heavy piece all the way to the back rank—the enemy king has zero escape squares!",
+      "explain_best": "Boom! Back-rank checkmate! Always check if the opponent's king forgot to open an escape window.",
+      "explain_blunder": "Not quite! Skip passive moves when a forcing check on the back rank ends the game immediately."
+    },
+    "cct_royal_fork": {
+      "title": "The Royal Knight Fork",
+      "prompt": "Master Nutty spots a sneaky horsey jump! Attack the enemy King and Queen at the exact same time.",
+      "hint": "Look for a Checks square where your Knight leaps in an L-shape to threaten both the King and Queen!",
+      "explain_best": "Cracking fork! The King has to run away, leaving the enemy Queen wide open for your winter stash.",
+      "explain_blunder": "Watch out—your Knight can force the King to move while attacking the Queen! Scan Checks again."
+    },
+    "cct_hanging_queen": {
+      "title": "Free Queen on the Loose",
+      "prompt": "Run a quick Captures scan! Your opponent got careless and left their Queen completely undefended.",
+      "hint": "Check the Captures chip—find which of your pieces can snag the unprotected enemy Queen for free!",
+      "explain_best": "Yoink! Thank you very much! Spotting undefended pieces is the fastest shortcut past 1400 Elo.",
+      "explain_blunder": "Hold your acorns! Never walk past a free Queen—check your Captures before making another move."
+    },
+    "reflex_free_bishop": {
+      "title": "5s Reflex: Undefended Bishop",
+      "prompt": "Tap the undefended Bishop your opponent just left hanging before the 5-second bar runs out!",
+      "hint": "Check the diagonal—one enemy Bishop just landed on a square with zero defenders!",
+      "explain_best": "Squirrel-speed vision! You spotted the hanging Bishop instantly and saved the day.",
+      "explain_blunder": "Missed that diagonal! Always ask: 'Is the piece they just moved actually protected?'"
+    },
+    "reflex_mate_threat": {
+      "title": "5s Reflex: Danger on f7",
+      "prompt": "Alarm bells! Tap the weak f7 square where checkmate is threatened before time runs out!",
+      "hint": "Look right next to the king on f7—that square is only guarded by the King!",
+      "explain_best": "Eagle eyes! The f7 square is the #1 weak spot in early games—now you won't fall for Scholar's Mate!",
+      "explain_blunder": "Watch f7! Right at the start of the game, f7 is only protected by the King—prime trap territory."
+    },
+    "reflex_trapped_rook": {
+      "title": "5s Reflex: Loose Rook",
+      "prompt": "Quick! Tap the hanging Rook your opponent just dropped into danger before the timer hits zero!",
+      "hint": "Scan the open files and ranks—an enemy Rook stepped away from its defenders!",
+      "explain_best": "Snap! That Rook goes straight into your Blunder Jar—nothing slips past your magnifying glass!",
+      "explain_blunder": "Too sneaky! Rooks love open lines, so double-check who's guarding them whenever they slide forward."
+    },
+    "opening_london_bf4": {
+      "title": "London System: Solid Bf4",
+      "prompt": "Start the rock-solid London System! Develop your dark-squared Bishop outside the pawn chain to f4.",
+      "hint": "Bring your dark-squared Bishop out to f4 before locking it in with e3!",
+      "explain_best": "Classic London vibes! Bf4 grabs a strong diagonal before you build your cozy pyramid of pawns.",
+      "explain_blunder": "Careful! If you block your Bishop in too early, it gets stuck behind your own pawns—play Bf4 first!"
+    },
+    "opening_carokann_d5": {
+      "title": "Caro-Kann: Strike with d5",
+      "prompt": "Your c6 pawn is ready to back you up! Challenge White's center cleanly with d5.",
+      "hint": "Push your d-pawn two squares to d5—it's solidly supported by your c6 pawn!",
+      "explain_best": "Rock-solid Caro-Kann! Pushing d5 fights for the center while keeping your light-squared Bishop free.",
+      "explain_blunder": "Don't stay passive after c6—the whole point of c6 is backing up a bold central strike with d5!"
+    },
+    "endgame_ladder_mate": {
+      "title": "Rook Ladder Checkmate",
+      "prompt": "The enemy King is pinned to the edge! Use your Rooks together to deliver the final ladder mate.",
+      "hint": "One Rook already cuts off the escape file—slide the other Rook to the edge rank for checkmate!",
+      "explain_best": "Textbook ladder mate! Two Rooks working as a team turn endgames into a walk in the forest.",
+      "explain_blunder": "Whoa, don't let the King wiggle free! Keep one Rook blocking the escape rank while the other checks."
+    },
+    "endgame_pawn_promote": {
+      "title": "Acorn to Queen Promotion",
+      "prompt": "Your passed pawn is one step from glory! Push it to the last rank and crown a brand-new Queen.",
+      "hint": "March that brave pawn onto the final rank and pick the Queen to take over the board!",
+      "explain_best": "Long live the Queen! Just like The Rookie growing into a Mighty Oak, every little pawn can become a giant!",
+      "explain_blunder": "Don't get distracted! When your passed pawn can promote safely into a Queen, race it straight home!"
+    },
+    "open_u1000_stop_wayward_e5": {
+      "title": "Wayward Queen: Stay Cool",
+      "prompt": "White just threw their Queen out on move 2! Your e5 pawn is under attack—defend it calmly while developing a piece.",
+      "hint": "Don't push g6 yet! That leaves your e5 pawn hanging to a royal check that wins your corner Rook. Bring a Knight out to guard e5 first.",
+      "explain_best": "Ice in your veins! Nc6 develops a Knight AND protects e5. Now White's Queen is just a big target you'll kick around for free!",
+      "explain_blunder": "Hold on! Never rush g6 when e5 is undefended—Qxe5+ forks your King and your Rook on h8! Defend e5 first with Nc6."
+    },
+    "open_u1000_crush_scholars_mate": {
+      "title": "Shut Down Scholar's Mate",
+      "prompt": "Red alert! White is threatening Qxf7# checkmate next move. Block the mate AND kick that greedy Queen out of your yard!",
+      "hint": "Your e5 pawn is already safe now—push a pawn to slam the door on f7 and attack White's Queen at the same time!",
+      "explain_best": "Boom! Because Nc6 already guards e5, g6 blocks checkmate AND forces the Queen to run away. That's how you bully Scholar's Mate!",
+      "explain_blunder": "Watch f7! Playing Nf6 or ignoring the threat lets White play Qxf7# checkmate on the spot. Slam the door with g6!"
+    },
+    "open_u1000_defend_fried_liver": {
+      "title": "Freeze the Fried Liver",
+      "prompt": "White's Knight and Bishop are gang-attacking your weak f7 pawn! Cut off the Bishop's diagonal right now.",
+      "hint": "You can't just defend f7 passively—push your d-pawn two squares to block the c4 Bishop and fight for the center!",
+      "explain_best": "Chef's kiss! d5 slams the Bishop's diagonal shut and stops Nxf7 cold. You just neutralized the #1 trap under 1000 Elo!",
+      "explain_blunder": "Danger! Moves like Bc5 or h6 walk straight into Nxf7, forking your Queen and Rook. Always cut off the Bishop with d5!"
+    },
+    "open_u1000_punish_damiano": {
+      "title": "Rule #1: Punish f6!",
+      "prompt": "Black just broke the golden rule by defending e5 with their f-pawn! Take the pawn anyway—if they recapture, Qh5+ destroys them.",
+      "hint": "Look at your Knight on f3: snagging e5 looks crazy, but if Black takes back with fxe5, your Queen storms into h5 with a killer check!",
+      "explain_best": "Nxe5! Pure punishment! If Black plays fxe5, Qh5+ wins the e5 pawn back with a crushing attack (and wins the h8 Rook if they play g6!).",
+      "explain_blunder": "Too polite! When your opponent opens the dangerous diagonal next to their King with f6, strike immediately with Nxe5!"
+    },
+    "open_u1000_crush_englund": {
+      "title": "No Autopilot! Grab the Free Pawn",
+      "prompt": "You wanted a calm d4 game, and Black threw e5 right at your face! Don't autopilot Bf4—check what's actually hanging.",
+      "hint": "Black's e5 pawn has zero defenders, and it's attacking your d4 pawn! Just take it for free.",
+      "explain_best": "Yoink! Never play opening moves on autopilot—if you played Bf4 blindly, Black would take your d4 pawn for free. Take dxe5 and smile!",
+      "explain_blunder": "Autopilot alert! Playing Bf4 or Nf3 here lets Black capture exd4 for free. Always check what your opponent's last move attacks!"
+    },
+    "open_u1000_golden_castle": {
+      "title": "Golden Rule: Castle to Safety",
+      "prompt": "Your Knight and Bishop are out, and Black just played Bc5. Tuck your King into a cozy fortress—and resist any reckless Knight jumps!",
+      "hint": "The path between your King and h1 Rook is completely clear. Castle kingside now!",
+      "explain_best": "Textbook! Castling keeps your King safe and brings your Rook into the game. Bonus win: you didn't fall for 4. Ng5?? which hangs the Knight to Qxg5!",
+      "explain_blunder": "Whoa—be careful! Jumping to g5 here hangs your Knight to Black's Queen (Qxg5!), and random edge pawn pushes waste time. Castle with O-O!"
+    },
+    "open_1000_london_vs_c5": {
+      "title": "London Pyramid vs. c5",
+      "prompt": "Black just struck your center with c5—the #1 test against the London! Reinforce your d4 pawn and build your rock-solid pyramid.",
+      "hint": "Don't panic-trade with dxc5 and don't block your c-pawn with Nc3! Support d4 with your c-pawn.",
+      "explain_best": "Rock-solid! c3 completes the classic London pawn triangle (c3-d4-e3). If Black trades cxd4, you recapture exd4 and own the board.",
+      "explain_blunder": "Hold your structure! Trading dxc5 gives up your center and develops Black's Bishop for free, while Nc3 blocks your c-pawn. Play c3!"
+    },
+    "open_1000_london_vs_qb6": {
+      "title": "London Shield: Meet Qb6",
+      "prompt": "Your dark-squared Bishop left b2 undefended, and Black's Queen just pounced! Defend b2 cleanly without weakening your pawns.",
+      "hint": "Skip b3 (it creates holes!). Bring your own Queen out to b3 to guard b2 and challenge Black's Queen head-on.",
+      "explain_best": "Grandmaster-approved! Qb3 protects b2 cleanly—and if Black trades Queens (Qxb3 axb3), your a1 Rook wakes up on a wide-open file!",
+      "explain_blunder": "Careful! Leaving b2 hanging drops a pawn and wrecks your queenside, while pushing b3 weakens your light squares. Answer Qb6 with Qb3!"
+    },
+    "open_1000_carokann_advance_bf5": {
+      "title": "Caro-Kann: Free the Bishop!",
+      "prompt": "White pushed e5 to grab space (the Advance Variation). Don't trap your light-squared Bishop behind e6—get it outside the pawn chain first!",
+      "hint": "Before you ever play e6 in the Caro-Kann, slide your c8 Bishop out onto an active diagonal!",
+      "explain_best": "Now you're playing real Caro-Kann! Bf5 gets your Bishop outside the pawn chain so you can play e6 next with zero trapped pieces.",
+      "explain_blunder": "Trap alert! Playing e6 right away locks your c8 Bishop in prison behind your own pawns for half the game. Play Bf5 first!"
+    },
+    "open_1000_carokann_vs_hillbilly": {
+      "title": "Caro-Kann: Smash the Hillbilly",
+      "prompt": "White skipped d4 and threw their Bishop to c4 hoping for quick tricks! Strike the center and kick that Bishop immediately.",
+      "hint": "Your c6 pawn is waiting to back up a central punch—push d5 to attack White's Bishop with tempo!",
+      "explain_best": "Smacked right back! d5 grabs the center AND forces White's Bishop to move again. After exd5 cxd5, Black has a dream center!",
+      "explain_blunder": "Don't play shy! White's c4 Bishop is a juicy target—strike the center immediately with d5 and take over the game!"
+    },
+    "cct_pin_win_knight": {
+      "title": "Pin & Win the Knight",
+      "prompt": "Scan Threats! Black's Knight is lined up right in front of their King—slide your Rook to pin it and win it for free!",
+      "hint": "Move your Rook onto the e-file! The Knight is frozen to its King and has zero defenders.",
+      "explain_best": "Frozen solid! Re1 pins the Knight straight to the King—Black can't move it AND can't defend it. Free piece!",
+      "explain_blunder": "Look at the e-file! Lining up your Rook with Black's Knight and King freezes the Knight in place—play Re1!"
+    },
+    "cct_skewer_rook": {
+      "title": "The Royal Bishop Skewer",
+      "prompt": "Scan Checks first! Black's King and Rook are lined up on a light-squared diagonal—skewer them both!",
+      "hint": "Slide your Bishop to c4 to check the King AND X-ray the Rook hiding behind it on g8!",
+      "explain_best": "Kabobbed! Bc4+ forces the King to step aside, leaving Black's g8 Rook completely free for your winter stash!",
+      "explain_blunder": "Always scan Checks first! Bc4+ skewers the King right onto the g8 Rook and wins a whole Rook!"
+    },
+    "cct_discovered_attack": {
+      "title": "Discovered Check Queen Snatch",
+      "prompt": "Your Rook is hiding behind your Bishop aiming at Black's King! Move the Bishop to unleash discovered check AND attack Black's Queen!",
+      "hint": "Pull your e5 Bishop back to c3—it attacks Black's a5 Queen while your e1 Rook screams CHECK!",
+      "explain_best": "Filthy tactic! Bc3+ unleashes a discovered check from your Rook so Black MUST move their King—and you scoop up the Queen!",
+      "explain_blunder": "Your Rook on e1 wants to check the King! Move your Bishop to c3 to attack Black's Queen with discovered check!"
+    },
+    "cct_cluttered_free_knight": {
+      "title": "Middlegame Radar: Free Knight",
+      "prompt": "Don't get tunnel vision on a busy board! Run a quick Captures scan—Black just dropped a Knight right in front of your Bishop.",
+      "hint": "Look at your dark-squared Bishop on c1—there's an undefended Black Knight sitting right on its diagonal!",
+      "explain_best": "Eagle eyes! Bxf4 snags a completely free Knight in a busy middlegame. Never miss free pieces when the board gets noisy!",
+      "explain_blunder": "Slow down and check Captures! Black's Knight on f4 has zero defenders—snap it up with Bxf4!"
+    },
+    "reflex_hanging_queen": {
+      "title": "5s Reflex: Free Queen on g5!",
+      "prompt": "Quick! Tap the square where your opponent just threw their Queen away before the 5-second bar hits zero!",
+      "hint": "Black's Queen just landed on g5—right in the crosshairs of BOTH your c1 Bishop and f3 Knight!",
+      "explain_best": "Lightning paws! Both Bxg5 and Nxg5 win a free Queen—classic under-1000 blunder punished instantly!",
+      "explain_blunder": "Always check where the enemy Queen just landed! On g5, it's attacked by both your Bishop and Knight!"
+    },
+    "reflex_back_rank_drop": {
+      "title": "5s Reflex: Abandoned Back Rank!",
+      "prompt": "Black's Rook just left the 8th rank undefended! Tap the instant checkmate square before time runs out!",
+      "hint": "Black's King is trapped behind its own pawns—tap the square where your Rook delivers back-rank mate!",
+      "explain_best": "Squirrel-speed checkmate! The second a defender leaves the back rank, slam Re8# on the board!",
+      "explain_blunder": "Watch the 8th rank! When Black's Rook stepped away to d3, e8 became instant checkmate!"
+    },
+    "reflex_free_knight": {
+      "title": "5s Reflex: Knight Into a Pawn!",
+      "prompt": "Your opponent forgot about your h3 pawn! Tap the free Knight they just jumped into danger!",
+      "hint": "Check your h3 pawn's diagonal—Black's Knight just landed right in front of it on g4!",
+      "explain_best": "Snap! hxg4 wins a free Knight! Under 1000 Elo, players jump into h3 pawns all day long.",
+      "explain_blunder": "Never miss a pawn capture! Your h3 pawn was guarding g4 the whole time—free Knight!"
+    },
+    "endgame_kq_mate": {
+      "title": "King + Queen Knockout",
+      "prompt": "Your King already took away Black's escape squares! Slide your Queen to the back rank for checkmate in 1.",
+      "hint": "Your King on e6 guards d7, e7, and f7—deliver check along the 8th rank with your Queen!",
+      "explain_best": "Textbook King + Queen checkmate! Qa8# seals the entire 8th rank while your King blocks every escape!",
+      "explain_blunder": "Don't chase the King in circles—your King already guards the 7th rank, so Qa8# is checkmate right now!"
+    },
+    "endgame_king_escort": {
+      "title": "Lead With Your King!",
+      "prompt": "Golden Endgame Rule: march your King IN FRONT of your pawn onto the 6th rank to guarantee a brand-new Queen!",
+      "hint": "Don't push e5 yet (that lets Black draw!). Step your King diagonally up to f6 or d6 to clear the runway!",
+      "explain_best": "Grandmaster endgame skill! Stepping to f6 or d6 seizes the key squares in front of your pawn—promotion is now unstoppable!",
+      "explain_blunder": "Careful! Pushing e5 too early lets Black play Ke7 and hold a draw. Always lead with your King to f6 or d6 first!"
+    },
+    "endgame_avoid_stalemate": {
+      "title": "No Stalemate! Deliver Mate!",
+      "prompt": "Danger of heartbreak! Black's King is trapped in the corner—deliver checkmate cleanly without accidentally stalemating!",
+      "hint": "Do NOT play Qg6 (that's stalemate!). Put your Queen right in front of the King on g7—protected by your King on f6!",
+      "explain_best": "Boom! Qg7# is checkmate! Bonus win: you dodged 1. Qg6?? which would have thrown away a won game to stalemate!",
+      "explain_blunder": "Watch out for stalemate! Moving to g6 leaves Black with zero legal moves (a draw!). End it cleanly with Qg7#!"
+    }
+  },
+  "openings": {
+    "title": "Opening Library",
+    "subtitle": "Practical under-1400 lines you'll actually face—zero 20-move theory.",
+    "filter": {
+      "all": "All",
+      "white": "White",
+      "black": "Black"
+    },
+    "side": {
+      "white": "White",
+      "black": "Black"
+    },
+    "mastery_progress": "{done}/{total} lines mastered",
+    "practice_cta": "Practice",
+    "replay_cta": "Replay",
+    "step_counter": "Move {current} of {total}",
+    "course": {
+      "back": "Back to Library",
+      "chapter_label": "CHAPTER {number}",
+      "chapter_core": "Core Plan & Survival",
+      "study_badge": "STUDY {number}",
+      "you_are_here": "YOU ARE HERE",
+      "node_learn": "Guided Learn",
+      "node_drill": "Memory Drill",
+      "node_quiz": "Boss Quiz",
+      "node_locked": "Complete the previous step to unlock",
+      "chest_bonus": "+40 🌰 Acorn Chest!",
+      "mode_learn_banner": "📖 Guided Mode — Follow the green arrow!",
+      "mode_drill_banner": "🏋️ Memory Drill — Play from memory!",
+      "mode_quiz_banner": "🎓 Boss Quiz — Zero hints, win the chest!",
+      "chapter_traps": "Weird Moves & Sidelines"
+    },
+    "items": {
+      "italian_starter": {
+        "title": "Italian Game: Golden Principles",
+        "tagline": "Develop fast, castle early, and punish greedy pawn blunders—zero memorization needed."
+      },
+      "scotch_game": {
+        "title": "The Scotch Game",
+        "tagline": "Blow open the center on move 3, unleash both Bishops fast, and force Black to guess under pressure!"
+      },
+      "anti_scholars_defense": {
+        "title": "Anti-Scholar's & Wayward Queen",
+        "tagline": "Shut down 4-move checkmate spammers and kick their greedy Queen all over the board."
+      },
+      "fried_liver_shield": {
+        "title": "Fried Liver Shield",
+        "tagline": "Never get forked on f7 again—either counterattack with d5 + Na5! or sidestep it with 3...Bc5."
+      },
+      "london_system": {
+        "title": "The London System",
+        "tagline": "A rock-solid pyramid for White—learn how to crush Black's two nastiest tests: ...c5 and ...Qb6."
+      },
+      "caro_kann": {
+        "title": "Caro-Kann Defense",
+        "tagline": "The ultimate anti-blunder weapon for Black vs. 1. e4—solid pawns, active Bishop, zero panic."
+      },
+      "queens_gambit_slav": {
+        "title": "Slav Defense vs. 1. d4",
+        "tagline": "The Caro-Kann's twin against 1. d4—defend d5 with c6, keep your Bishop free, and never panic."
+      }
+    },
+    "lines": {
+      "italian_castle_safe": {
+        "name": "Develop & Castle Like a Boss",
+        "step1_prompt": "Kick off the Italian Game! Claim the center and open lines for your Queen and Bishop.",
+        "step1_hint": "Push your king's pawn two squares forward to e4!",
+        "step1_best": "Boom! 1. e4 grabs the heart of the board immediately.",
+        "step1_blunder": "Start bold right down the middle—open the Italian Game with 1. e4!",
+        "step2_prompt": "Black matched your center with e5! Bring out your kingside Knight to attack e5 and prepare to castle.",
+        "step2_hint": "Knights before Bishops! Leap your g1 Knight toward the center to put pressure on e5.",
+        "step2_best": "Clean and classic! Nf3 develops a piece, attacks e5, and clears the path for castling.",
+        "step2_blunder": "Don't push random edge pawns or bring your Queen out early—develop your Knight to f3 with tempo!",
+        "step3_prompt": "Black defended e5 with Nc6. Now bring out your light-squared Bishop to eye Black's weak f7 square!",
+        "step3_hint": "Slide your f1 Bishop onto the active Italian diagonal—aiming at f7 and clearing your back rank.",
+        "step3_best": "Italian vibes! Bc4 grabs a powerhouse diagonal and gets you one move away from castling.",
+        "step3_blunder": "Keep developing smoothly! Don't block your Bishop with d3 yet—activate it to c4 first!",
+        "step4_prompt": "Black mirrored you with Bc5! Tuck your King into a cozy fortress—and resist any reckless Knight jumps.",
+        "step4_hint": "Your kingside is completely clear. Castle kingside right now!",
+        "step4_best": "Textbook Golden Principles! O-O keeps your King safe, wakes up your Rook, and dodges the 4. Ng5?? Qxg5! blunder.",
+        "step4_blunder": "Careful! Jumping to g5 here hangs your Knight to Black's Queen (Qxg5!). Castle to safety with O-O!",
+        "step5_prompt": "Black's Knight just attacked your e4 pawn! Defend e4 solidly AND open the diagonal for your dark-squared Bishop.",
+        "step5_hint": "Push your d-pawn one square to d3—simple, solid, and frees your c1 Bishop!",
+        "step5_best": "Rock-solid! d3 guards e4 like a shield and lets your c1 Bishop join the game.",
+        "step5_blunder": "Watch your e4 pawn! Defend it calmly with d3 so Black doesn't snatch it for free!",
+        "step6_prompt": "Finish your Italian setup like a pro! Give your c4 Bishop a cozy escape square on b3 and prepare to push d4 later.",
+        "step6_hint": "Push your c-pawn one square to c3—the signature Italian waiting move!",
+        "step6_best": "Masterclass! c3 keeps your Bishop safe from ...Na5, controls d4, and hands you an effortless middlegame!",
+        "step6_blunder": "Keep your structure flexible—push c3 to support d4 and give your Bishop a safe retreat!"
+      },
+      "italian_punish_damiano": {
+        "name": "Punish \"Never Play f6!\" & Win the Rook",
+        "step1_prompt": "Black defended e5 with their f-pawn—breaking chess's #1 survival rule! Punish it by taking on e5 anyway.",
+        "step1_hint": "Your Knight looks sacrificed on e5, but if Black takes back, your Queen storms onto h5 with check!",
+        "step1_best": "Boom! Nxe5! If Black gets greedy and captures your Knight, their King is walking straight into a disaster.",
+        "step1_blunder": "Too polite! When your opponent weakens their King's diagonal with f6, strike immediately with Nxe5!",
+        "step2_prompt": "Black took the bait! Unleash your Queen on the wide-open diagonal next to Black's King!",
+        "step2_hint": "Check Black's King from h5—attacking the King and eyeing the e5 pawn!",
+        "step2_best": "Crushing! Qh5+ puts Black in huge trouble—blocking with g6 walks right into a royal fork!",
+        "step2_blunder": "Don't let Black off the hook! Deliver the killer check on h5 right now!",
+        "step3_prompt": "Black blocked with g6—leaving their e5 pawn AND their h8 corner Rook wide open! Fork them both with check!",
+        "step3_hint": "Capture the e5 pawn with your Queen—it gives check AND attacks the Rook on h8!",
+        "step3_best": "BOOM! Qxe5+ forks the King and the h8 Rook! Black has zero way to save both!",
+        "step3_blunder": "Don't miss the fork! Snap up e5 with your Queen to check the King and win the h8 Rook!",
+        "step4_prompt": "Cash in your prize! Scoop up Black's undefended Rook in the corner!",
+        "step4_hint": "Slide your Queen straight down the diagonal to h8 and grab the free Rook!",
+        "step4_best": "Yoink! Qxh8! You just won a full Rook on move 6—now stay sharp for one last sneaky check!",
+        "step4_blunder": "Take the free Rook! Slide your Queen to h8 and cash in your Damiano punishment!",
+        "step5_prompt": "Black tried a desperation check on e4! Block it calmly while developing a piece so you can castle next.",
+        "step5_hint": "Slide your f1 Bishop to e2—it blocks check, guards g2, and keeps castling alive!",
+        "step5_best": "Ice cold! Be2 blocks check cleanly, keeps castling ready, and leaves you up a whole Rook!",
+        "step5_blunder": "Don't panic! Block the check with Be2 so your King stays safe and you cruise to an easy win!"
+      },
+      "scotch_open_center": {
+        "name": "Crack the Center & Defend d4 Like a Fortress",
+        "step1_prompt": "Kick off the Scotch Game! Claim the center and open highways for your Queen and Bishop.",
+        "step1_hint": "Push your king's pawn two squares forward to e4!",
+        "step1_best": "Boom! 1. e4 grabs the center immediately—let's see how Black answers.",
+        "step1_blunder": "Start strong right down the middle—open the Scotch Game with 1. e4!",
+        "step2_prompt": "Black matched you with e5! Develop your kingside Knight to attack e5 right away.",
+        "step2_hint": "Jump your g1 Knight toward the center to f3!",
+        "step2_best": "Clean! Nf3 develops with tempo and forces Black to defend their e5 pawn.",
+        "step2_blunder": "Follow Golden Principles—develop your Knight to f3 to attack e5!",
+        "step3_prompt": "Skip the slow Italian buildup! Launch the Scotch Game by smashing open the center on move 3.",
+        "step3_hint": "Push your d-pawn two squares right into the center—both your Queen and Knight back it up!",
+        "step3_best": "Boom! 3. d4! You immediately open lines for both Bishops and force Black to react right now.",
+        "step3_blunder": "Don't play shy! The whole point of the Scotch Game is striking the center immediately with d4!",
+        "step4_prompt": "Black traded off their central pawn! Recapture cleanly with your Knight to rule the middle of the board.",
+        "step4_hint": "Bring your f3 Knight onto d4—keep your Queen safely tucked away for now.",
+        "step4_best": "Textbook Scotch! Nxd4 puts a monster Knight right in the heart of the board.",
+        "step4_blunder": "Recapture with your Knight (Nxd4!) so you keep your Queen safe and dominate the center!",
+        "step5_prompt": "Black's Bishop and Knight are both aiming at your d4 Knight! Defend it calmly while developing a new piece.",
+        "step5_hint": "Develop your dark-squared Bishop to e3 so it guards your d4 Knight like a bodyguard!",
+        "step5_best": "Clean defense! Be3 develops with purpose and holds d4 like a rock.",
+        "step5_blunder": "Watch d4! Ignoring Black's Bishop drops your Knight for free. Develop and defend with Be3!",
+        "step6_prompt": "Alarm bells! Black's Queen just joined the pile-up—now THREE pieces attack your d4 Knight! Lock down d4 with a pawn.",
+        "step6_hint": "Push your c-pawn one square to c3 so d4 becomes an unbreakable fortress!",
+        "step6_best": "Ironclad! c3 turns d4 into concrete—next up are Bc4/Be2 and O-O with a dream Scotch position!",
+        "step6_blunder": "Watch out—Black has three attackers on d4! Reinforce it solidly with c3 right now!"
+      },
+      "scotch_kick_with_e5": {
+        "name": "Trade on c6, Kick with e5 & Dominate Space",
+        "step1_prompt": "Black's Knight just attacked your e4 pawn! Before saving e4, trade Knights on c6 to wreck Black's queenside pawns.",
+        "step1_hint": "Capture Black's c6 Knight with your d4 Knight—forcing Black to double their pawns!",
+        "step1_best": "Nasty! Nxc6 forces bxc6 and ruins Black's pawn structure—now comes the real punch!",
+        "step1_blunder": "Don't panic and drop e4! Take on c6 first to mess up Black's pawns and set up your e5 counter-punch!",
+        "step2_prompt": "Your e4 pawn is still attacked by Black's f6 Knight—save it by pushing forward and kicking that Knight out of town!",
+        "step2_hint": "Push your e-pawn one square to e5! It escapes the attack AND bullies Black's f6 Knight.",
+        "step2_best": "BOOM! e5 saves your pawn, grabs huge space, and puts Black's Knight on the run!",
+        "step2_blunder": "Don't hang your e4 pawn! Push e5 to save it AND kick Black's Knight with tempo!",
+        "step3_prompt": "Sneaky! Black pinned your e5 pawn to your King so they didn't have to move their Knight yet. Unpin and defend e5 calmly!",
+        "step3_hint": "Step your Queen up one square to e2—now e5 is rock-solid and Black's Knight MUST flee!",
+        "step3_best": "Ice cold! Qe2 breaks the pin, defends e5, and forces Black's Knight to retreat!",
+        "step3_blunder": "Careful—your e5 pawn is pinned to your King! Defend it and break the pin cleanly with Qe2!",
+        "step4_prompt": "Black's Knight hopped into the center on d5—don't let it get comfy! Kick it away again and claim massive space!",
+        "step4_hint": "Push your c-pawn two squares to c4 to bully that Knight off d5!",
+        "step4_best": "Relentless! c4 chases Black's Knight all the way to the edge and gives you a monster center!",
+        "step4_blunder": "Keep the pressure on! Kick Black's central Knight right out of town with c4!",
+        "step5_prompt": "Black's pieces are tangled on the queenside! Finish strong by developing your Knight toward the center.",
+        "step5_hint": "Bring your b1 Knight out to c3—controlling d5 and preparing Bf4/Bd2 and castling!",
+        "step5_best": "Total domination! You wrecked Black's pawns, kicked their Knight twice, and developed smoothly—now cruise into the middlegame!",
+        "step5_blunder": "Don't lose momentum—develop your queenside Knight to c3 to keep Black squeezed!"
+      },
+      "scholars_three_move_shutdown": {
+        "name": "Shut Down Scholar's Mate & Castle Safely",
+        "step1_prompt": "White opened with e4! Stake your claim in the center right back.",
+        "step1_hint": "Push your king's pawn two squares to e5!",
+        "step1_best": "Solid! 1...e5 fights for the center immediately—now watch out for early Queen tricks!",
+        "step1_blunder": "Fight for the center right away—answer 1. e4 with 1...e5!",
+        "step2_prompt": "White threw their Queen out on move 2! Your e5 pawn is attacked—stay calm and defend it while developing.",
+        "step2_hint": "Do NOT push g6 yet! That hangs e5 AND your h8 Rook. Bring a Knight out to protect e5 first.",
+        "step2_best": "Ice cold! Nc6 defends e5 cleanly and develops a piece. Now White's Queen is just a giant target.",
+        "step2_blunder": "Trap alert! Pushing g6 now walks straight into Qxe5+, forking your King and corner Rook! Play Nc6 first.",
+        "step3_prompt": "Red alert! White is threatening Qxf7# checkmate next move. Block the mate AND kick that Queen!",
+        "step3_hint": "Because Nc6 already guards e5, you can safely push your g-pawn to block f7 and attack White's Queen!",
+        "step3_best": "Smashed it! g6 blocks checkmate and forces White's Queen to run away like a scared squirrel.",
+        "step3_blunder": "Watch f7! Moves like Nf6 or Bc5 walk straight into Qxf7# checkmate. Slam the door with g6!",
+        "step4_prompt": "White's Queen retreated to f3 and is STILL threatening Qxf7# checkmate! Block the f-file and develop your other Knight.",
+        "step4_hint": "Jump your g8 Knight right between White's Queen and your f7 pawn!",
+        "step4_best": "Scholar's Mate is officially dead! Nf6 blocks f7, develops smoothly, and leaves White's Queen looking silly.",
+        "step4_blunder": "Careful—White is still aiming straight at f7! Block the Queen's path cleanly with Nf6.",
+        "step5_prompt": "Now put your g6 pawn to work! Tuck your dark-squared Bishop into the cozy g7 garage to guard your King and rule the long diagonal.",
+        "step5_hint": "Slide your f8 Bishop one square to g7 (a fianchetto!) so you can castle next move.",
+        "step5_best": "Gorgeously solid! Bg7 shields your King, controls the whole diagonal, and clears the way to castle!",
+        "step5_blunder": "Finish your kingside development cleanly—tuck your Bishop onto g7 so you can castle!",
+        "step6_prompt": "Finish the job! Castle kingside and enjoy a rock-solid, trap-proof middlegame.",
+        "step6_hint": "Castle kingside with O-O to lock your King safely behind Bg7!",
+        "step6_best": "Flawless survival! You crushed Scholar's Mate, developed everything, and castled into a fortress!",
+        "step6_blunder": "Don't leave your King in the center—castle kingside with O-O now!"
+      },
+      "scholars_kick_and_develop": {
+        "name": "Punish Early Bc4 + Qf3 & Crush the Center",
+        "step1_prompt": "White brought out their Bishop early, fishing for f7 tricks. Develop your Knight to attack e4 AND guard h5!",
+        "step1_hint": "Bring your g8 Knight to f6—it attacks White's e4 pawn and makes 3. Qh5?? hang their Queen!",
+        "step1_best": "Smart move! Nf6 attacks e4 and completely stops Qh5 before it even starts.",
+        "step1_blunder": "Don't play passive pawn moves—activate your Knight to f6 to challenge the center and cover h5!",
+        "step2_prompt": "White still brought their Queen out to f3 (blocked by your f6 Knight!). Develop your second Knight and eye the juicy d4 square.",
+        "step2_hint": "Bring your b8 Knight out to c6—from there it targets d4!",
+        "step2_best": "Awesome! Both Knights are out, f7 is totally safe, and White's Queen is about to regret stepping out early.",
+        "step2_blunder": "Keep developing your pieces! Bring your other Knight to c6 so you can bully White's Queen.",
+        "step3_prompt": "White forgot to guard the d4 square! Leap your Knight in to attack White's Queen AND threaten a fork on c2!",
+        "step3_hint": "Jump your c6 Knight right into the middle of the board on d4!",
+        "step3_best": "BOOM! Nd4 hits the Queen and threatens Nxc2+ forking King and Rook! White's Queen has to run home!",
+        "step3_blunder": "You've got a massive tempo attack! Leap your Knight to d4 to bully the Queen and threaten c2!",
+        "step4_prompt": "White's Queen ran all the way back to d1! Now blow open the center AND attack White's c4 Bishop with tempo!",
+        "step4_hint": "Push your d-pawn two squares to d5—it's backed up by your Queen and Knight!",
+        "step4_best": "Crushing! d5 rips open the center while White's pieces are still asleep on the back rank!",
+        "step4_blunder": "Strike while you're way ahead in development—push d5 to attack White's Bishop and grab the center!",
+        "step5_prompt": "Recapture with your Knight and plant TWO monster Knights right in the center of the board!",
+        "step5_hint": "Take back on d5 with your f6 Knight—keeping your Queen safe and dominating the board!",
+        "step5_best": "Total demolition! Two central Knights, huge development lead, and White wasted two moves with their Queen!",
+        "step5_blunder": "Don't drop a free pawn—recapture cleanly with Nxd5 and own the entire center!"
+      },
+      "fried_liver_na5_counter": {
+        "name": "The Full d5 + Na5! Counter-Punch",
+        "step1_prompt": "White's Knight and Bishop are gang-attacking f7! Slam the Bishop's diagonal shut right now.",
+        "step1_hint": "Push your d-pawn two squares to block the c4 Bishop and fight for the center!",
+        "step1_best": "Spot on! d5 cuts off the Bishop and stops Nxf7 cold. Step one of the Fried Liver Shield complete!",
+        "step1_blunder": "Danger! Moves like Bc5 or h6 allow Nxf7, forking your Queen and Rook! Always block the diagonal with d5!",
+        "step2_prompt": "STOP! Do NOT recapture Nxd5 (that walks into Nxf7! Fried Liver!). Instead, jump your c6 Knight to the edge to kick White's Bishop!",
+        "step2_hint": "Ignore the d5 pawn for one second—leap your attacked c6 Knight to a5 to attack the c4 Bishop!",
+        "step2_best": "Masterclass! Na5 saves your Knight, attacks the c4 Bishop, and completely dodges the Fried Liver trap!",
+        "step2_blunder": "Whoa—Nxd5?? walks straight into 6. Nxf7! Kxf7 7. Qf3+! Always counterattack with Na5 instead!",
+        "step3_prompt": "White gave check with Bb5+! Block the check with a pawn AND attack White's Bishop at the exact same time.",
+        "step3_hint": "Push your c-pawn one square to c6—blocking check and hitting both the Bishop and the d5 pawn!",
+        "step3_best": "Fearless! c6 blocks check and puts White's Bishop right back under fire!",
+        "step3_blunder": "Block the check actively—push c6 to kick White's Bishop and fight back!",
+        "step4_prompt": "Recapture with your b-pawn—now White's Bishop is STILL attacked and has to run away!",
+        "step4_hint": "Take back on c6 with your b-pawn to kick the b5 Bishop immediately!",
+        "step4_best": "Boom! bxc6 keeps White's Bishop running and opens lines for all your pieces!",
+        "step4_blunder": "Don't let White stay up two pawns—recapture cleanly with bxc6 to attack their Bishop!",
+        "step5_prompt": "Now kick that annoying g5 Knight right out of your yard! You've got huge activity and zero Fried Liver nightmares.",
+        "step5_hint": "Push your h-pawn one square to h6 to send White's g5 Knight packing!",
+        "step5_best": "Polerio Defense mastered! h6 boots the Knight back, and Black has active pieces, open lines, and zero stress!",
+        "step5_blunder": "Kick that intruder out! Push h6 to chase White's g5 Knight away for good!"
+      },
+      "fried_liver_italian_solid": {
+        "name": "Sidestep Fried Liver with 3...Bc5 & Castle",
+        "step1_prompt": "White opened with e4! Match them straight down the middle.",
+        "step1_hint": "Push your e-pawn two squares to e5!",
+        "step1_best": "Clean! 1...e5 claims equal space in the center.",
+        "step1_blunder": "Fight for the center immediately—answer 1. e4 with 1...e5!",
+        "step2_prompt": "White's Knight attacked e5! Defend it naturally while developing your queenside Knight.",
+        "step2_hint": "Jump your b8 Knight to c6 to guard e5 cleanly.",
+        "step2_best": "Textbook! Nc6 protects e5 and develops a piece toward the center.",
+        "step2_blunder": "Don't push f6 or hang e5—defend it cleanly by developing Nc6!",
+        "step3_prompt": "Want to avoid Fried Liver headaches altogether? Develop your dark-squared Bishop FIRST so your Queen still watches g5!",
+        "step3_hint": "Mirror White's Bishop with Bc5—now if White tries 4. Ng5??, you just take it with Qxg5!",
+        "step3_best": "Genius shortcut! Bc5 develops actively AND keeps g5 guarded by your Queen. Zero Fried Liver allowed!",
+        "step3_blunder": "Develop your Bishop to c5 first—it grabs a great diagonal and gets you ready to castle quickly!",
+        "step4_prompt": "White played a calm d3. Now it's totally safe to bring your second Knight out and clear the back rank for castling!",
+        "step4_hint": "Develop your g8 Knight to its natural square on f6.",
+        "step4_best": "Smooth as butter! Nf6 controls the center and opens the door to castle next move.",
+        "step4_blunder": "Keep following Golden Principles—develop your Knight to f6 so your King can castle!",
+        "step5_prompt": "Your pieces are out and the coast is clear. Tuck your King safely into the corner!",
+        "step5_hint": "Castle kingside to keep your King safe and bring your Rook into the fight.",
+        "step5_best": "Rock-solid! Your King is safe, your Rook is awake, and Fried Liver never stood a chance!",
+        "step5_blunder": "Don't leave your King sitting in the center—castle kingside with O-O now!",
+        "step6_prompt": "One last classy move: cement your e5 pawn and open the diagonal for your light-squared Bishop!",
+        "step6_hint": "Push your d-pawn one square to d6 so your c8 Bishop can join the game.",
+        "step6_best": "Picture-perfect Italian defense! Zero traps, castled King, and every piece ready to roll!",
+        "step6_blunder": "Free your last minor piece—push d6 to back up e5 and wake up your c8 Bishop!"
+      },
+      "london_pyramid_vs_c5": {
+        "name": "Build the Full London Pyramid vs. c5",
+        "step1_prompt": "Kick off the London System! Claim the d4 anchor square right on move 1.",
+        "step1_hint": "Push your queen's pawn two squares to d4!",
+        "step1_best": "Solid start! 1. d4 lays the cornerstone of the London System.",
+        "step1_blunder": "Start your London System right—push 1. d4 to claim the center!",
+        "step2_prompt": "Bring your dark-squared Bishop OUTSIDE your pawn chain BEFORE you ever push e3!",
+        "step2_hint": "Slide your c1 Bishop out to f4 so it never gets trapped behind your own pawns.",
+        "step2_best": "Signature London! Bf4 grabs a strong diagonal before you build your pyramid.",
+        "step2_blunder": "Don't trap your c1 Bishop behind e3—bring it out to f4 first!",
+        "step3_prompt": "Your Bishop is safely outside! Now build the first wall of your pyramid and open the diagonal for your light-squared Bishop.",
+        "step3_hint": "Push your e-pawn one square to e3 to back up d4.",
+        "step3_best": "Cozy and strong! e3 cements d4 and prepares Bd3.",
+        "step3_blunder": "Build your London structure cleanly—support d4 with e3!",
+        "step4_prompt": "Black hit your center with c5! Reinforce d4 and complete the classic London pawn pyramid.",
+        "step4_hint": "Don't trade dxc5 and don't block your c-pawn with Nc3—push c3 to lock down d4!",
+        "step4_best": "Rock-solid! c3 finishes the c3-d4-e3 triangle. If Black captures cxd4, you recapture exd4 with total control.",
+        "step4_blunder": "Hold your center! Trading dxc5 develops Black's Bishop for free, and Nc3 blocks your c-pawn. Play c3!",
+        "step5_prompt": "Bring your queenside Knight into the game on its signature London square—supporting your center without blocking c3!",
+        "step5_hint": "Tuck your b1 Knight neatly onto d2 behind your c3 pawn.",
+        "step5_best": "Classic London harmony! Nd2 supports the center, backs up your other Knight, and keeps c3 free.",
+        "step5_blunder": "Keep your London pieces coordinated—develop your b1 Knight smoothly to d2!",
+        "step6_prompt": "Finish your core London setup! Develop your kingside Knight to dominate the crucial e5 outpost and prepare Bd3 + O-O.",
+        "step6_hint": "Bring your g1 Knight out to f3—it controls e5 and clears the path for castling.",
+        "step6_best": "Picture-perfect London! Your pyramid is unbreakable, your Knights are active, and Bd3 + O-O are next.",
+        "step6_blunder": "Finish your kingside development cleanly—jump your Knight to f3 to own the e5 square!"
+      },
+      "london_shield_vs_qb6": {
+        "name": "Meet ...Qb6 & Own the Open a-File",
+        "step1_prompt": "Your dark-squared Bishop left b2 undefended, and Black's Queen just pounced! Defend b2 without creating pawn weaknesses.",
+        "step1_hint": "Skip b3! Bring your own Queen out to b3 to guard b2 and challenge Black's Queen head-on.",
+        "step1_best": "Grandmaster-approved! Qb3 protects b2 cleanly and dares Black to trade Queens on your terms.",
+        "step1_blunder": "Careful! Leaving b2 hanging drops a pawn, and pushing b3 weakens your light squares. Answer with Qb3!",
+        "step2_prompt": "Black took the Queen trade! Recapture and watch your a1 Rook wake up on a wide-open highway.",
+        "step2_hint": "Take back with your a-pawn—your Rook on a1 instantly owns the entire a-file!",
+        "step2_best": "Chef's kiss! axb3 opens the a-file for your Rook for free—this is why London players LOVE seeing ...Qb6!",
+        "step2_blunder": "Don't leave your opponent up a whole Queen! Recapture immediately with axb3!",
+        "step3_prompt": "Black traded in the center! Recapture with your e-pawn to keep your queenside structure rock-solid and open the e-file.",
+        "step3_hint": "Take back on d4 with your e-pawn—keeping your c3 pawn guarding b4!",
+        "step3_best": "Clean structure! exd4 keeps b4 under lock and key and gives your Rook a second open file later.",
+        "step3_blunder": "Don't drop a central pawn—recapture cleanly with exd4!",
+        "step4_prompt": "Now develop smoothly! Bring your queenside Knight to its natural London square.",
+        "step4_hint": "Develop your b1 Knight to d2—solid, flexible, and ready to support the center.",
+        "step4_best": "Smooth! Nd2 keeps your pieces harmonized with zero weaknesses.",
+        "step4_blunder": "Keep developing your minor pieces—bring your Knight out to d2!",
+        "step5_prompt": "Complete your Knight pair! Jump your kingside Knight to f3 to control e5 and prepare Bd3 + O-O.",
+        "step5_hint": "Develop your g1 Knight to f3—owning the center and getting ready to castle.",
+        "step5_best": "Textbook London endgame edge! Open a-file, zero weaknesses, and effortless development!",
+        "step5_blunder": "Finish developing cleanly—bring your kingside Knight out to f3!"
+      },
+      "caro_kann_advance_setup": {
+        "name": "Beat the Advance (3. e5) From Move 1",
+        "step1_prompt": "Launch the Caro-Kann Defense! Prepare a rock-solid central strike on d5.",
+        "step1_hint": "Push your c-pawn one square to c6 to back up d5 next move!",
+        "step1_best": "Calm and deadly! 1...c6 sets the stage for the Caro-Kann.",
+        "step1_blunder": "Start the Caro-Kann cleanly—play 1...c6 to prepare 2...d5!",
+        "step2_prompt": "Your c6 pawn is ready to back you up! Strike White's center immediately with d5.",
+        "step2_hint": "Push your d-pawn two squares to d5—attacking White's e4 pawn!",
+        "step2_best": "Textbook! 2...d5 challenges White's center while keeping your light-squared Bishop free.",
+        "step2_blunder": "Don't stay passive after c6—strike the center immediately with 2...d5!",
+        "step3_prompt": "White pushed e5 to grab space! Before you ever play e6, get your light-squared Bishop OUTSIDE your pawn chain.",
+        "step3_hint": "Slide your c8 Bishop out to f5 so it never gets trapped behind your own pawns!",
+        "step3_best": "Real Caro-Kann energy! Bf5 frees your Bishop before you lock the center. Zero sad Bishops here!",
+        "step3_blunder": "Trap alert! Playing e6 right away locks your c8 Bishop in prison for half the game. Play Bf5 first!",
+        "step4_prompt": "Your light-squared Bishop is safely outside! NOW lock in your rock-solid pawn chain and open the door for your dark-squared Bishop.",
+        "step4_hint": "Push your e-pawn one square to e6 to build an unbreakable fortress.",
+        "step4_best": "Rock-solid! e6 cements d5, lets your f8 Bishop out, and leaves your f5 Bishop roaming free!",
+        "step4_blunder": "Now that Bf5 is out, reinforce your d5 pawn cleanly with e6!",
+        "step5_prompt": "White is quietly castling. Time for the signature Caro-Kann counterpunch—attack the base of White's d4 pawn chain!",
+        "step5_hint": "Push your c-pawn forward to c5 to challenge White's center immediately!",
+        "step5_best": "Boom! c5 strikes right at White's center and gives Black active, effortless play!",
+        "step5_blunder": "Don't sit passively—challenge White's d4 pawn right on schedule with c5!",
+        "step6_prompt": "Turn up the heat! Develop your queenside Knight to pile even more pressure onto White's d4 pawn.",
+        "step6_hint": "Jump your b8 Knight out to c6—aiming straight at d4!",
+        "step6_best": "Club-level Caro-Kann mastered! Active Bishop, huge pressure on d4, and zero weaknesses!",
+        "step6_blunder": "Keep piling pressure on White's center—develop your Knight cleanly to c6!"
+      },
+      "caro_kann_smash_hillbilly": {
+        "name": "Smash the Hillbilly Attack (2. Bc4) & Take Over",
+        "step1_prompt": "White skipped d4 and threw their Bishop to c4! Strike the center and attack that Bishop with tempo right now.",
+        "step1_hint": "Your c6 pawn is backing you up—push d5 to hit both the e4 pawn and the c4 Bishop!",
+        "step1_best": "Smacked right back! d5 grabs the center and puts White's Bishop on the run immediately.",
+        "step1_blunder": "Don't play shy! White's c4 Bishop is a juicy target—strike immediately with d5!",
+        "step2_prompt": "White traded pawns. Recapture with your c-pawn to build a monster center AND kick that Bishop a second time!",
+        "step2_hint": "Take back with cxd5—you attack the c4 Bishop AGAIN for free!",
+        "step2_best": "Dream Caro-Kann! cxd5 gives you a big center and forces White's Bishop to waste another move retreating!",
+        "step2_blunder": "Recapture with your c-pawn (cxd5!) so you keep your Queen safe and kick the c4 Bishop with tempo!",
+        "step3_prompt": "White's Bishop ran away to b3! Now develop your queenside Knight into the heart of the board.",
+        "step3_hint": "Jump your b8 Knight to c6—controlling d4 and e5!",
+        "step3_best": "Effortless! Nc6 develops with power while White's Bishop stares at a brick wall on d5.",
+        "step3_blunder": "Keep developing fast—bring your b8 Knight out to c6!",
+        "step4_prompt": "Bring out your second Knight! Control e4, reinforce d5, and get ready to castle.",
+        "step4_hint": "Develop your g8 Knight to its natural square on f6.",
+        "step4_best": "Both Knights out, huge center, zero problems—now let's pin White's Knight!",
+        "step4_blunder": "Don't waste moves—develop your kingside Knight smoothly to f6!",
+        "step5_prompt": "Free your light-squared Bishop BEFORE playing e6—pin White's f3 Knight right to their Queen!",
+        "step5_hint": "Slide your c8 Bishop to g4 to put an annoying pin on White's f3 Knight!",
+        "step5_best": "Hillbilly crushed! Bg4 pins the Knight, next up are ...e6, ...Be7/Bd6, and ...O-O with a dream game!",
+        "step5_blunder": "Get your c8 Bishop active before e6—pin White's f3 Knight with Bg4!"
+      },
+      "slav_solid_triangle": {
+        "name": "Build the Full Semi-Slav Fortress",
+        "step1_prompt": "White opened with 1. d4! Stake your flag right in the center with d5.",
+        "step1_hint": "Push your queen's pawn two squares to d5!",
+        "step1_best": "Solid! 1...d5 stops White from playing e4 for free.",
+        "step1_blunder": "Claim your share of the center right away with 1...d5!",
+        "step2_prompt": "White offered the Queen's Gambit! Support your d5 pawn solidly WITHOUT blocking your light-squared Bishop.",
+        "step2_hint": "Push your c-pawn one square to c6—just like the Caro-Kann, it backs up d5 cleanly!",
+        "step2_best": "Solid as oak! c6 defends d5 and keeps your c8 Bishop's diagonal wide open.",
+        "step2_blunder": "Don't grab c4 blindly without a plan—reinforce your d5 pawn cleanly with c6!",
+        "step3_prompt": "White added pressure to d5 with Nc3. Develop your kingside Knight to defend d5 and stop White from playing e4!",
+        "step3_hint": "Jump your g8 Knight to f6—it reinforces your center and controls e4.",
+        "step3_best": "Textbook Slav! Nf6 develops actively, backs up d5, and keeps White's center under control.",
+        "step3_blunder": "Bring out your Knight to f6 to reinforce d5 and stop White from taking over the center!",
+        "step4_prompt": "White is fully developed. Complete your rock-solid Semi-Slav triangle so you can develop your f8 Bishop and castle next!",
+        "step4_hint": "Push e6 to form the sturdy c6-d5-e6 triangle and open your dark-squared Bishop's diagonal.",
+        "step4_best": "Unbreakable! You've built the famous Semi-Slav triangle—zero weaknesses!",
+        "step4_blunder": "Don't hang b7 or overextend—complete your solid triangle cleanly with e6!",
+        "step5_prompt": "Now develop your queenside Knight behind your c6 pawn—backing up f6 and preparing to break open the center later!",
+        "step5_hint": "Tuck your b8 Knight onto d7—never blocking your c-pawn!",
+        "step5_best": "Grandmaster harmony! Nbd7 supports ...e5 or ...c5 breaks and keeps your position flexible.",
+        "step5_blunder": "Keep your Semi-Slav pieces coordinated—develop your queenside Knight smoothly to d7!",
+        "step6_prompt": "Mirror White's active Bishop! Aim straight at White's kingside and clear the path to castle next move.",
+        "step6_hint": "Slide your f8 Bishop out to d6—active, proud, and ready for O-O!",
+        "step6_best": "Full Semi-Slav mastered! Next up is O-O, and you have a rock-solid, counterattacking club weapon!",
+        "step6_blunder": "Activate your dark-squared Bishop to d6 so you can castle safely next move!"
+      },
+      "slav_exchange_bishop_free": {
+        "name": "Free Development vs. Exchange Slav (3. cxd5)",
+        "step1_prompt": "White traded on d5! Recapture with your pawn to keep a symmetrical center and open the c-file for your Rook.",
+        "step1_hint": "Take back with cxd5—never bring your Queen out early when a pawn recapture is waiting!",
+        "step1_best": "Clean and balanced! cxd5 keeps your center rock-solid and gives your c8 Bishop and a8 Rook open highways.",
+        "step1_blunder": "Don't drop your d5 pawn or pull your Queen out early—recapture cleanly with cxd5!",
+        "step2_prompt": "Develop smoothly! Bring your kingside Knight out first to control the center and prepare castling.",
+        "step2_hint": "Develop your g8 Knight to f6.",
+        "step2_best": "Natural and strong! Nf6 controls e4 and keeps your development humming.",
+        "step2_blunder": "Keep it simple and principled—develop your Knight to f6 first!",
+        "step3_prompt": "Now that your c-pawn traded off, your c6 square is wide open! Bring out your queenside Knight right to its best square.",
+        "step3_hint": "Jump your b8 Knight out to c6—controlling d4 and e5!",
+        "step3_best": "Both Knights out in record time! Now let's free your light-squared Bishop!",
+        "step3_blunder": "Use that newly opened c6 square—develop your Knight to c6!",
+        "step4_prompt": "Just like the Caro-Kann: get your light-squared Bishop OUTSIDE your pawn chain BEFORE playing e6!",
+        "step4_hint": "Slide your c8 Bishop out to f5—active and proud!",
+        "step4_best": "Textbook! Bf5 grabs a great diagonal so you never get stuck with a passive Bishop!",
+        "step4_blunder": "Don't lock your c8 Bishop in behind e6—bring it out to f5 first!",
+        "step5_prompt": "Now seal your center with e6 so your dark-squared Bishop can step out and your King can castle next!",
+        "step5_hint": "Push your e-pawn one square to e6—completing a rock-solid Exchange Slav setup.",
+        "step5_best": "Effortless equality! Both Knights out, Bf5 active, e6 solid—next up are Bd6/Be7 and O-O!",
+        "step5_blunder": "Reinforce d5 and free your f8 Bishop cleanly with e6!"
+      },
+      "italian_vs_early_qh4": {
+        "name": "Punish Early ...Qh4?! Queen Raids",
+        "step1_prompt": "Black threw their Queen out on move 2 attacking e4! Stay cool—defend e4 cleanly without panicking.",
+        "step1_hint": "Push d3 (or develop Nc3) to protect e4 solidly and open your c1 Bishop!",
+        "step1_best": "Ice cold! d3 guards e4 like a rock—now let's see if Black tries Scholar's Mate!",
+        "step1_blunder": "Don't push g3 while e4 is undefended (Qxe4+ forks King and Rook!). Defend e4 first with d3!",
+        "step2_prompt": "Red alert! Black is threatening Qxf2# checkmate! Now that e4 is safe, block the mate AND kick that Queen!",
+        "step2_hint": "Push your g-pawn one square to g3—slams f2 shut and bullies Black's Queen!",
+        "step2_best": "Boom! g3 stops checkmate and sends Black's Queen scrambling!",
+        "step2_blunder": "Watch f2! Ignoring Bc5 + Qh4 lets Black play Qxf2# checkmate! Slam the door with g3!",
+        "step3_prompt": "Black retreated to f6 and is STILL eyeing f2 checkmate! Block the f-file cleanly while developing your Knight.",
+        "step3_hint": "Jump your g1 Knight right between Black's Queen and f2!",
+        "step3_best": "Shutdown complete! Nf3 blocks f2, develops a piece, and leaves Black's Queen looking silly.",
+        "step3_blunder": "Don't blink—Black is still aiming at f2! Block the Queen cleanly with Nf3!",
+        "step4_prompt": "You're way ahead in development! Bring out your queenside Knight—eyeing a nasty leap to d5 later.",
+        "step4_hint": "Develop your b1 Knight to c3 to control the center and threaten Nd5!",
+        "step4_best": "Awesome! Nc3 develops smoothly and puts Black's Queen under constant threat of Nd5!",
+        "step4_blunder": "Keep developing your army—bring your queenside Knight out to c3!",
+        "step5_prompt": "Finish your anti-chaos masterclass! Tuck your King safely into the corner.",
+        "step5_hint": "Castle kingside with O-O so your King is completely safe and your Rook wakes up!",
+        "step5_best": "Flawless! Castled King, full development, and Black's early Queen raid totally backfired!",
+        "step5_blunder": "Don't leave your King in the middle—castle kingside with O-O now!"
+      },
+      "scotch_vs_passive_d6": {
+        "name": "Crush Passive 3...d6?! & Win a Free Pawn",
+        "step1_prompt": "Black refused to take on d4 and played passive d6! Trade pawns immediately to blow open the d-file.",
+        "step1_hint": "Capture on e5 with your d4 pawn—forcing Black to trade and opening the d-file!",
+        "step1_best": "Sharp! dxe5 opens the d-file right toward Black's Queen and uncastled King!",
+        "step1_blunder": "Punish passive play! Take on e5 immediately to rip open the center!",
+        "step2_prompt": "The d-file is wide open! Trade Queens with check to rip away Black's castling rights or pull their c6 Knight off defense!",
+        "step2_hint": "Capture Black's Queen on d8 with check!",
+        "step2_best": "Boom! Qxd8+! If Black takes with Kxd8 they lose castling—and if they take with Nxd8, watch what happens to e5!",
+        "step2_blunder": "Don't miss the open d-file! Trade Queens immediately with Qxd8+!",
+        "step3_prompt": "AHA! Black's c6 Knight just abandoned the e5 pawn to recapture your Queen! Scoop up that free central pawn!",
+        "step3_hint": "Capture Black's undefended e5 pawn with your f3 Knight!",
+        "step3_best": "YOINK! Nxe5 wins a completely free central pawn on move 6! Classic Scotch punishment!",
+        "step3_blunder": "Free lunch alert! Black's e5 pawn has zero defenders—grab it with Nxe5!",
+        "step4_prompt": "Black's Bishop attacked your Knight! Save it actively by jumping to c4 and counterattacking Black's Bishop!",
+        "step4_hint": "Jump your e5 Knight to c4—safe AND attacking Black's d6 Bishop!",
+        "step4_best": "Smooth! Nc4 keeps your Knight active and puts pressure right back on Black's Bishop!",
+        "step4_blunder": "Don't leave your e5 Knight hanging! Jump it actively to c4!",
+        "step5_prompt": "Black's Knight attacked your e4 pawn! Defend e4 cleanly while developing your queenside Knight.",
+        "step5_hint": "Develop your b1 Knight to c3 to guard e4 like a rock!",
+        "step5_best": "Up a clean pawn, active pieces, zero weaknesses—3...d6?! officially crushed!",
+        "step5_blunder": "Guard your e4 pawn while developing—bring your Knight out to c3!"
+      },
+      "scholars_vs_bc4_qf3": {
+        "name": "Beat the Sneaky 2. Qf3 + 3. Bc4 Order",
+        "step1_prompt": "White brought their Queen to f3 on move 2, setting up Scholar's Mate! Shut it down BEFORE Bc4 even arrives.",
+        "step1_hint": "Develop your g8 Knight to f6—blocking the f-file permanently so Qxf7# is impossible!",
+        "step1_best": "Smart! Nf6 blocks the Queen's path to f7 on the spot and develops cleanly.",
+        "step1_blunder": "Stop the f7 threat right now—jump your Knight to f6 to block White's Queen!",
+        "step2_prompt": "Your f6 Knight already shields f7! Keep developing fast and eye the juicy d4 square.",
+        "step2_hint": "Bring your b8 Knight out to c6—threatening ...Nd4! to bully White's Queen!",
+        "step2_best": "Awesome! Both Knights out while White's Queen blocks their own g1 Knight!",
+        "step2_blunder": "Stay ahead in development—bring your queenside Knight out to c6!",
+        "step3_prompt": "White stopped Nd4, so keep developing your pieces! Bring your dark-squared Bishop out to an active diagonal.",
+        "step3_hint": "Slide your f8 Bishop to c5—clearing the way to castle kingside!",
+        "step3_best": "Textbook! Bc5 controls the center and gets you one move away from castling.",
+        "step3_blunder": "Develop your dark-squared Bishop to c5 so your King can castle fast!",
+        "step4_prompt": "Cement your e5 pawn and open the diagonal for your light-squared Bishop!",
+        "step4_hint": "Push your d-pawn one square to d6.",
+        "step4_best": "Clean and solid! d6 guards e5 and frees your c8 Bishop to join the party.",
+        "step4_blunder": "Free your last minor piece cleanly—push d6!",
+        "step5_prompt": "Finish your development like a pro—tuck your King into safety!",
+        "step5_hint": "Castle kingside with O-O!",
+        "step5_best": "Effortless survival! Castled King, active pieces, and White's early Queen raid achieved nothing!",
+        "step5_blunder": "Don't leave your King in the center—castle kingside with O-O!"
+      },
+      "fried_liver_vs_quiet_d3": {
+        "name": "Beat the Quiet 4. d3 Italian Setup",
+        "step1_prompt": "No Fried Liver today—White played a calm d3! Develop your dark-squared Bishop actively and prepare to castle.",
+        "step1_hint": "Slide your f8 Bishop out to c5—aiming at f2 and clearing your kingside!",
+        "step1_best": "Classic Italian! Bc5 develops actively and gets your King ready to castle.",
+        "step1_blunder": "Bring out your dark-squared Bishop to c5 so you can castle next move!",
+        "step2_prompt": "White castled—now match them and tuck your King safely away!",
+        "step2_hint": "Castle kingside with O-O right now!",
+        "step2_best": "Safe and sound! Your King is cozy and your Rook is ready for action.",
+        "step2_blunder": "Keep your King safe—castle kingside with O-O!",
+        "step3_prompt": "Reinforce your e5 pawn and open the diagonal for your light-squared Bishop.",
+        "step3_hint": "Push your d-pawn one square to d6!",
+        "step3_best": "Solid! d6 protects e5 and wakes up your c8 Bishop.",
+        "step3_blunder": "Support your e5 pawn and free your c8 Bishop cleanly with d6!",
+        "step4_prompt": "White pinned your f6 Knight with Bg5! Put the question to that Bishop right away.",
+        "step4_hint": "Push your h-pawn one square to h6 to make White's Bishop decide!",
+        "step4_best": "Confident! h6 creates breathing room for your King and forces the Bishop back.",
+        "step4_blunder": "Don't let the pin sit comfortably—ask the Bishop a question with h6!",
+        "step5_prompt": "Finish developing your last minor piece AND challenge White's strong c4 Bishop!",
+        "step5_hint": "Bring your c8 Bishop to e6 to neutralize White's Italian Bishop!",
+        "step5_best": "Rock-solid! Every single piece developed, safe King, and zero weaknesses!",
+        "step5_blunder": "Develop your c8 Bishop cleanly to e6 to neutralize White's c4 Bishop!"
+      },
+      "london_vs_noob_nc6": {
+        "name": "Crush \"The Noob Setup\" (2...Nc6?!)",
+        "step1_prompt": "Black played \"The Noob Setup\" (2...Nc6?!), blocking their own c-pawn! Build your rock-solid London foundation.",
+        "step1_hint": "Push e3 to cement d4 and open your light-squared Bishop's diagonal.",
+        "step1_best": "Calm and strong! Since Black can't play ...c5, you're about to take over the whole center!",
+        "step1_blunder": "Build your London structure cleanly first—support d4 with e3!",
+        "step2_prompt": "Develop your kingside Knight to control the e5 square and prepare to seize space.",
+        "step2_hint": "Jump your g1 Knight to f3.",
+        "step2_best": "Textbook! Nf3 locks down e5—now get ready for a bold central punch!",
+        "step2_blunder": "Keep developing smoothly—bring your kingside Knight out to f3!",
+        "step3_prompt": "Because Black blocked their c-pawn with Nc6, they can't counter with ...c5! Punish it by striking the center with c4!",
+        "step3_hint": "Push your c-pawn TWO squares to c4 to attack d5 and claim massive space!",
+        "step3_best": "BOOM! c4 punishes 2...Nc6?! directly—White takes over the center and targets b7 next!",
+        "step3_blunder": "Don't play shy c3 when Black blocked their c-pawn—strike boldly with c4!",
+        "step4_prompt": "Pile more pressure onto d5! Develop your queenside Knight to its most active square.",
+        "step4_hint": "Jump your b1 Knight to c3—now that c4 is already pushed, c3 is wide open!",
+        "step4_best": "Maximum pressure! Nc3 dominates d5 and sets up Qb3 next!",
+        "step4_blunder": "Use that open c3 square—develop your Knight right into the fight with Nc3!",
+        "step5_prompt": "Punish Black's missing c8 Bishop! Bring your Queen out to back up c3 AND attack Black's weak b7 pawn!",
+        "step5_hint": "Slide your Queen to b3—defending c3 and targeting b7 at the same time!",
+        "step5_best": "Noob Setup demolished! Qb3 hits b7, guards c3, and gives White a monster club advantage!",
+        "step5_blunder": "Target Black's undefended b7 pawn and back up c3 cleanly with Qb3!"
+      },
+      "caro_kann_exchange_plan": {
+        "name": "Beat the Exchange Caro (3. exd5)",
+        "step1_prompt": "White chose the Exchange Caro-Kann! Recapture with your pawn to keep a symmetrical center and open the c-file.",
+        "step1_hint": "Take back on d5 with your c-pawn—never bring your Queen out early here!",
+        "step1_best": "Clean! cxd5 gives your Rook an open c-file and clears c6 for your Knight.",
+        "step1_blunder": "Don't pull your Queen out early—recapture cleanly with cxd5!",
+        "step2_prompt": "Your c6 square is wide open! Develop your queenside Knight and put instant pressure on White's d4 pawn.",
+        "step2_hint": "Jump your b8 Knight to c6—attacking d4 right away!",
+        "step2_best": "Active! Nc6 forces White to defend d4 with c3.",
+        "step2_blunder": "Use that open c6 square—develop your Knight to c6 to pressure d4!",
+        "step3_prompt": "Bring out your second Knight! Control e4 and keep your development humming.",
+        "step3_hint": "Develop your g8 Knight to f6.",
+        "step3_best": "Both Knights out smoothly—now get your light-squared Bishop active!",
+        "step3_blunder": "Develop your kingside Knight naturally to f6!",
+        "step4_prompt": "Caro-Kann Golden Rule: get your light-squared Bishop OUTSIDE your pawn chain before playing e6!",
+        "step4_hint": "Slide your c8 Bishop to g4—active, annoying, and never trapped behind e6!",
+        "step4_best": "Textbook Exchange Caro! Bg4 activates your Bishop with tempo before you play e6!",
+        "step4_blunder": "Don't trap your c8 Bishop behind e6—bring it out actively to g4 first!",
+        "step5_prompt": "White's Queen jumped out to attack your b7 pawn! Defend b7 cleanly without weakening your queenside pawns.",
+        "step5_hint": "Step your Queen up one square to d7—guards b7 cleanly and connects your Rooks!",
+        "step5_best": "Ice cold! Qd7 defends b7 with zero weaknesses—next up are ...e6, ...Be7, and ...O-O!",
+        "step5_blunder": "Don't hang b7 or push a shaky b6! Defend b7 smoothly with Qd7!"
+      },
+      "slav_vs_quiet_e3": {
+        "name": "Free Your Bishop vs. Quiet 3. e3",
+        "step1_prompt": "White played a quiet 3. e3. Develop your kingside Knight to control the center and reinforce d5.",
+        "step1_hint": "Jump your g8 Knight to f6.",
+        "step1_best": "Solid! Nf6 develops naturally and keeps everything rock-steady.",
+        "step1_blunder": "Develop smoothly toward the center—bring your Knight to f6!",
+        "step2_prompt": "Because White didn't play Qb3, your b7 pawn is safe—get your light-squared Bishop OUTSIDE your pawn chain BEFORE playing e6!",
+        "step2_hint": "Slide your c8 Bishop out to f5 so it's active all game long!",
+        "step2_best": "Chef's kiss! Bf5 frees your Bishop before e6—the #1 reason players love the Slav!",
+        "step2_blunder": "Don't lock your c8 Bishop in prison behind e6—bring it out to f5 first!",
+        "step3_prompt": "Your light-squared Bishop is safely outside! NOW seal your rock-solid pawn triangle with e6.",
+        "step3_hint": "Push your e-pawn one square to e6 to cement d5 and open your f8 Bishop!",
+        "step3_best": "Unbreakable! e6 locks in d5 while your f5 Bishop roams free.",
+        "step3_blunder": "Now that Bf5 is out, complete your rock-solid center cleanly with e6!",
+        "step4_prompt": "White offered to trade off their active light-squared Bishop! Happily accept the trade and keep your structure spotless.",
+        "step4_hint": "Capture White's Bishop on d3!",
+        "step4_best": "Clean trade! Bxd3 removes White's best attacking Bishop with zero pawn weaknesses.",
+        "step4_blunder": "Don't drop your f5 Bishop for free—trade cleanly with Bxd3!",
+        "step5_prompt": "Finish developing your queenside Knight behind your c6 pawn—preparing Bd6 and O-O next!",
+        "step5_hint": "Develop your b8 Knight to d7, supporting f6 and keeping c6 rock-solid.",
+        "step5_best": "Slav Defense mastered! Zero trapped Bishops, smooth development, and effortless equality!",
+        "step5_blunder": "Keep your pieces coordinated—develop your queenside Knight smoothly to d7!"
+      }
+    }
+  }
+}

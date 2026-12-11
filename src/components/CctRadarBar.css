@@ -1,0 +1,228 @@
+/* ==========================================================================
+   ChessNuts CctRadarBar Component (Spec 03)
+   Interactive 3-chip C.C.T. scan bar bound to cctTokens, 360px mobile-safe
+   ========================================================================== */
+
+.cn-cct {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border-radius: var(--cn-radius-lg);
+  background: var(--cn-bg-surface);
+  border: 1px solid var(--cn-border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--cn-font-body);
+  color: var(--cn-text-primary);
+}
+
+.cn-cct *,
+.cn-cct *::before,
+.cn-cct *::after {
+  box-sizing: border-box;
+}
+
+.cn-cct__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cn-cct__prompt {
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  color: var(--cn-text-secondary);
+  line-height: 1.3;
+}
+
+.cn-cct__bonus-pill {
+  padding: 2px 9px;
+  border-radius: var(--cn-radius-pill);
+  background: linear-gradient(135deg, rgba(232, 184, 90, 0.24), rgba(45, 117, 84, 0.24));
+  border: 1px solid var(--cn-acorn-500);
+  color: var(--cn-text-accent);
+  font-family: var(--cn-font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  animation: cn-cct-bonus-pop 280ms var(--cn-ease-bounce) 1;
+}
+
+.cn-cct__chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cn-cct__chip {
+  min-height: var(--cn-touch-min);
+  padding: 6px 8px;
+  border-radius: var(--cn-radius-md);
+  border: 1.5px solid var(--cn-chip-border, var(--cn-border-default));
+  background: var(--cn-chip-surface, var(--cn-bg-surface-elevated));
+  color: var(--cn-text-primary);
+  font-family: var(--cn-font-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  cursor: pointer;
+  transition: transform var(--cn-dur-instant) var(--cn-ease-snap),
+    border-color var(--cn-dur-fast) var(--cn-ease-standard),
+    box-shadow var(--cn-dur-fast) var(--cn-ease-standard),
+    background var(--cn-dur-fast) var(--cn-ease-standard);
+}
+
+[data-theme='light'] .cn-cct__chip {
+  background: var(--cn-bg-surface-elevated);
+}
+
+.cn-cct__chip:hover:not(:disabled) {
+  border-color: var(--cn-chip-accent);
+}
+
+.cn-cct__chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cn-cct__chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cn-cct__chip.is-active {
+  border-color: var(--cn-chip-accent);
+  box-shadow: 0 0 0 2px var(--cn-chip-border), 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.cn-cct__chip.is-scanned .cn-cct__chip-key {
+  background: var(--cn-chip-accent);
+  color: var(--cn-wood-950);
+}
+
+.cn-cct__chip-key {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--cn-radius-pill);
+  background: rgba(18, 14, 11, 0.35);
+  border: 1.5px solid var(--cn-chip-accent);
+  color: var(--cn-chip-text);
+  font-family: var(--cn-font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .cn-cct__chip-key {
+  background: #ffffff;
+  color: var(--cn-wood-900);
+}
+
+.cn-cct__chip-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cn-cct__chip-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--cn-radius-pill);
+  background: var(--cn-chip-accent);
+  color: var(--cn-wood-950);
+  font-family: var(--cn-font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cn-cct__guided-hint {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--cn-radius-sm);
+  background: var(--cn-chip-surface);
+  border-left: 3px solid var(--cn-chip-accent);
+  font-size: var(--cn-text-xs);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--cn-text-primary);
+}
+
+[data-theme='light'] .cn-cct__guided-hint {
+  background: var(--cn-bg-surface-elevated);
+}
+
+.cn-cct__chip:focus-visible {
+  outline: 2px solid var(--cn-border-focus);
+  outline-offset: 2px;
+}
+
+@keyframes cn-cct-bonus-pop {
+  0% {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Narrow phones (360px): keep all three chip labels fully visible */
+@media (max-width: 390px) {
+  .cn-cct {
+    padding: 8px;
+  }
+
+  .cn-cct__chips {
+    gap: 4px;
+  }
+
+  .cn-cct__chip {
+    min-height: var(--cn-touch-min);
+    padding: 6px 4px;
+    gap: 3px;
+  }
+
+  .cn-cct__chip-key {
+    width: 18px;
+    height: 18px;
+    font-size: 0.66rem;
+  }
+
+  .cn-cct__chip-label {
+    font-size: 0.68rem;
+    letter-spacing: -0.01em;
+  }
+
+  .cn-cct__chip-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-cct__bonus-pill {
+    animation: none;
+  }
+
+  .cn-cct__chip:active:not(:disabled) {
+    transform: none;
+  }
+}

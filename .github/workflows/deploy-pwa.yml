@@ -1,11 +1,14 @@
-# Publish the standalone browser app from the mobile/ folder.
-name: Deploy ChessAnal PWA
+# Publish the standalone ChessNuts PWA to GitHub Pages.
+name: Deploy ChessNuts PWA
 
 on:
   push:
     branches: [main]
     paths:
-      - "mobile/**"
+      - "src/**"
+      - "locales/**"
+      - "mobile/*.png"
+      - "mobile/pieces/**"
       - ".github/workflows/deploy-pwa.yml"
   workflow_dispatch:
 
@@ -24,12 +27,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Assemble ChessNuts PWA Bundle
+        run: |
+          rm -rf dist
+          mkdir -p dist/src dist/locales dist/mobile/pieces
+          cp -r src/. dist/src/
+          cp -r locales/. dist/locales/
+          cp mobile/*.png dist/mobile/
+          cp -r mobile/pieces/. dist/mobile/pieces/
+          cat > dist/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+              <meta name="theme-color" content="#120E0B" />
+              <meta http-equiv="refresh" content="0; url=./src/index.html" />
+              <title>ChessNuts</title>
+              <script>window.location.replace('./src/index.html');</script>
+            </head>
+            <body style="background:#120E0B;color:#FAF6EE;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;">
+              <p>Loading ChessNuts… <a href="./src/index.html" style="color:#E8B85A;">Open app</a></p>
+            </body>
+          </html>
+          EOF
+          touch dist/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload PWA
         uses: actions/upload-pages-artifact@v3
         with:
-          path: mobile
+          path: dist
 
   deploy:
     needs: build
